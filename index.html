@@ -4846,6 +4846,17 @@ if (btnSadrzaj) {
             onlineBtnEl.removeAttribute('href');
             onlineBtnEl.onclick = (e) => {
               e.preventDefault();
+              safeStorage.setItem(`sef_otvoren_${booking.id}`, '1');
+              booking.vaultOpened = true;
+              booking.openedAt = new Date().toISOString();
+              safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+              if (state.isOnline && firebaseActive) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', booking.id), {
+                  vaultOpened: true,
+                  openedAt: booking.openedAt
+                }, { merge: true }).catch(() => {});
+              }
+              if (typeof renderUI === 'function') renderUI();
               window.otvoriKucniSef(booking.id);
             };
             onlineBtnEl.className = "w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-2xl text-base sm:text-lg font-black shadow-lg flex items-center justify-center gap-2.5 transition cursor-pointer";
