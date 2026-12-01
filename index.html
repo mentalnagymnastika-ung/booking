@@ -1089,7 +1089,7 @@
           <div id="sef-blokada-poruka" class="hidden bg-rose-950/90 border border-rose-500 text-rose-200 p-3 rounded-xl text-xs font-bold text-center leading-relaxed"></div>
 
           <div id="sef-unos-blok" class="space-y-3">
-            <input id="sef-sifra-input" type="text" maxlength="20" placeholder="UNESI ŠIFRU IZ SVESKE" class="sef-input-blink w-full h-14 rounded-xl bg-amber-50 border-2 border-amber-400 text-slate-950 placeholder-slate-500 font-mono text-xl font-black text-center tracking-widest uppercase focus:outline-none" />
+            <input id="sef-sifra-input" type="text" maxlength="20" placeholder="UNESI ŠIFRU" class="sef-input-blink w-full h-14 rounded-xl bg-amber-50 border-2 border-amber-400 text-slate-950 placeholder-slate-500 font-mono text-xl font-black text-center tracking-widest uppercase focus:outline-none" />
             <p id="sef-pokusaji-info" class="text-center text-xs font-bold text-slate-400">Imate 3 pokušaja za otključavanje</p>
             <div class="grid grid-cols-2 gap-2.5">
               <button type="button" onclick="document.getElementById('sef-sifra-input').value=''; document.getElementById('sef-sifra-input').focus();" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-400 font-black text-xs sm:text-sm border border-slate-700 cursor-pointer">
@@ -2172,8 +2172,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const remaining = Math.max(0, event.totalSeats - bookedCount);
 
       const jeSamoZaClanove = event.accessTarget === 'clanovi' || (!event.accessTarget && event.paymentType === 'clanarina');
-      const prefixNaziva = jeSamoZaClanove ? '[Samo za članove] ' : '';
-      document.getElementById('modal-booking-title').innerText = `${prefixNaziva}${event.title}`;
+      document.getElementById('modal-booking-title').innerText = event.title;
       document.getElementById('modal-booking-seats').innerText = `Još ${remaining}`;
 
       const dateChoiceWrapper = document.getElementById('wrapper-booking-date-choice');
@@ -2740,7 +2739,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
       if (remLabelEl) {
         remLabelEl.innerText = (tipAkt === 'digitalni_resurs' || tipAkt === 'kucni_sef')
-          ? 'Preostalo za preuzimanje:'
+          ? 'Preostalo:'
           : (tipAkt === 'individualno' ? 'Slobodnih termina:' : 'Slobodnih mesta:');
       }
       if (pillEl) {
@@ -4744,27 +4743,39 @@ if (btnSadrzaj) {
         const btnCopySefEl = document.getElementById('btn-copy-online-link');
 
         if (btnCopySefEl) btnCopySefEl.classList.add('hidden');
-        if (onlineWrap) onlineWrap.classList.remove('hidden');
-        if (onlineTagEl) onlineTagEl.innerText = 'KUĆNI SEF • ZAVRŠNI IZAZOV';
+        if (onlineWrap) {
+          onlineWrap.className = "w-full bg-gradient-to-br from-amber-50 via-orange-50/70 to-indigo-50 border-2 border-amber-300 rounded-3xl p-5 sm:p-6 text-center space-y-4 shadow-inner";
+          onlineWrap.classList.remove('hidden');
+        }
+        if (onlineTagEl) {
+          onlineTagEl.className = "text-sm sm:text-base font-black uppercase tracking-wider text-indigo-950 block";
+          onlineTagEl.innerText = 'KUĆNI SEF • ZAVRŠNI IZAZOV';
+        }
 
         if (!jeAktivnaPlacenaKarta) {
-          if (onlineInstEl) onlineInstEl.innerText = 'Kućni sef je zaključan dok se ne evidentira uplata članarine Podmlatka.';
+          if (onlineInstEl) {
+            onlineInstEl.className = "text-sm sm:text-base font-bold text-slate-800 leading-relaxed";
+            onlineInstEl.innerText = 'Kućni sef je zaključan dok se ne evidentira uplata članarine Podmlatka.';
+          }
           if (onlineBtnEl) {
             onlineBtnEl.removeAttribute('href');
             onlineBtnEl.onclick = (e) => { e.preventDefault(); showNotification("Kućni sef se otključava nakon potvrde uplate!", "warning"); };
-            onlineBtnEl.className = "w-full py-4 bg-slate-200 text-slate-500 rounded-2xl text-sm font-black flex items-center justify-center gap-2 cursor-not-allowed";
+            onlineBtnEl.className = "w-full py-4 bg-slate-200 text-slate-500 rounded-2xl text-base font-black flex items-center justify-center gap-2 cursor-not-allowed";
           }
           if (onlineIconEl) onlineIconEl.innerText = '🔒';
           if (onlineTextEl) onlineTextEl.innerText = 'SEF ZAKLJUČAN (ČEKA UPLATU)';
         } else {
-          if (onlineInstEl) onlineInstEl.innerText = 'Rešili ste zadatke iz sveske? Otvorite Kućni sef, unesite tajnu šifru i preuzmite završni izazov!';
+          if (onlineInstEl) {
+            onlineInstEl.className = "text-base sm:text-lg font-bold text-slate-900 leading-snug";
+            onlineInstEl.innerText = 'Rešili ste zadatke iz sveske? Otvorite Kućni sef, unesite tajnu šifru i preuzmite završni izazov!';
+          }
           if (onlineBtnEl) {
             onlineBtnEl.removeAttribute('href');
             onlineBtnEl.onclick = (e) => {
               e.preventDefault();
               window.otvoriKucniSef(booking.id);
             };
-            onlineBtnEl.className = "w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-2xl text-base font-black shadow-lg flex items-center justify-center gap-2 transition cursor-pointer";
+            onlineBtnEl.className = "w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-2xl text-base sm:text-lg font-black shadow-lg flex items-center justify-center gap-2.5 transition cursor-pointer";
           }
           if (onlineIconEl) onlineIconEl.innerText = '🔑';
           if (onlineTextEl) onlineTextEl.innerText = 'OTVORI KUĆNI SEF';
@@ -4980,7 +4991,7 @@ if (btnSadrzaj) {
 
       const redDonjihIkonica = btnDownloadSmall ? btnDownloadSmall.parentElement : null;
       if (redDonjihIkonica) {
-        if (jePdfKarta || jeKartaUclanjenja) redDonjihIkonica.classList.add('hidden');
+        if (jePdfKarta || jeKartaUclanjenja || jeKartaKucnogSefa) redDonjihIkonica.classList.add('hidden');
         else redDonjihIkonica.classList.remove('hidden');
       }
 
