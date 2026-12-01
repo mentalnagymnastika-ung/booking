@@ -1480,9 +1480,6 @@
 
       if (user && !user.isAnonymous) {
         state.googleUser = user;
-        safeStorage.setItem('my_user_tickets', '[]');
-        safeStorage.setItem('edubooker_last_card', '');
-        safeStorage.setItem('edubooker_last_phone', '');
         if (loginBtn) loginBtn.classList.add('hidden');
         if (profileDiv) profileDiv.classList.remove('hidden');
         if (userImg) userImg.src = user.photoURL || '';
@@ -3396,12 +3393,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       state.bookings = [...listaKreiranihRezervacija, ...state.bookings];
       safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
       let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
-      listaKreiranihRezervacija.forEach(item => myTickets.push(item.id));
+      listaKreiranihRezervacija.forEach(item => {
+        if (!myTickets.includes(item.id)) myTickets.push(item.id);
+      });
       safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
 
       if (newBooking.memberCode) {
         safeStorage.setItem('edubooker_last_card', newBooking.memberCode);
-        safeStorage.setItem('my_user_tickets', JSON.stringify([newBooking.id]));
+      }
+      if (newBooking.phone && newBooking.phone !== 'Nije traženo' && newBooking.phone !== 'Nije uneto') {
+        safeStorage.setItem('edubooker_last_phone', newBooking.phone.replace(/[^0-9]/g, ''));
       }
 
       if (state.isOnline && firebaseActive) {
@@ -6088,12 +6089,102 @@ if (btnSadrzaj) {
         }).join('');
       }
 
+      window.spilKarataRasiren = window.spilKarataRasiren || false;
+      window.arhivaKarataOtvorena = window.arhivaKarataOtvorena || false;
+      window.spilPomerajIndeks = window.spilPomerajIndeks || 0;
+      if (window.izabraniVlasnikNovcanika === undefined) {
+        window.izabraniVlasnikNovcanika = safeStorage.getItem('edubooker_selected_owner') || '';
+      }
+
+      window.izaberiVlasnikaNovcanika = function(kljucVlasnika) {
+        window.izabraniVlasnikNovcanika = kljucVlasnika;
+        window.spilPomerajIndeks = 0;
+        safeStorage.setItem('edubooker_selected_owner', kljucVlasnika);
+        renderUI();
+      };
+
+      window.promeniStanjeSpilaKarata = function() {
+        window.spilKarataRasiren = !window.spilKarataRasiren;
+        renderUI();
+      };
+
+      window.promeniStanjeArhiveKarata = function() {
+        window.arhivaKarataOtvorena = !window.arhivaKarataOtvorena;
+        renderUI();
+      };
+
+      window.postaviKartuNapred = function(noviIndeks) {
+        window.spilPomerajIndeks = noviIndeks;
+        renderUI();
+      };
+
+      window.listajSpilKarata = function(smer, ukupno) {
+        if (!ukupno || ukupno <= 1) return;
+        const el = document.getElementById('spil-prednja-karta');
+        const pomeraj = smer === 'levo' ? -110 : 110;
+        if (el) {
+          el.style.transition = 'transform 0.2s ease-out, opacity 0.2s ease-out';
+          el.style.transform = `translateX(${pomeraj}px)`;
+          el.style.opacity = '0.3';
+        }
+        setTimeout(() => {
+          if (smer === 'levo') {
+            window.spilPomerajIndeks = (window.spilPomerajIndeks + 1) % ukupno;
+          } else {
+            window.spilPomerajIndeks = (window.spilPomerajIndeks - 1 + ukupno) % ukupno;
+          }
+          renderUI();
+        }, 180);
+      };
+
+      window.spilTouchStartX = 0;
+      window.spilTouchStartY = 0;
+      window.zapocniDodirSpila = function(e) {
+        if (!e.touches || !e.touches[0]) return;
+        window.spilTouchStartX = e.touches[0].clientX;
+        window.spilTouchStartY = e.touches[0].clientY;
+      };
+      window.pomeriDodirSpila = function(e) {
+        if (!e.touches || !e.touches[0] || !window.spilTouchStartX) return;
+        const dx = e.touches[0].clientX - window.spilTouchStartX;
+        const dy = e.touches[0].clientY - window.spilTouchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+          const el = document.getElementById('spil-prednja-karta');
+          if (el) {
+            el.style.transition = 'none';
+            el.style.transform = `translateX(${dx * 0.6}px)`;
+          }
+        }
+      };
+      window.zavrsiDodirSpila = function(e, ukupno) {
+        if (!window.spilTouchStartX) return;
+        const krajX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : window.spilTouchStartX;
+        const krajY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : window.spilTouchStartY;
+        const dx = krajX - window.spilTouchStartX;
+        const dy = krajY - window.spilTouchStartY;
+        window.spilTouchStartX = 0;
+        window.spilTouchStartY = 0;
+
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          window.spilBioSwipe = true;
+          setTimeout(() => { window.spilBioSwipe = false; }, 250);
+          window.listajSpilKarata(dx < 0 ? 'levo' : 'desno', ukupno);
+        } else {
+          const el = document.getElementById('spil-prednja-karta');
+          if (el) {
+            el.style.transition = 'transform 0.2s ease-out';
+            el.style.transform = 'translateX(0px)';
+          }
+        }
+      };
+
       const myTicketsGrid = document.getElementById('my-tickets-grid');
       if (myTicketsGrid) {
         const savedTicketIds = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
-        const sacuvaniClanskiBroj = safeStorage.getItem('edubooker_last_card') || '';
-        const sacuvaniTelefon = safeStorage.getItem('edubooker_last_phone') || '';
+        const sacuvaniClanskiBroj = (safeStorage.getItem('edubooker_last_card') || '').toUpperCase().trim();
+        const sacuvaniTelefon = (safeStorage.getItem('edubooker_last_phone') || '').replace(/[^0-9]/g, '');
         const filterPojam = (state.ticketSearchPhone || '').trim().toLowerCase();
+        const mojUredjajId = window.uzmiIdOvogUredjaja();
 
         let userBookings = [];
 
@@ -6108,42 +6199,120 @@ if (btnSadrzaj) {
             return imaTel || imaKartu || imaIme || imaEmail;
           });
         } else {
+          const mojEmail = (state.googleUser && state.googleUser.email) ? state.googleUser.email.toLowerCase().trim() : '';
+          const mojeClanskeKartice = new Set();
+          if (sacuvaniClanskiBroj) mojeClanskeKartice.add(sacuvaniClanskiBroj);
+          if (mojEmail) {
+            state.membersList.forEach(m => {
+              if (m.email && m.email.toLowerCase().trim() === mojEmail && m.card) {
+                mojeClanskeKartice.add(String(m.card).toUpperCase().trim());
+              }
+            });
+          }
+
           userBookings = state.bookings.filter(b => {
-            if (state.googleUser && state.googleUser.email) {
-              const mojEmail = state.googleUser.email.toLowerCase().trim();
-              const jeMojEmailNaKarti = b.email && b.email.toLowerCase().trim() === mojEmail;
-              const jeMojaClanskaKartica = state.membersList.some(m =>
-                m.email && m.email.toLowerCase().trim() === mojEmail &&
-                b.memberCode && String(m.card).toUpperCase() === String(b.memberCode).toUpperCase()
-              );
-              return jeMojEmailNaKarti || jeMojaClanskaKartica;
-            }
-            const matchesLocalCache = savedTicketIds.includes(b.id);
-            const pripadaOvomUredjaju = !b.activeDeviceId || b.activeDeviceId === window.uzmiIdOvogUredjaja();
-            return matchesLocalCache && pripadaOvomUredjaju;
+            const nijePrebacenoDrugde = !b.activeDeviceId || b.activeDeviceId === mojUredjajId;
+            const poklapaEmail = mojEmail && b.email && b.email.toLowerCase().trim() === mojEmail;
+            const poklapaClanskiBroj = b.memberCode && mojeClanskeKartice.has(String(b.memberCode).toUpperCase().trim());
+            const poklapaTelefon = sacuvaniTelefon.length >= 6 && b.phone && b.phone.replace(/[^0-9]/g, '') === sacuvaniTelefon;
+            const poklapaLokalniSpisak = savedTicketIds.includes(b.id) && nijePrebacenoDrugde;
+
+            return poklapaEmail || poklapaClanskiBroj || poklapaTelefon || poklapaLokalniSpisak;
           });
         }
 
+        const jedinstveneKarte = [];
+        const vidjeniId = new Set();
+        userBookings.forEach(b => {
+          if (!vidjeniId.has(b.id)) {
+            vidjeniId.add(b.id);
+            jedinstveneKarte.push(b);
+          }
+        });
+        userBookings = jedinstveneKarte;
+
+        const jeZavrsenaKarta = (b) => b.status === 'otkazano' || b.status === 'iskorišćena' || (b.ticketsCount && (b.scannedCount || 0) >= b.ticketsCount);
+        const jePlacenaKarta = (b) => b.isPaid === true || b.paymentType === 'clanarina_pokriveno' || Number(b.totalPrice || 0) === 0;
+        const sortirajPoNovijem = (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime();
+
+        // Grupisanje po vlasnicima (Goran, Lidija...) bez dugmeta "Svi" i bez šifri
+        const uzmiKljucVlasnika = (b) => (b.firstName || 'Član').trim().toLowerCase();
+
+        const mapaVlasnika = new Map();
+        userBookings.forEach(b => {
+          const kljuc = uzmiKljucVlasnika(b);
+          if (!mapaVlasnika.has(kljuc)) {
+            mapaVlasnika.set(kljuc, {
+              kljuc,
+              ime: (b.firstName || 'Član').trim()
+            });
+          }
+        });
+        const listaVlasnika = Array.from(mapaVlasnika.values());
+
+        if (listaVlasnika.length > 0 && !mapaVlasnika.has(window.izabraniVlasnikNovcanika)) {
+          window.izabraniVlasnikNovcanika = listaVlasnika[0].kljuc;
+        }
+
+        const filtriraneZaVlasnika = listaVlasnika.length > 1
+          ? userBookings.filter(b => uzmiKljucVlasnika(b) === window.izabraniVlasnikNovcanika)
+          : userBookings;
+
+        const aktuelneKarte = filtriraneZaVlasnika
+          .filter(b => !jeZavrsenaKarta(b) && jePlacenaKarta(b))
+          .sort(sortirajPoNovijem);
+
+        const cekajuUplatuKarte = filtriraneZaVlasnika
+          .filter(b => !jeZavrsenaKarta(b) && !jePlacenaKarta(b))
+          .sort(sortirajPoNovijem);
+
+        const arhivaKarte = filtriraneZaVlasnika
+          .filter(b => jeZavrsenaKarta(b))
+          .sort(sortirajPoNovijem);
+
         const badgeCountEl = document.getElementById('badge-my-tickets-count');
-        const aktivneZaBedz = userBookings.filter(b => b.status !== 'otkazano' && b.status !== 'iskorišćena').length;
+        const ukupnoAktivnihBedz = userBookings.filter(b => !jeZavrsenaKarta(b)).length;
         if (badgeCountEl) {
-          if (aktivneZaBedz > 0) {
-            badgeCountEl.innerText = aktivneZaBedz;
+          if (ukupnoAktivnihBedz > 0) {
+            badgeCountEl.innerText = ukupnoAktivnihBedz;
             badgeCountEl.classList.remove('hidden');
           } else {
             badgeCountEl.classList.add('hidden');
           }
         }
-        
+
         if (userBookings.length === 0) {
-          myTicketsGrid.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-slate-200"><p class="text-base text-slate-500 font-bold">Trenutno prazno.</p></div>`;
+          myTicketsGrid.innerHTML = `<div class="p-8 text-center bg-white rounded-3xl border border-slate-200 max-w-sm mx-auto w-full"><p class="text-base text-slate-600 font-bold">Trenutno nemate sačuvanih karata</p></div>`;
         } else {
-          const iscrtajKompaktnuKarticu = (b) => {
+          const izracunajPreostaleDanePodsetnik = (b, pridruzeniEv) => {
+            const sadaMs = Date.now();
+            const danMs = 86400000;
+            let krajMs = null;
+
+            if (b.expiresAt) {
+              krajMs = new Date(b.expiresAt).getTime();
+            } else if (b.validUntil) {
+              krajMs = new Date(b.validUntil).getTime();
+            } else if (pridruzeniEv && pridruzeniEv.endDate) {
+              krajMs = new Date(pridruzeniEv.endDate + 'T23:59:59').getTime();
+            } else if (b.timestamp) {
+              const trajanjeDana = (b.eventId === 'UCLANJENJE_PODMLATKA' || b.activityType === 'uclanjenje') ? 30 : 35;
+              krajMs = new Date(b.timestamp).getTime() + trajanjeDana * danMs;
+            }
+
+            if (!krajMs || isNaN(krajMs)) return '';
+            const preostaloDana = Math.ceil((krajMs - sadaMs) / danMs);
+            if (preostaloDana < 0) return `<span class="text-[10px] font-black text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">Isteklo</span>`;
+            if (preostaloDana === 0) return `<span class="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-md">Ističe danas</span>`;
+            return `<span class="text-[10px] font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">Još ${preostaloDana} d.</span>`;
+          };
+
+          const pripremiPodatkeKartice = (b) => {
             const maxUlaza = b.ticketsCount || 1;
             const iskorisceno = b.scannedCount || 0;
             const isOtkazana = b.status === 'otkazano';
             const isPotpunoIskoriscena = !isOtkazana && (iskorisceno >= maxUlaza || b.status === 'iskorišćena');
-            const cekaUplatu = !isOtkazana && !isPotpunoIskoriscena && !b.isPaid && b.paymentType !== 'clanarina_pokriveno' && (b.totalPrice || 0) > 0;
+            const cekaUplatu = !isOtkazana && !isPotpunoIskoriscena && !jePlacenaKarta(b);
             const jeAktivnaPotvrdjena = !isOtkazana && !isPotpunoIskoriscena && !cekaUplatu;
 
             const datumTermina = b.selectedDate || b.eventDate;
@@ -6151,159 +6320,293 @@ if (btnSadrzaj) {
             const pridruzeniEv = state.events.find(e => e.id === b.eventId);
             const naslovnaSlika = (pridruzeniEv && pridruzeniEv.image) ? pridruzeniEv.image : '';
             const tipAktivnosti = b.activityType || (pridruzeniEv ? pridruzeniEv.activityType : '') || (b.trailCode ? 'teren' : (b.digitalUrl ? 'digitalni_resurs' : 'radionica'));
+            const podsetnikDanaHtml = jeAktivnaPotvrdjena ? izracunajPreostaleDanePodsetnik(b, pridruzeniEv) : '';
 
-            let podlogaZaglavlja = 'bg-gradient-to-br from-indigo-600 to-slate-900';
-            let ikonaFallback = '🎫';
-            let akcijaDugmeTekst = 'OTVORI';
-            let akcijaDugmeStil = 'bg-indigo-600 text-white';
+            // Lepršave, providne pastelne boje i čiste SVG ikonice
+            let podlogaZaglavlja = 'bg-gradient-to-r from-indigo-100/95 via-purple-100/85 to-sky-100/95 text-indigo-950';
+            let krugIkoneStil = 'bg-gradient-to-br from-indigo-400 to-purple-500 text-white shadow-sm';
+            let trakaKategorije = 'Radionica i događaj';
+            let ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>';
+            let ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>';
+            let akcijaDugmeTekst = 'Otvori kartu';
+            let akcijaDugmeStil = 'bg-gradient-to-r from-indigo-500/90 to-purple-500/90 hover:from-indigo-600 hover:to-purple-600 text-white shadow-[0_6px_16px_rgba(99,102,241,0.28)]';
 
             if (tipAktivnosti === 'uclanjenje' || b.eventId === 'UCLANJENJE_PODMLATKA') {
-              podlogaZaglavlja = 'bg-gradient-to-br from-indigo-800 to-slate-950';
-              ikonaFallback = '💳';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'KARTICA' : 'UPLATI';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950';
+              podlogaZaglavlja = 'bg-gradient-to-r from-violet-100/95 via-indigo-100/85 to-blue-100/95 text-indigo-950';
+              krugIkoneStil = 'bg-gradient-to-br from-violet-400 to-indigo-500 text-white shadow-sm';
+              trakaKategorije = 'Članska kartica';
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Moja kartica' : 'Pogledaj uplatu';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-violet-500/90 to-indigo-500/90 text-white shadow-[0_6px_16px_rgba(124,58,237,0.25)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
             } else if (tipAktivnosti === 'kucni_sef' || b.vaultPassword || (pridruzeniEv && pridruzeniEv.vaultPassword)) {
-              podlogaZaglavlja = 'bg-gradient-to-br from-amber-500 to-orange-700';
-              ikonaFallback = '🔑';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'SEF' : 'UPLATI';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-white';
+              podlogaZaglavlja = 'bg-gradient-to-r from-amber-100/95 via-orange-100/85 to-rose-100/90 text-amber-950';
+              krugIkoneStil = 'bg-gradient-to-br from-amber-400 to-orange-400 text-white shadow-sm';
+              trakaKategorije = 'Kućni sef';
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Otključaj sef' : 'Pogledaj uplatu';
+              akcijaDugmeStil = 'bg-gradient-to-r from-amber-400/95 to-orange-400/95 text-slate-950 shadow-[0_6px_16px_rgba(245,158,11,0.28)]';
             } else if (tipAktivnosti === 'video_prezentacija' || b.hasVideoAddon) {
-              podlogaZaglavlja = 'bg-gradient-to-br from-purple-600 to-indigo-900';
-              ikonaFallback = '🎬';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'OTVORI' : 'UPLATI';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950';
+              podlogaZaglavlja = 'bg-gradient-to-r from-fuchsia-100/95 via-purple-100/85 to-indigo-100/90 text-purple-950';
+              krugIkoneStil = 'bg-gradient-to-br from-fuchsia-400 to-purple-500 text-white shadow-sm';
+              trakaKategorije = 'Video i prezentacija';
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Pusti video' : 'Pogledaj uplatu';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-fuchsia-500/90 to-purple-500/90 text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
             } else if (tipAktivnosti === 'digitalni_resurs' || b.hasPdfAddon) {
-              podlogaZaglavlja = 'bg-gradient-to-br from-amber-500 to-amber-700';
-              ikonaFallback = '📖';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'ČITAJ' : 'UPLATI';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950';
+              const jeDemoIgra = (b.eventTitle || '').toLowerCase().includes('demo') || b.accessTarget === 'registrovani_proba';
+              if (jeDemoIgra) {
+                podlogaZaglavlja = 'bg-gradient-to-r from-sky-100/95 via-blue-100/85 to-indigo-100/90 text-sky-950';
+                krugIkoneStil = 'bg-gradient-to-br from-sky-400 to-blue-500 text-white shadow-sm';
+                trakaKategorije = 'Projektna sveska';
+                akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-sky-500/90 to-blue-500/90 text-white shadow-[0_6px_16px_rgba(14,165,233,0.26)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
+              } else {
+                podlogaZaglavlja = 'bg-gradient-to-r from-rose-100/95 via-pink-100/85 to-orange-100/90 text-rose-950';
+                krugIkoneStil = 'bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-sm';
+                trakaKategorije = 'PDF radna sveska';
+                akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-rose-400/95 to-pink-500/95 text-white shadow-[0_6px_16px_rgba(244,63,94,0.26)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
+              }
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Čitaj svesku' : 'Pogledaj uplatu';
             } else if (tipAktivnosti === 'teren') {
-              podlogaZaglavlja = 'bg-gradient-to-br from-emerald-600 to-teal-800';
-              ikonaFallback = '🧭';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'VAUČER' : 'UPLATI';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950';
+              podlogaZaglavlja = 'bg-gradient-to-r from-cyan-100/95 via-sky-100/85 to-teal-100/90 text-cyan-950';
+              krugIkoneStil = 'bg-gradient-to-br from-cyan-400 to-teal-500 text-white shadow-sm';
+              trakaKategorije = 'Terenska staza';
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Pokreni stazu' : 'Pogledaj uplatu';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-cyan-500/90 to-teal-500/90 text-white shadow-[0_6px_16px_rgba(6,182,212,0.26)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
+            } else if (tipAktivnosti === 'projektni_program' || b.accessTarget === 'registrovani_proba') {
+              podlogaZaglavlja = 'bg-gradient-to-r from-blue-100/95 via-indigo-100/85 to-violet-100/90 text-blue-950';
+              krugIkoneStil = 'bg-gradient-to-br from-blue-400 to-indigo-500 text-white shadow-sm';
+              trakaKategorije = 'Projektni program';
+              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
+              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Otvori program' : 'Pogledaj uplatu';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-blue-500/90 to-indigo-500/90 text-white shadow-[0_6px_16px_rgba(59,130,246,0.26)]' : 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950';
             }
 
             let statusBedzHtml = '';
             if (isOtkazana) {
-              statusBedzHtml = `<span class="bg-rose-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md uppercase shadow-xs">✕ OTKAZANO</span>`;
-              akcijaDugmeTekst = 'PREGLED';
-              akcijaDugmeStil = 'bg-slate-400 text-white';
+              statusBedzHtml = `<span class="bg-rose-100/95 text-rose-800 border border-rose-200 text-[10px] font-black px-2.5 py-0.5 rounded-full">Otkazano</span>`;
+              akcijaDugmeTekst = 'Pregled';
+              akcijaDugmeStil = 'bg-slate-200 text-slate-700';
             } else if (isPotpunoIskoriscena) {
-              statusBedzHtml = `<span class="bg-slate-800 text-slate-200 text-[9px] font-black px-2 py-0.5 rounded-md uppercase shadow-xs">✓ ISKORIŠĆENO</span>`;
-              akcijaDugmeTekst = 'ARHIVA';
-              akcijaDugmeStil = 'bg-slate-400 text-white';
+              statusBedzHtml = `<span class="bg-slate-100/95 text-slate-600 border border-slate-200 text-[10px] font-black px-2.5 py-0.5 rounded-full">Iskorišćeno</span>`;
+              akcijaDugmeTekst = 'Arhiva';
+              akcijaDugmeStil = 'bg-slate-200 text-slate-700';
             } else if (cekaUplatu) {
-              statusBedzHtml = `<span class="bg-amber-400 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-md uppercase shadow-xs animate-pulse">⏳ ČEKA UPLATU</span>`;
-              akcijaDugmeTekst = 'UPLATI';
-              akcijaDugmeStil = 'bg-amber-500 text-slate-950';
+              statusBedzHtml = `<span class="bg-amber-200/95 text-amber-950 border border-amber-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">Čeka uplatu</span>`;
+              akcijaDugmeTekst = 'Pogledaj uplatu';
+              akcijaDugmeStil = 'bg-gradient-to-r from-amber-300 to-orange-300 text-amber-950 shadow-sm';
             } else {
-              statusBedzHtml = `<span class="bg-emerald-500 text-white text-[9px] font-black px-2 py-0.5 rounded-md uppercase shadow-xs">✓ POTVRĐENO</span>`;
+              statusBedzHtml = `<span class="bg-white/90 backdrop-blur-xs text-slate-800 border border-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs">Aktuelno</span>`;
             }
 
-            const klasaKartice = jeAktivnaPotvrdjena
-              ? 'wallet-card wallet-card-active cursor-pointer select-none'
-              : `wallet-card ${isOtkazana || isPotpunoIskoriscena ? 'opacity-65 grayscale' : ''} cursor-pointer select-none`;
+            return {
+              maxUlaza, isOtkazana, isPotpunoIskoriscena, cekaUplatu, jeAktivnaPotvrdjena,
+              datumTermina, infoVreme, naslovnaSlika, podlogaZaglavlja, krugIkoneStil, trakaKategorije,
+              ikonaSvg, ikonaVelikaSvg, akcijaDugmeTekst, akcijaDugmeStil, statusBedzHtml, podsetnikDanaHtml
+            };
+          };
+
+          const iscrtajPunuMobilnuKarticu = (b, opcije = {}) => {
+            const p = pripremiPodatkeKartice(b);
+            const jePrednjaUSpilu = opcije.jePrednjaUSpilu === true;
+            const ukupnoUSpilu = opcije.ukupnoUSpilu || 1;
+            const okvirKlasa = p.cekaUplatu
+              ? 'bg-white/95 backdrop-blur-md border-2 border-amber-300 shadow-[0_14px_30px_rgba(245,158,11,0.18)]'
+              : (p.jeAktivnaPotvrdjena
+                  ? 'bg-white/95 backdrop-blur-md border-2 border-white shadow-[0_16px_34px_rgba(15,23,42,0.22)]'
+                  : `bg-white/90 border border-slate-200 shadow-sm ${p.isOtkazana || p.isPotpunoIskoriscena ? 'opacity-75 grayscale' : ''}`);
+
+            const swipeAtributi = jePrednjaUSpilu
+              ? `id="spil-prednja-karta" ontouchstart="window.zapocniDodirSpila(event)" ontouchmove="window.pomeriDodirSpila(event)" ontouchend="window.zavrsiDodirSpila(event, ${ukupnoUSpilu})"`
+              : '';
+
+            const klikAkcija = jePrednjaUSpilu
+              ? `if(!window.spilBioSwipe) viewTicket('${b.id}')`
+              : `viewTicket('${b.id}')`;
 
             return `
-              <div onclick="viewTicket('${b.id}')" class="${klasaKartice}">
-                <div class="relative h-28 w-full ${podlogaZaglavlja} flex items-center justify-center overflow-hidden shrink-0">
-                  ${naslovnaSlika
-                    ? `<img src="${naslovnaSlika}" alt="${b.eventTitle}" class="w-full h-full object-cover" />`
-                    : `<span class="text-4xl">${ikonaFallback}</span>`
-                  }
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25"></div>
-                  <div class="absolute top-2 left-2 z-10">${statusBedzHtml}</div>
-                  <span class="absolute bottom-1.5 right-2 z-10 font-mono text-[10px] font-black text-white/95 bg-black/55 px-1.5 py-0.5 rounded">${b.id}</span>
+              <div ${swipeAtributi} onclick="${klikAkcija}" class="w-full rounded-[28px] overflow-hidden ${okvirKlasa} flex flex-col justify-between cursor-pointer select-none transition">
+                <!-- LEPRŠAVI PASTELNI VRH KARTE SA OKRUGLOM IKONICOM -->
+                <div class="${p.podlogaZaglavlja} px-4 py-3.5 border-b border-white/70">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-black tracking-wide bg-white/75 backdrop-blur-xs px-2.5 py-0.5 rounded-full shadow-2xs">${p.trakaKategorije}</span>
+                    ${p.statusBedzHtml}
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-full ${p.krugIkoneStil} flex items-center justify-center shrink-0">
+                      ${p.ikonaSvg}
+                    </span>
+                    <h4 class="text-sm font-black leading-snug truncate">${b.eventTitle}</h4>
+                  </div>
                 </div>
 
-                <div class="p-3 flex-1 flex flex-col justify-between text-left bg-white">
-                  <div>
-                    <h4 class="text-xs sm:text-sm font-black text-slate-950 leading-snug line-clamp-2" title="${b.eventTitle}">
-                      ${b.eventTitle}
-                    </h4>
-                    <p class="text-[11px] font-bold text-slate-600 mt-1 truncate">
-                      👤 ${b.firstName} ${b.lastName}
-                    </p>
-                    <p class="text-[10px] font-bold text-slate-400 mt-0.5 truncate">
-                      📅 ${infoVreme.danDatum || datumTermina}${b.eventTime && b.eventTime !== 'undefined' ? ` • ${b.eventTime}h` : ''}
-                    </p>
-                  </div>
+                <!-- SREDINA KARTE: SLIKA ILI MEKI PASTELNI PROSTOR SA IKONICOM -->
+                <div class="relative h-36 w-full bg-slate-50/80 flex items-center justify-center overflow-hidden">
+                  ${p.naslovnaSlika
+                    ? `<img src="${p.naslovnaSlika}" alt="${b.eventTitle}" class="w-full h-full object-cover" />`
+                    : `<div class="w-full h-full ${p.podlogaZaglavlja} opacity-75 flex flex-col items-center justify-center p-4 text-center">
+                         <div class="w-16 h-16 rounded-full ${p.krugIkoneStil} flex items-center justify-center mb-2 shadow-md">
+                           ${p.ikonaVelikaSvg}
+                         </div>
+                         <span class="text-[11px] font-black tracking-wide opacity-80">${p.trakaKategorije}</span>
+                       </div>`
+                  }
+                </div>
 
-                  <div class="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                    <span class="text-[10px] font-black text-slate-500">${maxUlaza > 1 ? `${maxUlaza} mesta` : '1 mesto'}</span>
-                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide ${akcijaDugmeStil} shadow-2xs">
-                      ${akcijaDugmeTekst}
-                    </span>
+                <!-- DONJI DEO KARTE: VLASNIK, DATUM I OBLI TASTER -->
+                <div class="p-4 bg-white space-y-3">
+                  <div class="flex items-center justify-between gap-2 text-left">
+                    <div class="min-w-0">
+                      <p class="text-xs font-black text-slate-900 truncate flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span class="truncate">${b.firstName} ${b.lastName}</span>
+                      </p>
+                      <p class="text-[11px] font-bold text-slate-400 mt-0.5 truncate">
+                        ${p.infoVreme.danDatum || p.datumTermina}${b.eventTime && b.eventTime !== 'undefined' ? ` • ${b.eventTime}h` : ''}
+                      </p>
+                    </div>
+                    ${p.podsetnikDanaHtml ? `<div class="shrink-0">${p.podsetnikDanaHtml}</div>` : ''}
+                  </div>
+                  <div class="w-full py-2.5 rounded-full text-center text-xs font-black tracking-wide ${p.akcijaDugmeStil} transition">
+                    ${p.akcijaDugmeTekst}
                   </div>
                 </div>
               </div>
             `;
           };
 
-          const jeOtvorenPdfIliSef = (b) => {
-            const pdf1Otvoren = safeStorage.getItem(`preuzet_pdf1_${b.id}`) === '1';
-            const pdf2Otvoren = safeStorage.getItem(`preuzet_pdf2_${b.id}`) === '1';
-            const sefOtvoren = b.vaultOpened === true || safeStorage.getItem(`sef_otvoren_${b.id}`) === '1';
-            return pdf1Otvoren || pdf2Otvoren || sefOtvoren || (b.scannedCount || 0) > 0;
-          };
-          const jeZavrsenaKarta = (b) => b.status === 'otkazano' || b.status === 'iskorišćena' || (b.ticketsCount && (b.scannedCount || 0) >= b.ticketsCount);
-          const jePlacenaKarta = (b) => b.isPaid === true || b.paymentType === 'clanarina_pokriveno' || Number(b.totalPrice || 0) === 0;
-          const sortirajPoNovijem = (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime();
+          let htmlRows = '<div class="w-full max-w-[330px] mx-auto space-y-5">';
 
-          const najnovijeNeotvorene = userBookings
-            .filter(b => !jeZavrsenaKarta(b) && jePlacenaKarta(b) && !jeOtvorenPdfIliSef(b))
-            .sort(sortirajPoNovijem);
-
-          const otvoreneIIskoriscene = userBookings
-            .filter(b => jeZavrsenaKarta(b) || (jePlacenaKarta(b) && jeOtvorenPdfIliSef(b)))
-            .sort(sortirajPoNovijem);
-
-          const cekajuUplatuKarte = userBookings
-            .filter(b => !jeZavrsenaKarta(b) && !jePlacenaKarta(b))
-            .sort(sortirajPoNovijem);
-
-          let htmlRows = '';
-          if (najnovijeNeotvorene.length > 0) {
+          // 0. LEPRŠAVI PASTELNI BIRAČ VLASNIKA (samo ako postoje 2 ili više vlasnika)
+          if (listaVlasnika.length > 1) {
+            const koloneKlasa = listaVlasnika.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
             htmlRows += `
-              <div>
-                <div class="wallet-row-title text-emerald-300">
-                  <span>✨ Najnovije i neotvorene (${najnovijeNeotvorene.length})</span>
-                  <span class="text-[10px] text-slate-300 font-bold">Prevucite levo-desno ›</span>
+              <div class="bg-white/95 backdrop-blur-md border border-white/80 p-3 rounded-[28px] shadow-[0_12px_28px_rgba(15,23,42,0.18)] space-y-2.5">
+                <div class="px-1">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Izaberi vlasnika karata</span>
                 </div>
-                <div class="wallet-slider">
-                  ${najnovijeNeotvorene.map(b => iscrtajKompaktnuKarticu(b)).join('')}
+                <div class="grid ${koloneKlasa} gap-2.5">
+                  ${listaVlasnika.map((v, idx) => {
+                    const aktivanVlasnik = window.izabraniVlasnikNovcanika === v.kljuc;
+                    const pastelniKrug = idx % 2 === 0
+                      ? 'bg-gradient-to-br from-indigo-400 to-purple-500 text-white'
+                      : 'bg-gradient-to-br from-amber-300 to-orange-400 text-white';
+                    return `
+                      <button type="button" onclick="window.izaberiVlasnikaNovcanika('${v.kljuc}')" class="py-2.5 px-2 rounded-2xl border transition flex flex-col items-center justify-center text-center cursor-pointer ${aktivanVlasnik ? 'bg-gradient-to-br from-indigo-50 via-purple-50 to-amber-50 border-indigo-300 text-slate-950 shadow-sm scale-[1.02]' : 'bg-slate-50/90 border-slate-200/80 text-slate-600 hover:bg-white'}">
+                        <span class="w-8 h-8 rounded-full ${aktivanVlasnik ? pastelniKrug : 'bg-slate-200/80 text-slate-500'} flex items-center justify-center mb-1.5 shadow-2xs transition">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </span>
+                        <span class="text-xs font-black leading-tight truncate w-full">${v.ime}</span>
+                      </button>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             `;
           }
+
+          // 1. NAGLAŠENA SEKCIJA: KARTE KOJE ČEKAJU UPLATU
           if (cekajuUplatuKarte.length > 0) {
             htmlRows += `
-              <div>
-                <div class="wallet-row-title text-amber-300">
-                  <span>⏳ Čekaju uplatu (${cekajuUplatuKarte.length})</span>
+              <div class="bg-amber-50/95 backdrop-blur-md border-2 border-amber-300 p-3.5 rounded-[28px] shadow-md space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-black uppercase tracking-wider text-amber-900">
+                    Čekaju uplatu (${cekajuUplatuKarte.length})
+                  </span>
+                  <span class="text-[10px] font-black bg-amber-300/80 text-amber-950 px-2.5 py-0.5 rounded-full">Potrebna potvrda</span>
                 </div>
-                <div class="wallet-slider">
-                  ${cekajuUplatuKarte.map(b => iscrtajKompaktnuKarticu(b)).join('')}
+                <div class="space-y-3.5">
+                  ${cekajuUplatuKarte.map(b => iscrtajPunuMobilnuKarticu(b)).join('')}
                 </div>
               </div>
             `;
           }
-          if (otvoreneIIskoriscene.length > 0) {
+
+          // 2. ŠPIL AKTUELNIH KARATA
+          if (aktuelneKarte.length > 0) {
+            const imaViseOdJedne = aktuelneKarte.length > 1;
+            const pomeraj = window.spilPomerajIndeks % aktuelneKarte.length;
+            const rotiraniSpil = [
+              ...aktuelneKarte.slice(pomeraj),
+              ...aktuelneKarte.slice(0, pomeraj)
+            ];
+
             htmlRows += `
-              <div>
-                <div class="wallet-row-title text-slate-300">
-                  <span>📖 Otvorene i iskorišćene (${otvoreneIIskoriscene.length})</span>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <span class="text-xs font-black uppercase tracking-wider text-white/90">
+                    Aktuelne karte (${aktuelneKarte.length})
+                  </span>
+                  ${imaViseOdJedne ? `
+                    <button type="button" onclick="window.promeniStanjeSpilaKarata()" class="px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-indigo-950 text-[11px] font-black shadow-sm transition active:scale-95 cursor-pointer">
+                      ${window.spilKarataRasiren ? 'Složi špil' : `Raširi sve (${aktuelneKarte.length})`}
+                    </button>
+                  ` : ''}
                 </div>
-                <div class="wallet-slider">
-                  ${otvoreneIIskoriscene.map(b => iscrtajKompaktnuKarticu(b)).join('')}
+            `;
+
+            if (!imaViseOdJedne || window.spilKarataRasiren) {
+              htmlRows += `
+                <div class="space-y-4 fade-in">
+                  ${rotiraniSpil.map(b => iscrtajPunuMobilnuKarticu(b)).join('')}
                 </div>
+              `;
+            } else {
+              const pozadinskeKarte = rotiraniSpil.slice(1).reverse();
+              const glavnaKarta = rotiraniSpil[0];
+
+              htmlRows += `<div class="pt-1 w-full">`;
+              pozadinskeKarte.forEach((b, idx) => {
+                const p = pripremiPodatkeKartice(b);
+                const originalniIndeks = (pomeraj + (pozadinskeKarte.length - idx)) % aktuelneKarte.length;
+                htmlRows += `
+                  <div onclick="window.postaviKartuNapred(${originalniIndeks})" class="mx-2 -mb-3.5 pb-5 pt-2.5 px-3.5 rounded-t-[24px] ${p.podlogaZaglavlja} border-t-2 border-x-2 border-white shadow-sm flex items-center gap-2.5 cursor-pointer hover:brightness-105 transition select-none">
+                    <span class="w-6 h-6 rounded-full ${p.krugIkoneStil} flex items-center justify-center shrink-0">
+                      ${p.ikonaSvg}
+                    </span>
+                    <span class="text-xs font-black truncate leading-normal">${b.eventTitle}</span>
+                  </div>
+                `;
+              });
+              htmlRows += `
+                <div class="relative z-10 w-full">
+                  ${iscrtajPunuMobilnuKarticu(glavnaKarta, { jePrednjaUSpilu: true, ukupnoUSpilu: rotiraniSpil.length })}
+                </div>
+              `;
+              htmlRows += `</div>`;
+            }
+            htmlRows += `</div>`;
+          }
+
+          // 3. ARHIVA ISKORIŠĆENIH I ZAVRŠENIH KARATA
+          if (arhivaKarte.length > 0) {
+            htmlRows += `
+              <div class="pt-2 space-y-3">
+                <button type="button" onclick="window.promeniStanjeArhiveKarata()" class="w-full py-3 px-4 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/20 text-white text-xs font-black flex items-center justify-between transition cursor-pointer">
+                  <span>Arhiva završenih (${arhivaKarte.length})</span>
+                  <span>${window.arhivaKarataOtvorena ? 'Sakrij' : 'Prikaži'}</span>
+                </button>
+                ${window.arhivaKarataOtvorena ? `
+                  <div class="space-y-3.5 fade-in">
+                    ${arhivaKarte.map(b => iscrtajPunuMobilnuKarticu(b)).join('')}
+                  </div>
+                ` : ''}
               </div>
             `;
           }
+
+          htmlRows += '</div>';
           myTicketsGrid.innerHTML = htmlRows;
         }
       }
+
 
       window.prikaziTopPonuduAkoTreba();
     }
