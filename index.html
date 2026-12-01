@@ -3910,23 +3910,23 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (katanac) katanac.innerText = '🔓';
 
         const bSef = window.aktivniSefPodaci.booking;
-        if (bSef && !bSef.vaultOpened) {
+        if (bSef) {
           bSef.vaultOpened = true;
-          safeStorage.setItem(`sef_otvoren_${bookingId}`, '1');
-      const kartaSef = state.bookings.find(bk => bk.id === bookingId);
-      if (kartaSef) {
-        kartaSef.vaultOpened = true;
-        safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
-      }
-      if (state.isOnline && firebaseActive) {
-        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId), { vaultOpened: true }, { merge: true }).catch(() => {});
-      }
-      if (typeof renderUI === 'function') renderUI();
+          bSef.openedAt = new Date().toISOString();
+          safeStorage.setItem(`sef_otvoren_${bSef.id}`, '1');
+          const kartaSef = state.bookings.find(bk => bk.id === bSef.id);
+          if (kartaSef) {
+            kartaSef.vaultOpened = true;
+            kartaSef.openedAt = bSef.openedAt;
+          }
           safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
           if (state.isOnline && firebaseActive) {
-            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bSef.id), { vaultOpened: true }).catch(() => {});
+            setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bSef.id), {
+              vaultOpened: true,
+              openedAt: bSef.openedAt
+            }, { merge: true }).catch(() => {});
           }
-          renderUI();
+          if (typeof renderUI === 'function') renderUI();
         }
 
         const btnSadrzaj = document.getElementById('btn-sef-otvori-sadrzaj');
