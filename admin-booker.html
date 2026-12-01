@@ -786,27 +786,49 @@
       
       <div class="p-5 overflow-y-auto no-scrollbar space-y-5">
         <form id="form-submit-event" class="space-y-5">
-          <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 space-y-1.5">
-            <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide">1. Izaberite model i vrstu aktivnosti *</label>
-            <select id="event-activity-type" onchange="window.prilagodiFormuObuke(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
-              <option value="radionica">1. Prisustvo na lokaciji (Radionica, predavanje)</option>
-              <option value="teren">2. Terenska staza (Samostalna avantura na otvorenom uz vaučer)</option>
-              <option value="online">3. Online susret / Edukacija na daljinu (Google Meet, Zoom, Webinar)</option>
-              <option value="digitalni_resurs">4. Digitalni resurs (PDF radna sveska, flipbook, video materijal)</option>
-              <option value="individualno">5. Usluga / Pregled / Konsultacije (Zakazivanje termina)</option>
-              <option value="kucni_sef">6. Kućna igra & Kućni sef (Sveska + Portal sa šifrom)</option>
-            </select>
+          <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide">1. Izaberite model i vrstu aktivnosti *</label>
+              <button type="button" onclick="window.dodajNoviModelAktivnosti()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black shadow-xs transition cursor-pointer shrink-0">
+                + Novi model
+              </button>
+            </div>
+            <select id="event-activity-type" onchange="window.prilagodiFormuObuke(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
           </div>
 
           <div class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide mb-1.5">2. Kategorija aktivnosti *</label>
-                <select id="event-sub-category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div class="sm:col-span-8">
+                <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide mb-1.5">2. Ikonica oblasti u podmeniju *</label>
+                <input type="hidden" id="event-sub-category" value="edukacija" />
+                <div id="event-icon-picker-grid" class="grid grid-cols-7 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                  <button type="button" data-subcat="aktivan_odmor" onclick="window.izaberiIkonuOblasti('aktivan_odmor')" title="Aktivan odmor (Staze i priroda)" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                  </button>
+                  <button type="button" data-subcat="digitalne_sveske" onclick="window.izaberiIkonuOblasti('digitalne_sveske')" title="Radne sveske i PDF izdanja" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  </button>
+                  <button type="button" data-subcat="online_susret" onclick="window.izaberiIkonuOblasti('online_susret')" title="Online susreti i video" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                  </button>
+                  <button type="button" data-subcat="medicinski_stit" onclick="window.izaberiIkonuOblasti('medicinski_stit')" title="Medicinski štit" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8 11h8"/><path d="M12 7v8"/></svg>
+                  </button>
+                  <button type="button" data-subcat="socijalizacija" onclick="window.izaberiIkonuOblasti('socijalizacija')" title="Socijalizacija" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/></svg>
+                  </button>
+                  <button type="button" data-subcat="edukacija" onclick="window.izaberiIkonuOblasti('edukacija')" title="Edukacija i predavanja" class="evt-subcat-opt h-11 rounded-xl border-2 border-indigo-600 bg-indigo-50 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-indigo-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  </button>
+                  <button type="button" data-subcat="mentalni_razvoj" onclick="window.izaberiIkonuOblasti('mentalni_razvoj')" title="Mentalni razvoj društva" class="evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition">
+                    <svg class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.24c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.24c-.464.18-.894.527-.967 1.02Z"/></svg>
+                  </button>
+                </div>
+                <p id="event-subcat-label-preview" class="text-[11px] font-bold text-indigo-700 mt-1">Izabrano: Edukacija i predavanja</p>
               </div>
-              <div>
+              <div class="sm:col-span-4">
                 <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide mb-1.5">Izgled kalendara</label>
-                <select id="event-color-mode" onchange="window.promeniRezimBojaKalendara(this.value)" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                <select id="event-color-mode" onchange="window.promeniRezimBojaKalendara(this.value)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
                   <option value="auto" selected>Automatski</option>
                   <option value="custom">Ručni izbor boja</option>
                 </select>
@@ -1024,7 +1046,13 @@
           </div>
 
           <div id="box-kucni-sef-settings" class="hidden border-2 border-amber-300 bg-amber-50/60 rounded-2xl p-4 space-y-3">
-            <p class="text-xs font-black text-amber-950 uppercase tracking-wide">Podešavanje Kućnog sefa i pripadnosti odeljenju:</p>
+            <p class="text-xs font-black text-amber-950 uppercase tracking-wide">Podešavanje Kućnog sefa i veze sa projektnim programom:</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nastavak projektnog programa (opciono)</label>
+              <select id="event-parent-project-id" class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800">
+                <option value="">— Samostalni Kućni sef (bez vezivanja za program) —</option>
+              </select>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Škola i odeljenje (oznaka na kartici)</label>
@@ -1070,14 +1098,38 @@
             </div>
           </div>
 
-          <div id="box-digital-resource-settings" class="hidden border border-indigo-200 bg-indigo-50/70 rounded-2xl p-4 space-y-3">
-            <div class="space-y-1.5">
-              <p id="label-digital-url-title" class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za pristup (Google Meet, Zoom ili PDF materijal):</p>
+          <!-- Nezavisni dodaci uz bilo koji program (Online susret uživo, PDF sveska, Video / Prezentacija) -->
+          <div class="border border-indigo-200 bg-indigo-50/60 rounded-2xl p-4 space-y-3">
+            <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Prateći digitalni sadržaji (možete uključiti jedan ili više zajedno):</p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                <span class="text-xs font-black text-slate-800">🎥 Online susret uživo</span>
+                <input type="checkbox" id="toggle-addon-online" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
+              </label>
+              <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                <span class="text-xs font-black text-slate-800">📖 PDF radna sveska</span>
+                <input type="checkbox" id="toggle-addon-pdf" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
+              </label>
+              <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                <span class="text-xs font-black text-slate-800">🎬 Video / Prezentacija</span>
+                <input type="checkbox" id="toggle-addon-video" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
+              </label>
+            </div>
+
+            <div id="box-digital-resource-settings" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70">
+              <p id="label-digital-url-title" class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za pristup (Google Meet, Zoom ili PDF 1):</p>
               <input id="event-digital-url" type="url" placeholder="https://..." class="w-full bg-white border border-indigo-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800" />
               <p id="label-digital-url-desc" class="text-[11px] text-indigo-900 font-medium"></p>
             </div>
 
-            <div id="box-pdf-protection-options" class="hidden pt-3 border-t border-indigo-200/70 space-y-3">
+            <div id="box-video-resource-settings" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70">
+              <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za Video ili Prezentaciju (YouTube, MP4, Google Slides, Canva):</p>
+              <input id="event-video-resource-url" type="url" placeholder="https://youtu.be/... ili direktan link do videa / prezentacije" class="w-full bg-white border border-indigo-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800" />
+              <p class="text-[11px] text-indigo-900 font-medium">Korisnik će na svojoj karti dobiti posebno dugme za otvaranje ili preuzimanje ovog videa/prezentacije.</p>
+            </div>
+
+            <div id="box-pdf-protection-options" class="hidden pt-2 border-t border-indigo-200/70 space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-3 rounded-xl border border-indigo-200 shadow-xs">
                 <div>
                   <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Koliko je moguće preuzeti?</label>
@@ -1443,6 +1495,7 @@
       categories: [],
       membersList: [],
       scanLogs: [],
+      customModels: [],
       tempEventImageBase64: '',
       editingEventId: null
     };
@@ -1542,6 +1595,15 @@
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         state.scanLogs = list;
         renderUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'activity_models'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.customModels = list;
+        if (typeof window.osveziListuModelaAktivnosti === 'function') {
+          window.osveziListuModelaAktivnosti();
+        }
       });
     }
 
@@ -2546,6 +2608,105 @@
       }
     };
 
+    const OSNOVNI_MODELI_AKTIVNOSTI = [
+      { id: 'radionica', label: '1. Prisustvo na lokaciji (Radionica, predavanje)' },
+      { id: 'teren', label: '2. Terenska staza (Samostalna avantura na otvorenom uz vaučer)' },
+      { id: 'online', label: '3. Online susret uživo (Google Meet, Zoom, Webinar)' },
+      { id: 'digitalni_resurs', label: '4. Digitalni resurs (PDF radna sveska, flipbook)' },
+      { id: 'video_prezentacija', label: '5. Video i prezentacije (YouTube, snimljena predavanja, slajdovi)' },
+      { id: 'individualno', label: '6. Usluga / Pregled / Konsultacije (Zakazivanje termina)' },
+      { id: 'projektni_program', label: '7. Projektni program (Za škole, vrtiće i projektne grupe)' },
+      { id: 'kucni_sef', label: '8. Kućna igra & Kućni sef (Nastavak projektnog programa)' }
+    ];
+
+    window.osveziListuModelaAktivnosti = function(izabraniId = null) {
+      const sel = document.getElementById('event-activity-type');
+      if (!sel) return;
+      const trenutni = izabraniId || sel.value || 'radionica';
+      const sviModeli = [
+        ...OSNOVNI_MODELI_AKTIVNOSTI,
+        ...(state.customModels || []).map((m, idx) => ({
+          id: m.id,
+          label: `${OSNOVNI_MODELI_AKTIVNOSTI.length + idx + 1}. ${m.name}`
+        }))
+      ];
+      sel.innerHTML = sviModeli.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+      if (sviModeli.some(m => m.id === trenutni)) {
+        sel.value = trenutni;
+      }
+    };
+
+    window.dodajNoviModelAktivnosti = async function() {
+      const naziv = prompt("Unesite naziv novog modela aktivnosti (npr. Origami igre, Kućni eksperimenti):");
+      if (!naziv || !naziv.trim()) return;
+      const cistNaziv = naziv.trim();
+      const id = 'model_' + cistNaziv.toLowerCase().replace(/[^a-z0-9čćžšđ]+/g, '_') + '_' + String(Date.now()).slice(-3);
+      const noviModel = { id, name: cistNaziv, createdAt: new Date().toISOString() };
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'activity_models', id), noviModel);
+      state.customModels = [...(state.customModels || []), noviModel];
+      window.osveziListuModelaAktivnosti(id);
+      window.prilagodiFormuObuke(id);
+      showNotification(`Dodat novi model aktivnosti: „${cistNaziv}“!`, "success");
+    };
+
+    window.izaberiIkonuOblasti = function(subCatId) {
+      const hidden = document.getElementById('event-sub-category');
+      if (hidden) hidden.value = subCatId;
+      const katObj = KATEGORIJE_AKTIVNOSTI.find(k => k.id === subCatId);
+      const labelEl = document.getElementById('event-subcat-label-preview');
+      if (labelEl) labelEl.innerText = `Izabrano: ${katObj ? katObj.name : subCatId}`;
+
+      document.querySelectorAll('.evt-subcat-opt').forEach(btn => {
+        const jeIzabran = btn.getAttribute('data-subcat') === subCatId;
+        const svg = btn.querySelector('svg');
+        if (jeIzabran) {
+          btn.className = "evt-subcat-opt h-11 rounded-xl border-2 border-indigo-600 bg-indigo-50 flex items-center justify-center cursor-pointer transition shadow-2xs";
+          if (svg) svg.className = "w-5 h-5 text-indigo-700";
+        } else {
+          btn.className = "evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition";
+          if (svg) svg.className = "w-5 h-5 text-slate-700";
+        }
+      });
+    };
+
+    window.osveziListuProjektnihProgramaZaSef = function(izabraniProjektId = '') {
+      const sel = document.getElementById('event-parent-project-id');
+      if (!sel) return;
+      const projekti = (state.events || []).filter(e =>
+        e.id !== state.editingEventId &&
+        (e.activityType === 'projektni_program' || e.accessTarget === 'registrovani_proba')
+      );
+      sel.innerHTML = `<option value="">— Samostalni Kućni sef (bez vezivanja za program) —</option>` +
+        projekti.map(p => `<option value="${p.id}">#${p.ordinalNumber || '01'} ${p.title}${p.schoolGroupTag ? ` (${p.schoolGroupTag})` : ''}</option>`).join('');
+      sel.value = izabraniProjektId || '';
+    };
+
+    window.osveziPrikazDigitalnihDodataka = function() {
+      const imaOnline = document.getElementById('toggle-addon-online')?.checked === true;
+      const imaPdf = document.getElementById('toggle-addon-pdf')?.checked === true;
+      const imaVideo = document.getElementById('toggle-addon-video')?.checked === true;
+
+      const boxDigital = document.getElementById('box-digital-resource-settings');
+      const boxPdf = document.getElementById('box-pdf-protection-options');
+      const boxVideo = document.getElementById('box-video-resource-settings');
+      const titleDigital = document.getElementById('label-digital-url-title');
+      const descDigital = document.getElementById('label-digital-url-desc');
+
+      if (boxDigital) boxDigital.classList.toggle('hidden', !imaOnline && !imaPdf);
+      if (boxPdf) boxPdf.classList.toggle('hidden', !imaPdf);
+      if (boxVideo) boxVideo.classList.toggle('hidden', !imaVideo);
+
+      if (titleDigital && descDigital) {
+        if (imaOnline && !imaPdf) {
+          titleDigital.innerText = 'Link za Online susret uživo (Google Meet, Zoom, Webinar):';
+          descDigital.innerText = 'Link ostaje zaključan na karti sve do dana održavanja susreta.';
+        } else {
+          titleDigital.innerText = 'Link za PDF 1 radnu svesku / Flipbook:';
+          descDigital.innerText = 'Otvara se u zaštićenom @Booker čitaču uz poštovanje zabrana štampe i preuzimanja.';
+        }
+      }
+    };
+
     window.prilagodiFormuObuke = function(tip) {
       napuniPocetnaVremena();
       window.osveziKalkulatorSatnice();
@@ -2555,18 +2716,39 @@
         teren: 'aktivan_odmor',
         online: 'online_susret',
         digitalni_resurs: 'digitalne_sveske',
+        video_prezentacija: 'online_susret',
         individualno: 'medicinski_stit',
+        projektni_program: 'edukacija',
         kucni_sef: 'mentalni_razvoj'
       };
-      const katSelect = document.getElementById('event-sub-category');
-      if (katSelect && mapaKategorijaPoModelu[tip]) {
-        katSelect.value = mapaKategorijaPoModelu[tip];
+      if (mapaKategorijaPoModelu[tip]) {
+        window.izaberiIkonuOblasti(mapaKategorijaPoModelu[tip]);
       }
 
+      const accessSelect = document.getElementById('event-access-target');
+      if (accessSelect) {
+        if (tip === 'projektni_program') {
+          accessSelect.value = 'registrovani_proba';
+          window.prilagodiDomenPonude('registrovani_proba');
+        } else if (tip === 'kucni_sef') {
+          accessSelect.value = 'clanovi';
+          window.prilagodiDomenPonude('clanovi');
+        }
+      }
+
+      const cbOnline = document.getElementById('toggle-addon-online');
+      const cbPdf = document.getElementById('toggle-addon-pdf');
+      const cbVideo = document.getElementById('toggle-addon-video');
+      if (cbOnline) cbOnline.checked = (tip === 'online');
+      if (cbPdf) cbPdf.checked = (tip === 'digitalni_resurs');
+      if (cbVideo) cbVideo.checked = (tip === 'video_prezentacija');
+      window.osveziPrikazDigitalnihDodataka();
+
       document.getElementById('box-kucni-sef-settings')?.classList.toggle('hidden', tip !== 'kucni_sef');
+      if (tip === 'kucni_sef') {
+        window.osveziListuProjektnihProgramaZaSef(document.getElementById('event-parent-project-id')?.value || '');
+      }
       document.getElementById('box-trail-settings')?.classList.toggle('hidden', tip !== 'teren');
-      document.getElementById('box-digital-resource-settings')?.classList.toggle('hidden', tip !== 'online' && tip !== 'digitalni_resurs' && tip !== 'individualno');
-      document.getElementById('box-pdf-protection-options')?.classList.toggle('hidden', tip !== 'digitalni_resurs' && tip !== 'kucni_sef');
       document.getElementById('box-service-settings')?.classList.toggle('hidden', tip !== 'individualno');
       if (tip === 'individualno') {
         window.promeniVidljivostKalkulatoraSatnice(true);
@@ -2582,7 +2764,7 @@
       document.getElementById('modal-event-action-title').innerText = "Novi događaj";
       document.getElementById('form-submit-event').reset();
       document.getElementById('event-ordinal-number').value = state.events.length + 1;
-      document.getElementById('event-sub-category').innerHTML = KATEGORIJE_AKTIVNOSTI.map(k => `<option value="${k.id}">${k.name}</option>`).join('');
+      window.osveziListuModelaAktivnosti('radionica');
       document.getElementById('event-category').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       window.prilagodiFormuObuke('radionica');
       window.prilagodiDomenPonude('clanovi');
@@ -2601,11 +2783,10 @@
       state.editingEventId = eventId;
       state.tempEventImageBase64 = ev.image || '';
       document.getElementById('modal-event-action-title').innerText = "Izmeni program";
-      document.getElementById('event-sub-category').innerHTML = KATEGORIJE_AKTIVNOSTI.map(k => `<option value="${k.id}">${k.name}</option>`).join('');
+      window.osveziListuModelaAktivnosti(ev.activityType || 'radionica');
       document.getElementById('event-category').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-      document.getElementById('event-activity-type').value = ev.activityType || 'radionica';
       window.prilagodiFormuObuke(ev.activityType || 'radionica');
-      document.getElementById('event-sub-category').value = ev.subCategory || 'aktivan_odmor';
+      window.izaberiIkonuOblasti(ev.subCategory || 'edukacija');
       document.getElementById('event-category').value = ev.category || '';
       document.getElementById('event-ordinal-number').value = ev.ordinalNumber || 1;
       document.getElementById('event-title').value = ev.title || '';
@@ -2628,7 +2809,18 @@
       document.getElementById('event-end-date').value = ev.endDate || '';
       document.getElementById('event-bank-account').value = ev.bankAccount || '';
       document.getElementById('event-recipient-name').value = ev.recipientName || '';
+
+      const imaOnlineSacuvano = ev.hasOnlineAddon === true || ev.activityType === 'online';
+      const imaPdfSacuvano = ev.hasPdfAddon === true || ev.activityType === 'digitalni_resurs' || (!!ev.digitalUrl && !imaOnlineSacuvano);
+      const imaVideoSacuvano = ev.hasVideoAddon === true || ev.activityType === 'video_prezentacija' || !!ev.videoResourceUrl;
+
+      if (document.getElementById('toggle-addon-online')) document.getElementById('toggle-addon-online').checked = imaOnlineSacuvano;
+      if (document.getElementById('toggle-addon-pdf')) document.getElementById('toggle-addon-pdf').checked = imaPdfSacuvano;
+      if (document.getElementById('toggle-addon-video')) document.getElementById('toggle-addon-video').checked = imaVideoSacuvano;
+      window.osveziPrikazDigitalnihDodataka();
+
       document.getElementById('event-digital-url').value = ev.digitalUrl || '';
+      if (document.getElementById('event-video-resource-url')) document.getElementById('event-video-resource-url').value = ev.videoResourceUrl || '';
       if (document.getElementById('event-digital-url-2')) document.getElementById('event-digital-url-2').value = ev.digitalUrl2 || '';
       if (document.getElementById('event-pdf-max-qty')) document.getElementById('event-pdf-max-qty').value = String(ev.pdfMaxQty || '2');
       if (document.getElementById('event-pdf-second-price')) document.getElementById('event-pdf-second-price').value = ev.pdfSecondPrice ?? '';
@@ -2636,6 +2828,7 @@
       if (document.getElementById('event-pdf-allow-download-cb')) document.getElementById('event-pdf-allow-download-cb').checked = ev.pdfAllowDownload === true;
       if (document.getElementById('event-pdf-allow-share-cb')) document.getElementById('event-pdf-allow-share-cb').checked = ev.pdfAllowShare === true;
       document.getElementById('event-trail-code').value = ev.trailCode || '';
+      window.osveziListuProjektnihProgramaZaSef(ev.parentProjectId || '');
       document.getElementById('event-school-group-tag').value = ev.schoolGroupTag || '';
       document.getElementById('event-vault-password').value = ev.vaultPassword || '';
       document.getElementById('event-vault-message').value = ev.vaultMessage || '';
@@ -2684,6 +2877,12 @@
       const startDate = document.getElementById('event-start-date').value;
       const memberPriceVal = document.getElementById('event-member-price').value;
 
+      const izabraniModel = document.getElementById('event-activity-type').value;
+      const jeKucniSefModel = izabraniModel === 'kucni_sef';
+      const hasOnlineAddon = document.getElementById('toggle-addon-online')?.checked === true;
+      const hasPdfAddon = document.getElementById('toggle-addon-pdf')?.checked === true;
+      const hasVideoAddon = document.getElementById('toggle-addon-video')?.checked === true;
+
       const hasInstructorContact = document.getElementById('toggle-instructor-section')?.checked === true;
       const useTimeSchedule = document.getElementById('toggle-time-calculator')?.checked === true;
       const time = useTimeSchedule ? (document.getElementById('event-time')?.value.trim() || '') : '';
@@ -2704,7 +2903,7 @@
         title: document.getElementById('event-title').value.trim(),
         description: document.getElementById('event-description').value.trim(),
         category: document.getElementById('event-category').value,
-        activityType: document.getElementById('event-activity-type').value,
+        activityType: izabraniModel,
         subCategory: document.getElementById('event-sub-category').value,
         totalSeats: parseInt(document.getElementById('event-total-seats').value, 10) || 10,
         accessTarget: document.getElementById('event-access-target').value,
@@ -2717,18 +2916,23 @@
         paymentType: document.getElementById('event-payment-type').value,
         bankAccount: document.getElementById('event-bank-account').value.trim(),
         recipientName: document.getElementById('event-recipient-name').value.trim(),
-        digitalUrl: document.getElementById('event-digital-url').value.trim(),
-        digitalUrl2: document.getElementById('event-digital-url-2')?.value.trim() || '',
+        hasOnlineAddon,
+        hasPdfAddon,
+        hasVideoAddon,
+        digitalUrl: (hasOnlineAddon || hasPdfAddon) ? document.getElementById('event-digital-url').value.trim() : '',
+        videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
+        digitalUrl2: hasPdfAddon ? (document.getElementById('event-digital-url-2')?.value.trim() || '') : '',
         pdfMaxQty: parseInt(document.getElementById('event-pdf-max-qty')?.value || '2', 10),
         pdfSecondPrice: document.getElementById('event-pdf-second-price')?.value !== '' ? parseFloat(document.getElementById('event-pdf-second-price').value) : 0,
         pdfAllowPrint: document.getElementById('event-pdf-allow-print-cb')?.checked === true,
         pdfAllowDownload: document.getElementById('event-pdf-allow-download-cb')?.checked === true,
         pdfAllowShare: document.getElementById('event-pdf-allow-share-cb')?.checked === true,
         trailCode: document.getElementById('event-trail-code').value.trim().toUpperCase(),
+        parentProjectId: jeKucniSefModel ? (document.getElementById('event-parent-project-id')?.value || '') : '',
         schoolGroupTag: document.getElementById('event-school-group-tag').value.trim(),
-        vaultPassword: document.getElementById('event-vault-password').value.trim().toUpperCase(),
-        vaultMessage: document.getElementById('event-vault-message').value.trim(),
-        vaultRewardUrl: document.getElementById('event-vault-reward-url').value.trim(),
+        vaultPassword: jeKucniSefModel ? document.getElementById('event-vault-password').value.trim().toUpperCase() : '',
+        vaultMessage: jeKucniSefModel ? document.getElementById('event-vault-message').value.trim() : '',
+        vaultRewardUrl: jeKucniSefModel ? document.getElementById('event-vault-reward-url').value.trim() : '',
         location: document.getElementById('event-location').value.trim(),
         hasInstructorContact,
         instructorPhone: hasInstructorContact ? (document.getElementById('event-instructor-phone')?.value.trim() || '') : '',
