@@ -2661,10 +2661,10 @@
         const svg = btn.querySelector('svg');
         if (jeIzabran) {
           btn.className = "evt-subcat-opt h-11 rounded-xl border-2 border-indigo-600 bg-indigo-50 flex items-center justify-center cursor-pointer transition shadow-2xs";
-          if (svg) svg.className = "w-5 h-5 text-indigo-700";
+          if (svg) svg.setAttribute('class', 'w-5 h-5 text-indigo-700');
         } else {
           btn.className = "evt-subcat-opt h-11 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 flex items-center justify-center cursor-pointer transition";
-          if (svg) svg.className = "w-5 h-5 text-slate-700";
+          if (svg) svg.setAttribute('class', 'w-5 h-5 text-slate-700');
         }
       });
     };
