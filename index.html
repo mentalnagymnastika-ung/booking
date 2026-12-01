@@ -1496,6 +1496,7 @@
     const KATEGORIJE_AKTIVNOSTI = [
       { id: 'aktivan_odmor', name: 'Aktivan odmor' },
       { id: 'digitalne_sveske', name: 'Radne sveske i PDF izdanja' },
+      { id: 'online_susret', name: 'Online susreti i video' },
       { id: 'medicinski_stit', name: 'Medicinski štit' },
       { id: 'socijalizacija', name: 'Socijalizacija' },
       { id: 'edukacija', name: 'Edukacija i predavanja' },
@@ -2724,6 +2725,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const radio2 = document.getElementById('radio-qty-2');
       const label2 = document.getElementById('label-qty-2');
       const tipAkt = event.activityType || (event.vaultPassword ? 'kucni_sef' : (event.trailCode ? 'teren' : 'radionica'));
+      const jeDigitalniIliProjektni = tipAkt === 'digitalni_resurs' || tipAkt === 'video_prezentacija' || tipAkt === 'online' || tipAkt === 'projektni_program' || event.hasPdfAddon === true || event.hasVideoAddon === true;
       const qtyQuestionEl = document.getElementById('booking-qty-question-text');
       const qtySubtextEl = document.getElementById('booking-qty-subtext');
 
@@ -2735,10 +2737,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (accessSubEl) {
         accessSubEl.innerText = samoClanoviFlag
           ? '[Samo za članove]'
-          : (tipAkt === 'kucni_sef' ? '[Kućna igra • Portal sa šifrom]' : (tipAkt === 'individualno' ? '[Zakazivanje termina]' : '[Otvoreno za sve]'));
+          : (event.accessTarget === 'registrovani_proba' || tipAkt === 'projektni_program'
+              ? '[Projektni program]'
+              : (tipAkt === 'kucni_sef' ? '[Kućna igra • Portal sa šifrom]' : (tipAkt === 'individualno' ? '[Zakazivanje termina]' : '[Otvoreno za sve]')));
       }
       if (remLabelEl) {
-        remLabelEl.innerText = (tipAkt === 'digitalni_resurs' || tipAkt === 'kucni_sef')
+        remLabelEl.innerText = (jeDigitalniIliProjektni || tipAkt === 'kucni_sef')
           ? 'Preostalo:'
           : (tipAkt === 'individualno' ? 'Slobodnih termina:' : 'Slobodnih mesta:');
       }
@@ -2749,24 +2753,18 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         pillEl.innerText = `Učlanjenje: ${prikazanaCena} din`;
       }
 
-      if (tipAkt === 'digitalni_resurs') {
+      if (jeDigitalniIliProjektni) {
         const wDate = document.getElementById('wrapper-booking-date-choice');
         if (wDate) wDate.classList.add('hidden');
       }
 
-      const imaDefinisanuDruguSvesku = Number(event.pdfMaxQty) === 2 && event.pdfSecondPrice !== null && event.pdfSecondPrice !== undefined && event.pdfSecondPrice !== '';
       const jeOrdinacija = event.subCategory === 'medicinski_stit' || event.category === 'medicinski_stit' || (event.title && event.title.toLowerCase().includes('pregled'));
       const maxTerminaUsluge = event.serviceMaxQty ? Number(event.serviceMaxQty) : 2;
       const rezimUsluge = event.servicePromoMode || (event.hasPromo1plus1 ? 'second_free' : 'standard');
 
-      if (tipAkt === 'digitalni_resurs') {
+      if (jeDigitalniIliProjektni) {
         if (qtyQuestionEl) qtyQuestionEl.innerText = 'Želim da preuzmem';
-        if (imaDefinisanuDruguSvesku) {
-          const tekstDrugi = Number(event.pdfSecondPrice) === 0 ? '2. sveska: 0 din' : `2. sveska: +${event.pdfSecondPrice} din`;
-          if (qtySubtextEl) qtySubtextEl.innerHTML = `${tekstDrugi}`;
-        } else {
-          if (qtySubtextEl) qtySubtextEl.innerHTML = '';
-        }
+        if (qtySubtextEl) qtySubtextEl.innerHTML = event.hasPromo1plus1 ? '1 pristup + 1 poklon za prijatelja' : '1 lični pristup';
       } else if (tipAkt === 'individualno') {
         if (qtyQuestionEl) qtyQuestionEl.innerText = jeOrdinacija ? 'Broj termina:' : 'Broj usluga:';
         if (rezimUsluge === 'first_free') {
@@ -2784,15 +2782,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (qtySubtextEl) qtySubtextEl.innerHTML = 'Maksimalno 2 po prijavi';
       }
 
-      const zabraniDvaMesta = tipAkt === 'teren' || tipAkt === 'kucni_sef' || (tipAkt === 'digitalni_resurs' && !imaDefinisanuDruguSvesku) || (tipAkt === 'individualno' && maxTerminaUsluge < 2);
+      const dozvoliDvaMesta = !jeDigitalniIliProjektni && (tipAkt === 'radionica' || (tipAkt === 'individualno' && maxTerminaUsluge >= 2));
 
-      if (remaining < 2 || zabraniDvaMesta) {
+      if (remaining < 2 || !dozvoliDvaMesta) {
         radio2.disabled = true;
-        label2.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+        label2.classList.add('hidden');
         document.querySelector('input[name="booking-quantity"][value="1"]').checked = true;
       } else {
         radio2.disabled = false;
-        label2.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+        label2.classList.remove('hidden', 'opacity-50', 'cursor-not-allowed', 'pointer-events-none');
         document.querySelector('input[name="booking-quantity"][value="1"]').checked = true;
       }
 
@@ -3315,8 +3313,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         instructorPhone: event.instructorPhone || '',
         instructorEmail: event.instructorEmail || '',
         trailCode: event.trailCode || '',
+        hasOnlineAddon: event.hasOnlineAddon === true,
+        hasPdfAddon: event.hasPdfAddon === true,
+        hasVideoAddon: event.hasVideoAddon === true,
         digitalUrl: event.digitalUrl || '',
         digitalUrl2: event.digitalUrl2 || '',
+        videoResourceUrl: event.videoResourceUrl || '',
+        parentProjectId: event.parentProjectId || '',
         schoolGroupTag: event.schoolGroupTag || '',
         vaultPassword: event.vaultPassword || '',
         vaultMessage: event.vaultMessage || '',
@@ -4545,8 +4548,12 @@ if (btnSadrzaj) {
       const placenoProvera = booking.isPaid === true || booking.paymentType === 'clanarina_pokriveno' || Number(booking.totalPrice || 0) === 0;
       const jeMrtvaKarta = booking.status === 'iskorišćena' || booking.status === 'otkazano';
       const jeAktivnaPlacenaKarta = placenoProvera && !jeMrtvaKarta;
-      const prepoznatTipKarte = booking.activityType || (booking.trailCode ? 'teren' : (booking.digitalUrl ? 'digitalni_resurs' : 'radionica'));
-      const jePdfKarta = prepoznatTipKarte === 'digitalni_resurs';
+      const pridruzeniEvKarta = state.events.find(e => e.id === booking.eventId);
+      const prepoznatTipKarte = booking.activityType || (pridruzeniEvKarta ? pridruzeniEvKarta.activityType : '') || (booking.trailCode ? 'teren' : (booking.digitalUrl ? 'digitalni_resurs' : 'radionica'));
+      const imaPdfSadrzaj = booking.hasPdfAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasPdfAddon === true) || prepoznatTipKarte === 'digitalni_resurs' || (!!(booking.digitalUrl || (pridruzeniEvKarta && pridruzeniEvKarta.digitalUrl)) && prepoznatTipKarte !== 'online' && !booking.hasOnlineAddon);
+      const linkVideoMaterijala = (booking.videoResourceUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.videoResourceUrl : '') || '').trim();
+      const imaVideoSadrzaj = booking.hasVideoAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasVideoAddon === true) || prepoznatTipKarte === 'video_prezentacija' || linkVideoMaterijala !== '';
+      const jePdfKarta = imaPdfSadrzaj || imaVideoSadrzaj;
       const jePrimalacPoklona = window.aktivanRezimPrimaocaPoklona === booking.id || safeStorage.getItem(`primljen_poklon_${booking.id}`) === '1';
 
       const punoImeVlasnika = `${booking.firstName || ''} ${booking.lastName || ''}`.trim();
@@ -4795,127 +4802,151 @@ if (btnSadrzaj) {
             topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-700 text-white font-black text-xs uppercase";
             topFlagEl.innerHTML = `<span>🚫</span> <span>Karta iskorišćena</span>`;
           } else if (jeAktivnaPlacenaKarta) {
-            topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-rose-600 border-2 border-rose-700 text-white font-black text-xs shadow-sm tracking-wide uppercase";
-            topFlagEl.innerHTML = jePrimalacPoklona ? `<span>🎁</span> <span>Poklon sveska</span>` : `<span>✓</span> <span>Karta potvrđena</span>`;
+            topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 border-2 border-emerald-700 text-white font-black text-xs shadow-sm tracking-wide uppercase";
+            topFlagEl.innerHTML = jePrimalacPoklona ? `<span>🎁</span> <span>Poklon sveska</span>` : `<span>✓</span> <span>Pristup aktivan</span>`;
           } else {
             topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-200 border-2 border-slate-300 text-slate-600 font-black text-xs tracking-wide uppercase";
             topFlagEl.innerHTML = `<span>⏳</span> <span>Čeka potvrdu</span>`;
           }
         }
 
-        const imaDruguSvesku = booking.hasPromo1plus1 || (booking.ticketsCount && booking.ticketsCount >= 2) || !!booking.digitalUrl2;
-        const urlPrveSveske = booking.digitalUrl || '';
-        const urlDrugeSveske = booking.digitalUrl2 || booking.digitalUrl || '';
+        const urlPrveSveske = booking.digitalUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.digitalUrl : '') || '';
+        const urlDrugeSveske = booking.digitalUrl2 || (pridruzeniEvKarta ? pridruzeniEvKarta.digitalUrl2 : '') || urlPrveSveske;
+        const imaDruguSvesku = imaPdfSadrzaj && (booking.hasPromo1plus1 === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasPromo1plus1 === true));
 
         const kljucPreuzeto1 = `preuzet_pdf1_${booking.id}`;
         const kljucPreuzeto2 = `preuzet_pdf2_${booking.id}`;
+        const kljucVideoPogledan = `pogledan_video_${booking.id}`;
 
         const osveziIzgledPdfKocki = () => {
           const jePreuzet1 = safeStorage.getItem(kljucPreuzeto1) === '1';
           const jePreuzet2 = safeStorage.getItem(kljucPreuzeto2) === '1';
+          const jePogledanVideo = safeStorage.getItem(kljucVideoPogledan) === '1';
           const poklonJePoslat = booking.giftShared === true || safeStorage.getItem(`poklon_poslat_${booking.id}`) === '1';
           const poklonJeOtvoren = booking.giftOpened === true;
 
+          if (!pdfDualBox) return;
+
           if (!jeAktivnaPlacenaKarta) {
-            if (btnPdf1) {
-              btnPdf1.disabled = true;
-              btnPdf1.className = "relative h-44 rounded-3xl border-2 border-slate-300 bg-slate-50 p-4 flex flex-col items-center justify-center text-center text-slate-400 cursor-not-allowed";
-              btnPdf1.innerHTML = `<span class="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">pdf<br>1.</span>`;
-              btnPdf1.onclick = null;
-            }
-            if (btnPdf2) {
-              btnPdf2.disabled = true;
-              btnPdf2.className = "relative h-44 rounded-3xl border-2 border-slate-300 bg-slate-50 p-4 flex flex-col items-center justify-center text-center text-slate-400 cursor-not-allowed";
-              btnPdf2.innerHTML = `<span class="text-4xl sm:text-5xl mb-2 leading-none grayscale opacity-50">🎁</span><span class="text-3xl sm:text-4xl font-bold tracking-tight leading-none">pdf</span>`;
-              btnPdf2.onclick = null;
-            }
-            return;
-          }
-
-          if (jePrimalacPoklona || safeStorage.getItem(`primljen_poklon_${booking.id}`) === '1') {
-            if (btnPdf1) {
-              btnPdf1.disabled = true;
-              btnPdf1.className = "relative h-44 rounded-3xl border-2 border-slate-200 bg-slate-100 p-4 flex flex-col items-center justify-center text-center text-slate-400 opacity-60 cursor-not-allowed";
-              btnPdf1.innerHTML = `
-                <span class="text-2xl mb-1">🔒</span>
-                <span class="text-xl font-bold line-through">pdf 1.</span>
-                <span class="text-[10px] font-black uppercase text-slate-500 mt-1">Karta darodavca</span>
-              `;
-              btnPdf1.onclick = null;
-            }
-            if (btnPdf2) {
-              btnPdf2.disabled = false;
-              btnPdf2.className = "relative h-44 rounded-3xl border-2 border-lime-500 bg-lime-50/30 hover:bg-lime-50 active:scale-95 p-4 flex flex-col items-center justify-center text-center text-slate-950 shadow-md transition cursor-pointer";
-              btnPdf2.innerHTML = `
-                <span class="text-4xl sm:text-5xl mb-1.5 leading-none">🎁</span>
-                <span class="text-2xl sm:text-3xl font-black tracking-tight leading-none">OTVORI<br>POKLON</span>
-                <span class="absolute bottom-3 right-3.5 text-2xl font-black ${jePreuzet2 ? 'text-lime-600' : 'text-slate-300'} leading-none">✓</span>
-              `;
-              btnPdf2.onclick = () => {
-                safeStorage.setItem(kljucPreuzeto2, '1');
-                booking.giftOpened = true;
-                booking.giftShared = true;
-                safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
-                if (state.isOnline && firebaseActive) {
-                  setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', booking.id), {
-                    giftOpened: true,
-                    giftShared: true
-                  }, { merge: true }).catch(() => {});
-                }
-                osveziIzgledPdfKocki();
-                pokreniCitacSveske(urlDrugeSveske, `${booking.eventTitle} (Poklon sveska)`);
-              };
-            }
-            return;
-          }
-
-          if (btnPdf1) {
-            btnPdf1.disabled = false;
-            btnPdf1.className = jePreuzet1
-              ? "relative h-44 rounded-3xl border-2 border-lime-500 bg-lime-50/20 hover:bg-lime-50/40 active:scale-95 p-4 flex flex-col items-center justify-center text-center text-slate-950 shadow-sm transition cursor-pointer"
-              : "relative h-44 rounded-3xl border-2 border-slate-300 bg-white hover:border-indigo-400 active:scale-95 p-4 flex flex-col items-center justify-center text-center text-slate-950 shadow-sm transition cursor-pointer";
-            btnPdf1.innerHTML = `
-              <span class="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">pdf<br>1.</span>
-              <span class="absolute bottom-3 right-3.5 text-2xl font-black ${jePreuzet1 ? 'text-lime-600' : 'text-slate-200'} leading-none">✓</span>
+            pdfDualBox.innerHTML = `
+              <div class="p-5 rounded-3xl border-2 border-slate-300 bg-slate-50 text-center text-slate-500 font-black text-sm">
+                🔒 Materijali su zaključani dok se ne evidentira uplata.
+              </div>
             `;
-            btnPdf1.onclick = () => {
+            return;
+          }
+
+          let dugmadHtml = '';
+
+          // 1. Dugme za PDF svesku
+          if (imaPdfSadrzaj) {
+            if (jePrimalacPoklona || safeStorage.getItem(`primljen_poklon_${booking.id}`) === '1') {
+              dugmadHtml += `
+                <button type="button" id="btn-open-gift-pdf-single" class="w-full py-4 px-5 rounded-2xl border-2 border-lime-500 bg-lime-50/40 hover:bg-lime-50 active:scale-[0.99] flex items-center justify-between text-slate-950 shadow-sm transition cursor-pointer">
+                  <span class="flex items-center gap-3 text-left">
+                    <span class="text-2xl">🎁</span>
+                    <span>
+                      <span class="block text-base font-black leading-tight">OTVORI POKLON PDF</span>
+                      <span class="block text-xs font-bold text-slate-600">Digitalna radna sveska</span>
+                    </span>
+                  </span>
+                  <span class="text-xl font-black ${jePreuzet2 ? 'text-lime-600' : 'text-slate-300'}">✓</span>
+                </button>
+              `;
+            } else {
+              dugmadHtml += `
+                <button type="button" id="btn-open-main-pdf-single" class="w-full py-4 px-5 rounded-2xl border-2 ${jePreuzet1 ? 'border-emerald-500 bg-emerald-50/30' : 'border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50'} active:scale-[0.99] flex items-center justify-between text-slate-950 shadow-sm transition cursor-pointer">
+                  <span class="flex items-center gap-3 text-left">
+                    <span class="text-2xl">📖</span>
+                    <span>
+                      <span class="block text-base font-black leading-tight text-indigo-950">OTVORI PDF SVESKU</span>
+                      <span class="block text-xs font-bold text-slate-600">${jePreuzet1 ? 'Već otvarano — kliknite za ponovni pregled' : 'Digitalno izdanje za čitanje'}</span>
+                    </span>
+                  </span>
+                  <span class="text-xl font-black ${jePreuzet1 ? 'text-emerald-600' : 'text-indigo-400'}">${jePreuzet1 ? '✓' : '❯'}</span>
+                </button>
+              `;
+            }
+          }
+
+          // 2. Dugme za Video / Prezentaciju (odmah ispod PDF dugmeta)
+          if (imaVideoSadrzaj && linkVideoMaterijala) {
+            dugmadHtml += `
+              <button type="button" id="btn-open-video-single" class="w-full py-4 px-5 rounded-2xl border-2 ${jePogledanVideo ? 'border-purple-400 bg-purple-50/30' : 'border-purple-300 bg-purple-50/60 hover:bg-purple-50'} active:scale-[0.99] flex items-center justify-between text-slate-950 shadow-sm transition cursor-pointer">
+                <span class="flex items-center gap-3 text-left">
+                  <span class="text-2xl">🎬</span>
+                  <span>
+                    <span class="block text-base font-black leading-tight text-purple-950">POGLEDAJ VIDEO / PREZENTACIJU</span>
+                    <span class="block text-xs font-bold text-slate-600">${jePogledanVideo ? 'Pogledano — kliknite da pustite ponovo' : 'Video uputstvo ili prateći materijal'}</span>
+                  </span>
+                </span>
+                <span class="text-xl font-black ${jePogledanVideo ? 'text-purple-600' : 'text-purple-400'}">${jePogledanVideo ? '✓' : '▶'}</span>
+              </button>
+            `;
+          }
+
+          // 3. Dugme za slanje poklona (samo ako je u adminu uključena 1+1 promocija)
+          if (imaDruguSvesku && !jePrimalacPoklona && safeStorage.getItem(`primljen_poklon_${booking.id}`) !== '1') {
+            dugmadHtml += `
+              <button type="button" id="btn-send-gift-pdf-single" class="w-full py-3.5 px-5 rounded-2xl border-2 ${poklonJePoslat || poklonJeOtvoren ? 'border-dashed border-slate-300 bg-slate-50 text-slate-600' : 'border-amber-400 bg-amber-50/60 hover:bg-amber-50 text-amber-950'} active:scale-[0.99] flex items-center justify-between shadow-2xs transition cursor-pointer">
+                <span class="flex items-center gap-3 text-left">
+                  <span class="text-xl">🎁</span>
+                  <span>
+                    <span class="block text-sm font-black leading-tight">${poklonJeOtvoren ? 'POKLON SVESKA JE OTVORENA' : (poklonJePoslat ? 'POKLON LINK JE POSLAT' : 'POŠALJI POKLON SVESKU PRIJATELJU')}</span>
+                    <span class="block text-[11px] font-bold text-slate-500">1+1 Gratis pogodnost uz ovu kartu</span>
+                  </span>
+                </span>
+                <span class="text-sm font-black">${poklonJePoslat || poklonJeOtvoren ? '✓' : '↗'}</span>
+              </button>
+            `;
+          }
+
+          pdfDualBox.innerHTML = `<div class="space-y-2.5 w-full">${dugmadHtml}</div>`;
+
+          const btnMainPdf = document.getElementById('btn-open-main-pdf-single');
+          if (btnMainPdf) {
+            btnMainPdf.onclick = () => {
               safeStorage.setItem(kljucPreuzeto1, '1');
               osveziIzgledPdfKocki();
-              pokreniCitacSveske(urlPrveSveske, `${booking.eventTitle} (PDF 1)`);
+              pokreniCitacSveske(urlPrveSveske, `${booking.eventTitle} (PDF)`);
             };
           }
 
-          if (btnPdf2) {
-            if (!imaDruguSvesku) {
-              btnPdf2.disabled = true;
-              btnPdf2.className = "relative h-44 rounded-3xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col items-center justify-center text-center text-slate-300 opacity-50 cursor-not-allowed";
-              btnPdf2.innerHTML = `<span class="text-4xl mb-2 grayscale opacity-40">🎁</span><span class="text-2xl font-bold">pdf</span>`;
-              btnPdf2.onclick = null;
-            } else if (poklonJePoslat || poklonJeOtvoren) {
-              btnPdf2.disabled = false;
-              btnPdf2.className = "relative h-44 rounded-3xl border-2 border-dashed border-slate-300 bg-slate-100/90 p-3 flex flex-col items-center justify-center text-center text-slate-500 transition cursor-pointer";
-              btnPdf2.innerHTML = `
-                <span class="text-3xl mb-1 grayscale opacity-60">🎁</span>
-                <span class="text-2xl font-black text-slate-400 line-through leading-none">pdf</span>
-                <span class="mt-2 px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${poklonJeOtvoren ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
-                  ${poklonJeOtvoren ? '✓ Poklon otvoren' : '↗ Podeljeno'}
-                </span>
-              `;
-              btnPdf2.onclick = () => {
-                if (confirm("Ovaj poklon PDF je već podeljen. Želite li ponovo da kopirate/pošaljete link istom prijatelju?")) {
-                  posaljiPoklonPdfPrijatelju();
-                }
-              };
-            } else {
-              btnPdf2.disabled = false;
-              btnPdf2.className = "relative h-44 rounded-3xl border-2 border-amber-400 bg-amber-50/30 hover:bg-amber-50 active:scale-95 p-4 flex flex-col items-center justify-center text-center text-slate-950 shadow-sm transition cursor-pointer";
-              btnPdf2.innerHTML = `
-                <span class="text-4xl sm:text-5xl mb-1.5 leading-none">🎁</span>
-                <span class="text-2xl sm:text-3xl font-bold tracking-tight leading-none">pdf</span>
-                <span class="mt-1.5 text-[10px] font-black uppercase text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">Pošalji poklon</span>
-              `;
-              btnPdf2.onclick = () => posaljiPoklonPdfPrijatelju();
-            }
+          const btnGiftOpen = document.getElementById('btn-open-gift-pdf-single');
+          if (btnGiftOpen) {
+            btnGiftOpen.onclick = () => {
+              safeStorage.setItem(kljucPreuzeto2, '1');
+              booking.giftOpened = true;
+              booking.giftShared = true;
+              safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+              if (state.isOnline && firebaseActive) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', booking.id), {
+                  giftOpened: true,
+                  giftShared: true
+                }, { merge: true }).catch(() => {});
+              }
+              osveziIzgledPdfKocki();
+              pokreniCitacSveske(urlDrugeSveske, `${booking.eventTitle} (Poklon sveska)`);
+            };
+          }
+
+          const btnVideo = document.getElementById('btn-open-video-single');
+          if (btnVideo) {
+            btnVideo.onclick = () => {
+              safeStorage.setItem(kljucVideoPogledan, '1');
+              osveziIzgledPdfKocki();
+              window.open(linkVideoMaterijala, '_blank');
+            };
+          }
+
+          const btnGiftSend = document.getElementById('btn-send-gift-pdf-single');
+          if (btnGiftSend) {
+            btnGiftSend.onclick = () => {
+              if (poklonJePoslat || poklonJeOtvoren) {
+                if (!confirm("Ovaj poklon link je već poslat. Želite li ponovo da ga kopirate ili pošaljete?")) return;
+              }
+              posaljiPoklonPdfPrijatelju();
+            };
           }
         };
 
@@ -5646,24 +5677,25 @@ if (btnSadrzaj) {
           mentalni_razvoj: `<svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.24c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.24c-.464.18-.894.527-.967 1.02Z"/></svg>`
         };
 
-        const jeKucniSefDogadjaj = (e) => e.activityType === 'kucni_sef' || !!(e.vaultPassword && e.vaultPassword.trim() !== '');
+        const jeKucniSefDogadjaj = (e) => e.activityType === 'kucni_sef';
         const pripadaDomenu = (e, domenKey) => {
           if (domenKey === 'all') return true;
           if (domenKey === 'kucni_sef_sekcija') return jeKucniSefDogadjaj(e);
           if (jeKucniSefDogadjaj(e)) return false;
           const t = e.accessTarget || 'svi';
-          if (domenKey === 'registrovani_proba') return t === 'registrovani_proba';
+          if (domenKey === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (domenKey === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
           if (domenKey === 'partnerski') return t === 'partnerski' || t === 'svi';
           return true;
         };
 
         const efektivnaKategorija = (e) => {
-          if (e.activityType === 'online') return 'online_susret';
+          if (e.subCategory) return e.subCategory;
+          if (e.activityType === 'online' || e.activityType === 'video_prezentacija') return 'online_susret';
           if (e.activityType === 'digitalni_resurs') return 'digitalne_sveske';
           if (e.activityType === 'teren' || e.trailCode) return 'aktivan_odmor';
           if (e.activityType === 'individualno') return 'medicinski_stit';
-          return e.subCategory || 'edukacija';
+          return 'edukacija';
         };
 
         const dogadjajiUDomenu = state.events.filter(e => !e.isFrozen && pripadaDomenu(e, state.activeDomain));
@@ -5742,7 +5774,7 @@ if (btnSadrzaj) {
         `;
       }
 
-      const jeKucniSefEvt = (e) => e.activityType === 'kucni_sef' || !!(e.vaultPassword && e.vaultPassword.trim() !== '');
+      const jeKucniSefEvt = (e) => e.activityType === 'kucni_sef';
       let filteredEvents = state.events.filter(e => !e.isFrozen);
 
       if (state.activeDomain === 'kucni_sef_sekcija') {
@@ -5751,7 +5783,7 @@ if (btnSadrzaj) {
         filteredEvents = filteredEvents.filter(e => {
           if (jeKucniSefEvt(e)) return false;
           const t = e.accessTarget || 'svi';
-          if (state.activeDomain === 'registrovani_proba') return t === 'registrovani_proba';
+          if (state.activeDomain === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (state.activeDomain === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
           if (state.activeDomain === 'partnerski') return t === 'partnerski' || t === 'svi';
           return true;
@@ -5761,11 +5793,14 @@ if (btnSadrzaj) {
       if (state.activeCategory !== 'all' && state.activeDomain !== 'kucni_sef_sekcija') {
         filteredEvents = filteredEvents.filter(e => {
           if (jeKucniSefEvt(e)) return false;
-          let kat = e.subCategory || 'edukacija';
-          if (e.activityType === 'online') kat = 'online_susret';
-          else if (e.activityType === 'digitalni_resurs') kat = 'digitalne_sveske';
-          else if (e.activityType === 'teren' || e.trailCode) kat = 'aktivan_odmor';
-          else if (e.activityType === 'individualno') kat = 'medicinski_stit';
+          let kat = e.subCategory || '';
+          if (!kat) {
+            if (e.activityType === 'online' || e.activityType === 'video_prezentacija') kat = 'online_susret';
+            else if (e.activityType === 'digitalni_resurs') kat = 'digitalne_sveske';
+            else if (e.activityType === 'teren' || e.trailCode) kat = 'aktivan_odmor';
+            else if (e.activityType === 'individualno') kat = 'medicinski_stit';
+            else kat = 'edukacija';
+          }
           return kat === state.activeCategory;
         });
       }
@@ -6103,7 +6138,12 @@ if (btnSadrzaj) {
               ikonaFallback = '🔑';
               akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'SEF' : 'UPLATI';
               akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-white';
-            } else if (tipAktivnosti === 'digitalni_resurs') {
+            } else if (tipAktivnosti === 'video_prezentacija' || b.hasVideoAddon) {
+              podlogaZaglavlja = 'bg-gradient-to-br from-purple-600 to-indigo-900';
+              ikonaFallback = '🎬';
+              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'OTVORI' : 'UPLATI';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950';
+            } else if (tipAktivnosti === 'digitalni_resurs' || b.hasPdfAddon) {
               podlogaZaglavlja = 'bg-gradient-to-br from-amber-500 to-amber-700';
               ikonaFallback = '📖';
               akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'ČITAJ' : 'UPLATI';
