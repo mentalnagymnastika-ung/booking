@@ -219,45 +219,53 @@
 
       <!-- 2. PANEL: UPRAVLJANJE PROGRAMIMA -->
       <div id="admin-view-events" class="admin-view hidden space-y-5">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-3">
-              <h3 class="text-xl font-black text-slate-900">Kontrolna tabla za događaje</h3>
-              <button type="button" id="btn-toggle-admin-sound" onclick="window.promeniStanjeZvukaAdmin()" class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-100 text-slate-500 border border-slate-200 transition flex items-center gap-1 cursor-pointer">
-                <span>🔇</span> Zvuk isključen
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+            <div>
+              <div class="flex items-center gap-3">
+                <h3 class="text-xl font-black text-slate-900">Kontrolna tabla za događaje</h3>
+                <button type="button" id="btn-toggle-admin-sound" onclick="window.promeniStanjeZvukaAdmin()" class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-100 text-slate-500 border border-slate-200 transition flex items-center gap-1 cursor-pointer">
+                  <span>🔇</span> Zvuk isključen
+                </button>
+              </div>
+              <p class="text-xs text-slate-500 font-bold mt-0.5" id="admin-analytics-visits-badge">👀 Ukupno poseta aplikaciji: 0</p>
+            </div>
+            <button id="btn-create-event" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-black rounded-2xl shadow-md transition cursor-pointer">
+              ➕ Novi događaj
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="admin-domain-filter" onchange="window.promeniDomenFilter(this.value)" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-indigo-950 focus:outline-none focus:border-indigo-500">
+                <option value="all">Svi domeni (4)</option>
+                <option value="projektni">1. Projektni programi</option>
+                <option value="clanski">2. Članski klub (Podmladak)</option>
+                <option value="partnerski">3. Partnerske ponude</option>
+                <option value="ostalo">4. Ostale ponude</option>
+              </select>
+              <select id="admin-partner-filter" onchange="window.promeniPartnerFilter(this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-slate-800 focus:outline-none focus:border-indigo-500">
+                <option value="all">Svi partneri i oblasti</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="window.preuzmiIzvestaj('nedeljni')" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition border border-slate-200 cursor-pointer">
+                📊 Nedeljni izveštaj
+              </button>
+              <button onclick="window.preuzmiIzvestaj('mesecni')" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition border border-slate-200 cursor-pointer">
+                📅 Mesečni izveštaj
+              </button>
+              <button type="button" onclick="window.generisiPozivSaglasnostiUciteljici()" class="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-black rounded-xl transition border border-emerald-200 flex items-center gap-1.5 cursor-pointer">
+                <span>📋</span> Poziv za saglasnost
+              </button>
+              <button type="button" onclick="window.otvoriModalBekapa()" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black rounded-xl transition border border-amber-200 flex items-center gap-1.5 cursor-pointer">
+                <span>💾</span> Bekap oglasa
               </button>
             </div>
-            <p class="text-xs text-slate-500 font-bold mt-0.5" id="admin-analytics-visits-badge">👀 Ukupno poseta aplikaciji: 0</p>
-          </div>
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <select id="admin-domain-filter" onchange="window.promeniDomenFilter(this.value)" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-3 text-xs font-black text-indigo-950 focus:outline-none focus:border-indigo-500">
-              <option value="all">Svi domeni (4)</option>
-              <option value="projektni">1. Projektni programi</option>
-              <option value="clanski">2. Članski klub (Podmladak)</option>
-              <option value="partnerski">3. Partnerske ponude</option>
-              <option value="ostalo">4. Ostale ponude</option>
-            </select>
-            <select id="admin-partner-filter" onchange="window.promeniPartnerFilter(this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-xs font-black text-slate-800 focus:outline-none focus:border-indigo-500">
-              <option value="all">Svi partneri i oblasti</option>
-            </select>
-            <button onclick="window.preuzmiIzvestaj('nedeljni')" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition border border-slate-200 cursor-pointer">
-              📊 Nedeljni izveštaj
-            </button>
-            <button onclick="window.preuzmiIzvestaj('mesecni')" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition border border-slate-200 cursor-pointer">
-              📅 Mesečni izveštaj
-            </button>
-            <button type="button" onclick="window.generisiPozivSaglasnostiUciteljici()" class="px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-black rounded-xl transition border border-emerald-200 flex items-center gap-1.5 shadow-xs cursor-pointer">
-              <span>📋</span> Poziv za saglasnost (Učiteljica)
-            </button>
-            <button type="button" onclick="window.otvoriModalBekapa()" class="px-4 py-3 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black rounded-xl transition border border-amber-200 flex items-center gap-1.5 shadow-xs cursor-pointer">
-              <span>💾</span> Bekap oglasa
-            </button>
-            <button id="btn-create-event" class="px-5 py-3 bg-indigo-600 text-white text-xs sm:text-sm font-black rounded-xl shadow-md cursor-pointer">➕ Novi događaj</button>
           </div>
         </div>
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div id="admin-events-list" class="divide-y divide-slate-100"></div>
-        </div>
+        <div id="admin-events-list" class="space-y-4"></div>
       </div>
 
       <!-- 3. PANEL: KREIRAJ I UREDI PARTNERE (Sa Google emailom i pristupnim kodom za partner.html) -->
@@ -1130,21 +1138,14 @@
             </div>
 
             <div id="box-pdf-protection-options" class="hidden pt-2 border-t border-indigo-200/70 space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-3 rounded-xl border border-indigo-200 shadow-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white p-3 rounded-xl border border-indigo-200 shadow-xs">
                 <div>
-                  <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Koliko je moguće preuzeti?</label>
-                  <select id="event-pdf-max-qty" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-800">
-                    <option value="1">Samo 1 časopis</option>
-                    <option value="2" selected>1 ili 2 časopisa</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Doplata za 2. časopis (RSD)</label>
-                  <input id="event-pdf-second-price" type="number" min="0" step="50" placeholder="0 = Gratis" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-800" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Link za PDF 2 (opciono)</label>
+                  <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Link za poklon PDF 2 (samo ako je uključeno 1+1)</label>
                   <input id="event-digital-url-2" type="url" placeholder="Prazno = isti kao PDF 1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Doplata za poklon PDF 2 (RSD)</label>
+                  <input id="event-pdf-second-price" type="number" min="0" step="50" placeholder="0 = Gratis" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-800" />
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -2922,7 +2923,7 @@
         digitalUrl: (hasOnlineAddon || hasPdfAddon) ? document.getElementById('event-digital-url').value.trim() : '',
         videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
         digitalUrl2: hasPdfAddon ? (document.getElementById('event-digital-url-2')?.value.trim() || '') : '',
-        pdfMaxQty: parseInt(document.getElementById('event-pdf-max-qty')?.value || '2', 10),
+        pdfMaxQty: 1,
         pdfSecondPrice: document.getElementById('event-pdf-second-price')?.value !== '' ? parseFloat(document.getElementById('event-pdf-second-price').value) : 0,
         pdfAllowPrint: document.getElementById('event-pdf-allow-print-cb')?.checked === true,
         pdfAllowDownload: document.getElementById('event-pdf-allow-download-cb')?.checked === true,
@@ -3224,43 +3225,103 @@
 
       const adminEventsList = document.getElementById('admin-events-list');
       if (adminEventsList) {
-        adminEventsList.innerHTML = prikazDogadjaja.map(evt => {
+        const aktivniDogadjaji = prikazDogadjaja
+          .filter(e => !e.isFrozen)
+          .sort((a, b) => (parseInt(a.ordinalNumber, 10) || 99) - (parseInt(b.ordinalNumber, 10) || 99));
+        const zamrznutiDogadjaji = prikazDogadjaja
+          .filter(e => e.isFrozen === true)
+          .sort((a, b) => (parseInt(a.ordinalNumber, 10) || 99) - (parseInt(b.ordinalNumber, 10) || 99));
+
+        const iscrtajRedDogadjaja = (evt) => {
           const cat = state.categories.find(c => c.id === evt.category) || { name: 'Program' };
           const rez = state.bookings.filter(b => b.eventId === evt.id && b.status !== 'otkazano');
           const bookedCount = rez.reduce((s, b) => s + (b.ticketsCount || 1), 0);
           const remaining = Math.max(0, evt.totalSeats - bookedCount);
           const jeZamrznut = evt.isFrozen === true;
           const domenMap = {
-            registrovani_proba: '<span class="text-[11px] font-black bg-sky-100 text-sky-900 px-2 py-0.5 rounded-lg border border-sky-200">🔵 Projektni program</span>',
-            clanovi: '<span class="text-[11px] font-black bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-lg border border-emerald-200">🟢 Članski klub</span>',
-            partnerski: '<span class="text-[11px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg border border-amber-200">🤝 Partnerska ponuda</span>',
-            svi: '<span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg border border-slate-200">🌐 Ostala ponuda</span>'
+            registrovani_proba: '<span class="text-[11px] font-black bg-sky-100 text-sky-900 px-2.5 py-0.5 rounded-lg border border-sky-200">🔵 Projektni program</span>',
+            clanovi: '<span class="text-[11px] font-black bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg border border-emerald-200">🟢 Članski klub</span>',
+            partnerski: '<span class="text-[11px] font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-lg border border-amber-200">🤝 Partnerska ponuda</span>',
+            svi: '<span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">🌐 Ostala ponuda</span>'
           };
           const domenBedz = domenMap[evt.accessTarget || 'svi'] || domenMap.svi;
+
+          const statusVidljivostiBedz = jeZamrznut
+            ? '<span class="text-[11px] font-black bg-sky-900 text-sky-100 px-2.5 py-0.5 rounded-lg">❄️ ZAMRZNUTO (Skriveno)</span>'
+            : (evt.isActive
+                ? '<span class="text-[11px] font-black bg-emerald-600 text-white px-2.5 py-0.5 rounded-lg shadow-2xs">● AKTIVNO U APLIKACIJI</span>'
+                : '<span class="text-[11px] font-black bg-rose-600 text-white px-2.5 py-0.5 rounded-lg">🔒 ZATVORENE PRIJAVE</span>');
+
+          const dodaciOznake = [
+            (evt.hasPdfAddon || evt.activityType === 'digitalni_resurs') ? '<span class="text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md">📖 PDF</span>' : '',
+            (evt.hasVideoAddon || evt.activityType === 'video_prezentacija' || evt.videoResourceUrl) ? '<span class="text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md">🎬 Video</span>' : '',
+            (evt.activityType === 'kucni_sef') ? '<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">🔑 Kućni sef</span>' : ''
+          ].filter(Boolean).join('');
+
+          const karticaOkvir = jeZamrznut
+            ? 'bg-slate-200/80 border-2 border-slate-300 opacity-80'
+            : 'bg-white border-2 border-emerald-200/90 shadow-sm';
+
           return `
-            <div class="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${jeZamrznut ? 'bg-slate-100 opacity-75' : 'bg-white'}">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
+            <div class="p-4 sm:p-5 rounded-3xl ${karticaOkvir} flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
+              <div class="space-y-2 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${statusVidljivostiBedz}
                   ${domenBedz}
-                  <span class="text-xs font-black bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-xl border border-indigo-100">${cat.name}</span>
-                  <h4 class="text-lg font-black text-slate-900">${evt.title}</h4>
+                  <span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${cat.name}</span>
+                  ${dodaciOznake}
                 </div>
-                <p class="text-xs text-slate-500 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno: ${remaining}/${evt.totalSeats}</p>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-md">#${evt.ordinalNumber || '01'}</span>
+                  <h4 class="text-lg font-black ${jeZamrznut ? 'text-slate-600' : 'text-slate-950'} truncate">${evt.title}</h4>
+                </div>
+                <p class="text-xs text-slate-600 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno: <span class="text-emerald-700 font-black">${remaining}/${evt.totalSeats}</span></p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button onclick="window.kopirajDirektanLinkPonude('${evt.id}')" class="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-black cursor-pointer" title="Napravi i kopiraj link za vaspitačicu ili grupu">📤 Link vaspitačici</button>
-                <button onclick="window.kopirajLinkZaUvidOrganizatora('${evt.id}')" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-black cursor-pointer" title="Kopiraj javni link za uvid organizatora">📊 Uvid prodaje</button>
-                <button onclick="window.kopirajLinkZaUcitelja()" class="px-3 py-2 bg-slate-100 rounded-xl text-xs font-black cursor-pointer">🔗 Link za školu</button>
-                <button onclick="toggleEventStatus('${evt.id}')" class="px-3 py-2 rounded-xl text-xs font-black border cursor-pointer ${evt.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">${evt.isActive ? '🔓 Otvoreno' : '🔒 Zatvoreno'}</button>
-                <button onclick="window.togglePinEvent('${evt.id}')" class="px-3 py-2 rounded-xl text-xs font-black border cursor-pointer ${evt.isPinned ? 'bg-amber-500 text-white' : 'bg-white text-slate-700'}">${evt.isPinned ? '📌 Vrh' : '📌 Fiksiraj'}</button>
-                <button onclick="window.toggleFreezeEvent('${evt.id}')" class="px-3 py-2 rounded-xl text-xs font-black border bg-white cursor-pointer">${jeZamrznut ? '❄️ Odmrzni' : '🧊 Zamrzni'}</button>
-                <button onclick="openEditEventModal('${evt.id}')" class="px-3 py-2 bg-indigo-50 text-indigo-700 rounded-xl text-xs font-black cursor-pointer">✏️ Izmeni</button>
-                <button onclick="window.duplirajDogadjaj('${evt.id}')" class="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">📋 Dupliraj</button>
-                <button onclick="deleteEvent('${evt.id}')" class="px-3 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-black cursor-pointer">🗑️ Briši</button>
+
+              <div class="flex flex-col sm:items-end gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="window.kopirajDirektanLinkPonude('${evt.id}')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-black cursor-pointer">📤 Link vaspitačici</button>
+                  <button onclick="window.kopirajLinkZaUvidOrganizatora('${evt.id}')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-black cursor-pointer">📊 Uvid prodaje</button>
+                  <button onclick="window.kopirajLinkZaUcitelja()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black cursor-pointer">🔗 Link za školu</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="toggleEventStatus('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">${evt.isActive ? '🔓 Otvoreno' : '🔒 Zatvoreno'}</button>
+                  <button onclick="window.togglePinEvent('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isPinned ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-200'}">${evt.isPinned ? '📌 Vrh' : '📌 Fiksiraj'}</button>
+                  <button onclick="window.toggleFreezeEvent('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${jeZamrznut ? 'bg-sky-600 text-white border-sky-700' : 'bg-slate-100 text-slate-700 border-slate-200'}">${jeZamrznut ? '☀️ Odmrzni' : '❄️ Zamrzni'}</button>
+                  <button onclick="openEditEventModal('${evt.id}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer">✏️ Izmeni</button>
+                  <button onclick="window.duplirajDogadjaj('${evt.id}')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">📋 Dupliraj</button>
+                  <button onclick="deleteEvent('${evt.id}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-black cursor-pointer">🗑️ Briši</button>
+                </div>
               </div>
             </div>
           `;
-        }).join('');
+        };
+
+        let listaHtml = '';
+        if (aktivniDogadjaji.length > 0) {
+          listaHtml += `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-2">
+                <span class="text-xs font-black uppercase tracking-wider text-emerald-300">🟢 Aktivne ponude u aplikaciji (${aktivniDogadjaji.length})</span>
+              </div>
+              ${aktivniDogadjaji.map(iscrtajRedDogadjaja).join('')}
+            </div>
+          `;
+        }
+        if (zamrznutiDogadjaji.length > 0) {
+          listaHtml += `
+            <div class="space-y-3 pt-4 mt-4 border-t-2 border-slate-700">
+              <div class="flex items-center justify-between px-2">
+                <span class="text-xs font-black uppercase tracking-wider text-sky-300">❄️ Zamrznute ponude — ne vide se u aplikaciji (${zamrznutiDogadjaji.length})</span>
+              </div>
+              ${zamrznutiDogadjaji.map(iscrtajRedDogadjaja).join('')}
+            </div>
+          `;
+        }
+        if (!listaHtml) {
+          listaHtml = `<div class="bg-white p-8 rounded-3xl text-center text-sm font-bold text-slate-400">Nema programa za izabrani filter.</div>`;
+        }
+        adminEventsList.innerHTML = listaHtml;
       }
 
       // 3. Očitavanja skenera (sa filtriranjem po mini kalendaru)
