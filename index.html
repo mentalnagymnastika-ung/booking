@@ -3528,16 +3528,19 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       thumb.className = "absolute left-1.5 top-1.5 bottom-1.5 w-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black shadow-md cursor-grab active:cursor-grabbing z-10 touch-none";
       
       const tipAktivnosti = booking.activityType || (booking.trailCode ? 'teren' : (booking.digitalUrl ? 'digitalni_resurs' : 'radionica'));
-      
-      if (tipAktivnosti === 'teren') {
-        label.innerText = "👉 PREVUCITE ZA START AVANTURE (OTVARA STAZU)";
+      const jeTeren = tipAktivnosti === 'teren' || !!booking.trailCode;
+      let podrazumevaniTekstKlizaca = '';
+
+      if (jeTeren) {
+        podrazumevaniTekstKlizaca = "👉 PREVUCI ZA KOD I START AVANTURE";
       } else if (tipAktivnosti === 'digitalni_resurs') {
-        label.innerText = "👉 PREVUCITE ZA PREUZIMANJE MATERIJALA";
+        podrazumevaniTekstKlizaca = "👉 PREVUCITE ZA PREUZIMANJE MATERIJALA";
       } else {
-        label.innerText = maxUlaza > 1 
+        podrazumevaniTekstKlizaca = maxUlaza > 1 
           ? `👉 PREVUCITE ZA ${sledecaKarta}. KARTU (${sledecaKarta}/${maxUlaza})` 
           : "👉 PREVUCITE ZA PONIŠTAVANJE NA ULAZU";
       }
+      label.innerText = podrazumevaniTekstKlizaca;
 
       let dragging = false;
       let startX = 0;
@@ -3568,19 +3571,21 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const procenat = maxSlide > 0 ? (deltaX / maxSlide) : 0;
 
         if (procenat < 0.45) {
-          fill.style.backgroundColor = 'rgba(244, 63, 94, 0.25)';
+          fill.style.backgroundColor = jeTeren ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.25)';
           thumb.className = "absolute left-1 top-1 bottom-1 w-12 bg-slate-800 rounded-xl flex items-center justify-center text-white font-black shadow-md cursor-grab active:cursor-grabbing z-10 touch-none";
-          label.innerText = "PREVUCITE ZA PONIŠTAVANJE";
-          label.className = "w-full text-center text-xs font-black text-slate-500 tracking-wider pointer-events-none z-0 px-10 transition-colors";
+          label.innerText = podrazumevaniTekstKlizaca;
+          label.className = "w-full text-center text-xs font-black text-slate-600 tracking-wider pointer-events-none z-0 px-10 transition-colors";
         } else if (procenat < 0.88) {
-          fill.style.backgroundColor = 'rgba(225, 29, 72, 0.75)';
-          thumb.className = "absolute left-1 top-1 bottom-1 w-12 bg-rose-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg shadow-rose-500/50 cursor-grab active:cursor-grabbing z-10 touch-none";
-          label.innerText = "⚠️ KARTA ĆE BITI PONIŠTENA!";
+          fill.style.backgroundColor = jeTeren ? 'rgba(245, 158, 11, 0.75)' : 'rgba(225, 29, 72, 0.75)';
+          thumb.className = jeTeren
+            ? "absolute left-1 top-1 bottom-1 w-12 bg-amber-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg cursor-grab active:cursor-grabbing z-10 touch-none"
+            : "absolute left-1 top-1 bottom-1 w-12 bg-rose-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg shadow-rose-500/50 cursor-grab active:cursor-grabbing z-10 touch-none";
+          label.innerText = jeTeren ? "⚠️ OTKLJUČAVA KOD I STAZU!" : "⚠️ KARTA ĆE BITI PONIŠTENA!";
           label.className = "w-full text-center text-xs font-black text-white drop-shadow tracking-wider pointer-events-none z-0 px-10 animate-pulse";
         } else {
           fill.style.backgroundColor = 'rgba(16, 185, 129, 0.85)';
           thumb.className = "absolute left-1 top-1 bottom-1 w-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg shadow-emerald-500/50 cursor-grab active:cursor-grabbing z-10 touch-none";
-          label.innerText = "✓ PUSTITE ZA POTVRDU";
+          label.innerText = jeTeren ? "✓ PUSTITE ZA KOD I START" : "✓ PUSTITE ZA POTVRDU";
           label.className = "w-full text-center text-xs font-black text-white drop-shadow tracking-wider pointer-events-none z-0 px-10 font-black";
         }
       }
@@ -3599,8 +3604,20 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           fill.style.width = '100%';
           fill.style.backgroundColor = 'rgba(16, 185, 129, 0.95)';
           thumb.className = "absolute left-1 top-1 bottom-1 w-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-black shadow-md z-10 pointer-events-none";
-          label.innerText = "✓ USPEŠNO PONIŠTENO";
+          label.innerText = jeTeren ? "✓ KOD JE OTKLJUČAN" : "✓ USPEŠNO PONIŠTENO";
           label.className = "w-full text-center text-xs font-black text-white tracking-wider pointer-events-none z-0 px-10";
+
+          if (jeTeren && typeof zdravaDb !== 'undefined' && zdravaDb && state.isOnline) {
+            setDoc(doc(zdravaDb, "ambasadori", booking.id), {
+              aktivan: true,
+              naziv: `@Booker: ${booking.firstName} ${booking.lastName || ''}`.trim(),
+              stazaPoveznica: booking.trailCode || "DP01",
+              bonus: 50,
+              maxUredjaja: booking.packageType || 1,
+              trajanjeSati: 24,
+              tipOgranicenja: booking.voucherType || 'sati'
+            }, { merge: true }).catch(() => {});
+          }
 
           setTimeout(() => {
             window.ponistiKartuKlizacem(booking.id);
@@ -3611,7 +3628,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           thumb.style.transform = 'translateX(0px)';
           fill.style.width = '0px';
           thumb.className = "absolute left-1 top-1 bottom-1 w-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black shadow-md cursor-grab active:cursor-grabbing z-10 touch-none";
-          label.innerText = "PREVUCITE ZA PONIŠTAVANJE";
+          label.innerText = podrazumevaniTekstKlizaca;
           label.className = "w-full text-center text-xs font-black text-slate-500 tracking-wider pointer-events-none z-0 px-10";
         }
       }
@@ -4193,16 +4210,24 @@ if (btnSadrzaj) {
             : "text-3xl sm:text-4xl font-mono font-black text-slate-900 tracking-wider";
         }
         if (tipAktivnosti === 'teren') {
-          if (badgeTypeLabel) badgeTypeLabel.innerText = "VIP Vaučer za stazu";
-          if (badgeMainCode) badgeMainCode.innerText = booking.id;
+          const stazaPokrenuta = jeIskoriscenaKarta && !jeOtkazanaKarta;
+          if (badgeTypeLabel) badgeTypeLabel.innerText = stazaPokrenuta ? "Aktivan kod za stazu" : "VIP Vaučer za stazu";
+          if (badgeMainCode) {
+            badgeMainCode.className = stazaPokrenuta
+              ? "text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all"
+              : "text-xl sm:text-2xl font-black text-slate-700 tracking-wide";
+            badgeMainCode.innerText = stazaPokrenuta ? booking.id : "🔒 PREVUCI ZA KOD";
+          }
           const brojMesta = booking.ticketsCount || 1;
           const pkg = booking.packageType || brojMesta;
-          if (booking.hasPromo1plus1) {
-            if (badgeSubtext) badgeSubtext.innerText = "1 mesto + Poklon vaučer (1+1 Gratis na isti članski broj)";
-          } else if (brojMesta === 1 && pkg === 1) {
-            if (badgeSubtext) badgeSubtext.innerText = "Solo paket (1 osoba)";
-          } else {
-            if (badgeSubtext) badgeSubtext.innerText = `Paket za ${pkg} osoba`;
+          let paketOpis = `Paket za ${pkg} osoba`;
+          if (booking.hasPromo1plus1) paketOpis = "1 mesto + Poklon vaučer (1+1 Gratis na isti članski broj)";
+          else if (brojMesta === 1 && pkg === 1) paketOpis = "Solo paket (1 osoba)";
+
+          if (badgeSubtext) {
+            badgeSubtext.innerText = stazaPokrenuta
+              ? `${paketOpis} • Staza je otključana i spremna za igru`
+              : `${paketOpis} • Prevucite klizač iznad za kod i start avanture`;
           }
         } else if (tipAktivnosti === 'digitalni_resurs') {
           if (badgeTypeLabel) badgeTypeLabel.innerText = "Broj licence za materijal";
@@ -4568,8 +4593,10 @@ if (btnSadrzaj) {
       }
 
       const kartaOkvirEl = document.getElementById('physical-ticket-card');
+      const jeTerenKarta = prepoznatTipKarte === 'teren' || !!booking.trailCode;
+      const jePokrenutaStaza = jeTerenKarta && jeIskoriscenaKarta && !jeOtkazanaKarta;
 
-      if (jeMrtvaKarta) {
+      if (jeMrtvaKarta && !jePokrenutaStaza) {
         if (stampEl) stampEl.classList.remove('hidden');
         if (stampTextEl) {
           stampTextEl.innerHTML = booking.status === 'otkazano'
@@ -4997,8 +5024,13 @@ if (btnSadrzaj) {
           if (sliderWrapEl) sliderWrapEl.classList.add('hidden');
           if (topFlagEl) {
             topFlagEl.classList.remove('hidden');
-            topFlagEl.className = "flex-1 py-2.5 px-3 rounded-2xl bg-rose-600 text-white font-black text-xs text-center uppercase tracking-wider shadow-sm";
-            topFlagEl.innerHTML = booking.status === 'otkazano' ? `🚫 Karta je otkazana` : `✓ Karta je iskorišćena`;
+            if (jePokrenutaStaza) {
+              topFlagEl.className = "flex-1 py-2.5 px-3 rounded-2xl bg-emerald-600 text-white font-black text-xs text-center uppercase tracking-wider shadow-sm";
+              topFlagEl.innerHTML = `✓ Avantura je pokrenuta`;
+            } else {
+              topFlagEl.className = "flex-1 py-2.5 px-3 rounded-2xl bg-rose-600 text-white font-black text-xs text-center uppercase tracking-wider shadow-sm";
+              topFlagEl.innerHTML = booking.status === 'otkazano' ? `🚫 Karta je otkazana` : `✓ Karta je iskorišćena`;
+            }
           }
           if (launchBtnEl) launchBtnEl.classList.add('hidden');
         } else if (!jeAktivnaPlacenaKarta) {
@@ -5036,23 +5068,12 @@ if (btnSadrzaj) {
           if (topFlagEl) topFlagEl.classList.add('hidden');
           if (sliderWrapEl) sliderWrapEl.classList.remove('hidden');
           if (nonQrEl) nonQrEl.className = "w-full bg-emerald-50/40 border-2 border-emerald-300 rounded-3xl p-5 text-center space-y-2 shadow-inner";
-          if ((prepoznatTipKarte === 'teren' || !!booking.trailCode) && zdravaDb && state.isOnline) {
-            setDoc(doc(zdravaDb, "ambasadori", booking.id), {
-              aktivan: true,
-              naziv: `@Booker: ${booking.firstName} ${booking.lastName || ''}`.trim(),
-              stazaPoveznica: booking.trailCode || "DP01",
-              bonus: 50,
-              maxUredjaja: booking.packageType || 1,
-              trajanjeSati: 24,
-              tipOgranicenja: booking.voucherType || 'sati'
-            }, { merge: true }).catch(() => {});
-          }
         }
       }
 
       const redDonjihIkonica = btnDownloadSmall ? btnDownloadSmall.parentElement : null;
       if (redDonjihIkonica) {
-        if (jePdfKarta || jeKartaUclanjenja || jeKartaKucnogSefa) redDonjihIkonica.classList.add('hidden');
+        if (jePdfKarta || jeKartaUclanjenja || jeKartaKucnogSefa || jeTerenKarta) redDonjihIkonica.classList.add('hidden');
         else redDonjihIkonica.classList.remove('hidden');
       }
 
@@ -5065,12 +5086,13 @@ if (btnSadrzaj) {
           btnShareSmall.disabled = false;
           btnShareSmall.className = "w-16 h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-sm flex items-center justify-center transition cursor-pointer active:scale-95";
         }
-        const danasIsoKod = new Date().toISOString().split('T')[0];
-        const datumStazeKod = (booking.selectedDate || booking.eventDate || '').split('T')[0];
-        const sakrijZbogDatuma = (prepoznatTipKarte === 'teren' || !!booking.trailCode) && datumStazeKod && datumStazeKod > danasIsoKod;
         if (idBadgeEl) {
-          idBadgeEl.className = "text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg tracking-wider";
-          idBadgeEl.innerText = sakrijZbogDatuma ? `VALIDNA ZA: ${datumStazeKod.split('-').reverse().join('.')}.` : `KOD: ${booking.id}`;
+          if (jeTerenKarta) {
+            idBadgeEl.className = "hidden";
+          } else {
+            idBadgeEl.className = "text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg tracking-wider";
+            idBadgeEl.innerText = `KOD: ${booking.id}`;
+          }
         }
         if (trashCircleBtn) {
           const dozvoljenoBrisanje = pridruzeniEv ? pridruzeniEv.allowUserDelete === true : false;
