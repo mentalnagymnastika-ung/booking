@@ -3912,7 +3912,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const bSef = window.aktivniSefPodaci.booking;
         if (bSef && !bSef.vaultOpened) {
           bSef.vaultOpened = true;
-          safeStorage.setItem(`sef_otvoren_${bSef.id}`, '1');
+          safeStorage.setItem(`sef_otvoren_${bookingId}`, '1');
+      const kartaSef = state.bookings.find(bk => bk.id === bookingId);
+      if (kartaSef) {
+        kartaSef.vaultOpened = true;
+        safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+      }
+      if (state.isOnline && firebaseActive) {
+        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId), { vaultOpened: true }, { merge: true }).catch(() => {});
+      }
+      if (typeof renderUI === 'function') renderUI();
           safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
           if (state.isOnline && firebaseActive) {
             updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bSef.id), { vaultOpened: true }).catch(() => {});
@@ -4960,10 +4969,24 @@ if (btnSadrzaj) {
 
           pdfDualBox.innerHTML = `<div class="space-y-2.5 w-full">${dugmadHtml}</div>`;
 
+          const zabeleziOtvaranjeUBazi = (polje) => {
+            booking[polje] = true;
+            booking.openedAt = new Date().toISOString();
+            safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+            if (state.isOnline && firebaseActive) {
+              setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', booking.id), {
+                [polje]: true,
+                openedAt: booking.openedAt
+              }, { merge: true }).catch(() => {});
+            }
+            if (typeof renderUI === 'function') renderUI();
+          };
+
           const btnMainPdf = document.getElementById('btn-open-main-pdf-single');
           if (btnMainPdf) {
             btnMainPdf.onclick = () => {
               safeStorage.setItem(kljucPreuzeto1, '1');
+              zabeleziOtvaranjeUBazi('pdf1Opened');
               osveziIzgledPdfKocki();
               pokreniCitacSveske(urlPrveSveske, `${booking.eventTitle} (PDF)`);
             };
@@ -4975,11 +4998,12 @@ if (btnSadrzaj) {
               safeStorage.setItem(kljucPreuzeto2, '1');
               booking.giftOpened = true;
               booking.giftShared = true;
-              safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+              zabeleziOtvaranjeUBazi('pdf2Opened');
               if (state.isOnline && firebaseActive) {
                 setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', booking.id), {
                   giftOpened: true,
-                  giftShared: true
+                  giftShared: true,
+                  pdf2Opened: true
                 }, { merge: true }).catch(() => {});
               }
               osveziIzgledPdfKocki();
@@ -4991,6 +5015,7 @@ if (btnSadrzaj) {
           if (btnVideo) {
             btnVideo.onclick = () => {
               safeStorage.setItem(kljucVideoPogledan, '1');
+              zabeleziOtvaranjeUBazi('videoOpened');
               osveziIzgledPdfKocki();
               window.open(linkVideoMaterijala, '_blank');
             };
@@ -6288,9 +6313,9 @@ if (btnSadrzaj) {
           : userBookings;
 
         const jeKartaVecOtvarana = (b) => {
-          const pdf1 = safeStorage.getItem(`preuzet_pdf1_${b.id}`) === '1';
-          const pdf2 = safeStorage.getItem(`preuzet_pdf2_${b.id}`) === '1';
-          const video = safeStorage.getItem(`pogledan_video_${b.id}`) === '1';
+          const pdf1 = b.pdf1Opened === true || safeStorage.getItem(`preuzet_pdf1_${b.id}`) === '1';
+          const pdf2 = b.pdf2Opened === true || b.giftOpened === true || safeStorage.getItem(`preuzet_pdf2_${b.id}`) === '1';
+          const video = b.videoOpened === true || safeStorage.getItem(`pogledan_video_${b.id}`) === '1';
           const sef = b.vaultOpened === true || safeStorage.getItem(`sef_otvoren_${b.id}`) === '1';
           const stazaPokrenuta = (b.activityType === 'teren' || !!b.trailCode) && (b.status === 'iskorišćena' || (b.scannedCount || 0) > 0);
           return pdf1 || pdf2 || video || sef || stazaPokrenuta;
