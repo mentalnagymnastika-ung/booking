@@ -1730,15 +1730,23 @@
         else nivoi = ['projektni', 'podmladak', 'redovni', 'svi'];
       }
       const naziviMapa = {
-        projektni: 'Projektni',
-        podmladak: 'Podmladak',
-        redovni: 'Redovni',
-        svi: 'Svi posetioci'
+        projektni: 'Projektni članovi',
+        podmladak: 'Pridruženi članovi',
+        redovni: 'Redovni članovi',
+        svi: 'Otvoreno za sve'
+      };
+      const stiloviMapa = {
+        projektni: 'bg-sky-100 text-sky-900 border-sky-300',
+        podmladak: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+        redovni: 'bg-amber-100 text-amber-950 border-amber-400',
+        svi: 'bg-indigo-100 text-indigo-900 border-indigo-300'
       };
       const tekstOznake = nivoi.includes('svi')
         ? 'Otvoreno za sve • Članovi (0 din)'
         : nivoi.map(k => naziviMapa[k] || k).join(' • ');
-      return { nivoi, tekstOznake, dozvoljenoBezKartice: nivoi.includes('svi') };
+      const listaZaBedzeve = nivoi.includes('svi') ? ['svi'] : nivoi;
+      const bedzeviHtml = `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${listaZaBedzeve.map(k => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black border ${stiloviMapa[k] || 'bg-slate-100 text-slate-800 border-slate-300'}">${naziviMapa[k] || k}</span>`).join('')}</div>`;
+      return { nivoi, tekstOznake, bedzeviHtml, dozvoljenoBezKartice: nivoi.includes('svi') };
     };
 
     window.uzmiOznakuDomenaPonude = function(ev) {
@@ -2767,7 +2775,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const infoNivoiBooking = window.uzmiDozvoljeneNivoePonude(event);
 
       if (accessSubEl) {
-        accessSubEl.innerText = `[${infoNivoiBooking.tekstOznake}]`;
+        accessSubEl.innerHTML = infoNivoiBooking.bedzeviHtml;
       }
       if (remLabelEl) {
         remLabelEl.innerText = (jeDigitalniIliProjektni || tipAkt === 'kucni_sef')
@@ -6056,7 +6064,7 @@ if (btnSadrzaj) {
               `
               : `
                 <div class="absolute top-3 left-3 z-20 pointer-events-none">
-                  <div class="bg-slate-900/80 backdrop-blur-md border border-white/25 text-slate-200 px-3 py-1 rounded-xl shadow-md font-black text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                  <div class="bg-slate-900 border-2 border-white/40 text-white px-3.5 py-1.5 rounded-2xl shadow-lg font-black text-xs uppercase tracking-wider flex items-center gap-1.5">
                     <span>⏳</span>
                     <span>NAJAVA</span>
                   </div>
@@ -6066,43 +6074,43 @@ if (btnSadrzaj) {
           const kalendarKockaHtml = jeUToku
             ? `
               <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-emerald-50/60 via-white to-slate-100 shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-emerald-500 transition">
-                <div style="background-color: ${bojeKal.header};" class="h-5 w-full flex items-center justify-around px-4 shadow-xs">
+                <div style="background-color: ${bojeKal.header};" class="h-4 w-full flex items-center justify-around px-4 shadow-xs">
                   <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                   <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                 </div>
                 <div class="flex-1 py-1.5 px-2 flex flex-col items-center justify-center leading-none select-none">
-                  <span class="text-sm sm:text-base font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
-                  <div class="my-1 w-full bg-emerald-600 active-shine text-white font-black text-sm sm:text-base py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
+                  <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
+                  <div class="my-1 w-full bg-emerald-600 active-shine text-white font-black text-xs sm:text-sm py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
                     AKTIVNO
                   </div>
-                  <span class="text-sm sm:text-base font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
+                  <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
                 </div>
               </div>
             `
             : (jeNajava
               ? `
                 <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-50/70 via-white to-slate-100 shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-amber-500 transition">
-                  <div style="background-color: ${bojeKal.header};" class="h-5 w-full flex items-center justify-around px-4 shadow-xs">
+                  <div style="background-color: ${bojeKal.header};" class="h-4 w-full flex items-center justify-around px-4 shadow-xs">
                     <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                     <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                   </div>
                   <div class="flex-1 py-1.5 px-2 flex flex-col items-center justify-center leading-none select-none">
-                    <span class="text-sm sm:text-base font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
-                    <div class="my-1 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-sm sm:text-base py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
+                    <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
+                    <div class="my-1 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs sm:text-sm py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
                       DOLAZI
                     </div>
-                    <span class="text-sm sm:text-base font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
+                    <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
                   </div>
                 </div>
               `
               : `
                 <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="rounded-2xl border-2 border-slate-200 bg-slate-100 overflow-hidden flex flex-col cursor-pointer">
-                  <div class="h-5 w-full bg-slate-400 flex items-center justify-around px-4">
+                  <div class="h-4 w-full bg-slate-400 flex items-center justify-around px-4">
                     <span class="w-1.5 h-1.5 rounded-full bg-white/75"></span>
                     <span class="w-1.5 h-1.5 rounded-full bg-white/75"></span>
                   </div>
-                  <div class="flex-1 p-2.5 flex items-center justify-center text-center select-none">
-                    <span class="text-sm sm:text-base font-black text-sky-500 leading-tight tracking-wide">
+                  <div class="flex-1 p-2 flex items-center justify-center text-center select-none">
+                    <span class="text-xs sm:text-sm font-black text-sky-500 leading-tight tracking-wide">
                       Uskoro<br>termini
                     </span>
                   </div>
@@ -6117,23 +6125,21 @@ if (btnSadrzaj) {
             : nivoiKartica.tekstOznake;
 
           const unutrasnjostKarticeHtml = `
-            <div class="relative z-20 bg-white border-t border-slate-950 px-4 pt-5 pb-3 flex-1 flex flex-col justify-between overflow-visible">
-              <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-30 w-[92%] flex justify-center pointer-events-none">
-                <div title="${punNaslovOznake}" class="w-full flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black uppercase tracking-wide px-3 py-1 rounded-full bg-white border border-slate-950 text-slate-950 shadow-xs leading-tight overflow-hidden">
-                  ${evt.schoolGroupTag ? `<span class="text-indigo-700 truncate max-w-[52%]">${evt.schoolGroupTag}</span><span class="text-slate-400 shrink-0">•</span>` : ''}
+            <div class="relative z-20 bg-white border-t border-slate-950 px-3.5 pt-3.5 pb-3.5 flex-1 flex flex-col justify-between gap-1.5 overflow-visible">
+              <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92%] flex justify-center pointer-events-none">
+                <div title="${punNaslovOznake}" class="inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-slate-950 border border-slate-950 text-white shadow-sm leading-tight max-w-full overflow-hidden">
+                  ${evt.schoolGroupTag ? `<span class="text-amber-300 truncate max-w-[135px]">${evt.schoolGroupTag}</span><span class="text-slate-500 shrink-0">•</span>` : ''}
                   <span class="truncate">${nivoiKartica.tekstOznake}</span>
                 </div>
               </div>
-              <div>
-                <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2.5 cursor-pointer group min-h-[48px]">
-                  <span class="text-[11px] font-black bg-slate-800 text-slate-100 border-slate-900 px-2 py-0.5 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
-                  <h3 class="text-xl sm:text-[22px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.1] tracking-tight line-clamp-2 transition flex-1">
-                    ${evt.title}
-                  </h3>
-                </div>
+              <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2 cursor-pointer group pt-0.5">
+                <span class="text-xs font-black bg-slate-800 text-slate-100 border-slate-900 px-2 py-0.5 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
+                <h3 class="text-xl sm:text-[22px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.12] tracking-tight line-clamp-2 transition flex-1">
+                  ${evt.title}
+                </h3>
               </div>
 
-              <div class="grid grid-cols-2 gap-2.5 my-1">
+              <div class="grid grid-cols-2 gap-2.5">
                 ${kalendarKockaHtml}
 
                 <button type="button" onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="relative rounded-2xl border-2 border-slate-200 bg-gradient-to-b from-white to-slate-50 hover:from-indigo-50/40 hover:to-indigo-100/30 hover:border-indigo-300 shadow-sm flex flex-col items-center justify-center p-2 pb-4 transition active:scale-95 cursor-pointer group">
@@ -6144,13 +6150,13 @@ if (btnSadrzaj) {
                 </button>
               </div>
 
-              <div class="border-2 ${jeAktivno ? 'border-indigo-400/80 bg-white' : 'border-slate-300 bg-slate-100'} rounded-full p-0.5 grid grid-cols-2 items-center gap-1 shadow-xs">
+              <div class="border-2 ${jeAktivno ? 'border-indigo-400/80 bg-white' : 'border-slate-300 bg-slate-100'} rounded-full p-1 grid grid-cols-2 items-center gap-1 shadow-xs">
                 <div class="text-center text-sm sm:text-base whitespace-nowrap select-none px-1">
                   ${jeAktivno 
                     ? `<span class="font-black text-slate-900">Slobodno:</span> <span class="font-black text-emerald-600 text-base sm:text-lg">${remaining}</span>` 
                     : `<span class="font-bold text-slate-400 text-xs sm:text-sm">—</span>`}
                 </div>
-                <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="w-full py-2 px-2 rounded-full text-sm sm:text-base font-black tracking-wide shadow-md transition active:scale-95 ${jeAktivno ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'}" ${!jeAktivno ? 'disabled' : ''}>
+                <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="w-full py-2.5 px-2 rounded-full text-sm sm:text-base font-black tracking-wide shadow-md transition active:scale-95 ${jeAktivno ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'}" ${!jeAktivno ? 'disabled' : ''}>
                   ${!evt.isActive || infoVreme.jeIsteklo ? 'Zatvoreno' : remaining === 0 ? 'Popunjeno' : '@Booking'}
                 </button>
               </div>
@@ -6162,9 +6168,9 @@ if (btnSadrzaj) {
               <div class="flip-card-inner">
                 
                 <div class="flip-card-front bg-white border-2 border-slate-800 shadow-2xl flex flex-col justify-between rounded-3xl overflow-hidden">
-                  <div class="relative h-44 w-full overflow-hidden shrink-0 bg-slate-800">
+                  <div class="relative h-52 w-full overflow-hidden shrink-0 bg-slate-800">
                     ${evt.image ? `
-                      <img src="${evt.image}" onclick="window.okreniKarticu(event, this, '${evt.id}')" draggable="false" class="w-full h-full object-cover block cursor-pointer" title="Kliknite da okrenete plakat" />
+                      <img src="${evt.image}" onclick="window.okreniKarticu(event, this, '${evt.id}')" draggable="false" class="w-full h-full object-cover object-[50%_20%] block cursor-pointer" title="Kliknite da okrenete plakat" />
                     ` : `
                       <div onclick="window.okreniKarticu(event, this, '${evt.id}')" class="w-full h-full bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-900 flex items-center justify-center text-6xl cursor-pointer">🎯</div>
                     `}
