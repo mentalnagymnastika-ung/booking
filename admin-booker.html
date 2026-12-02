@@ -1510,6 +1510,7 @@
       adminSubTab: 'scanner',
       adminDomainFilter: 'all',
       adminPartnerFilter: 'all',
+      histogramPeriod: '7d',
       calendarViewDate: new Date(),
       selectedScanDateKey: null,
       activeMemberGroup: 'all',
@@ -1963,6 +1964,9 @@
     window.promeniFilterGrupeClanova = function(val) { state.activeMemberGroup = val; renderUI(); };
     window.promeniPartnerFilter = function(val) { state.adminPartnerFilter = val; renderUI(); };
     window.promeniDomenFilter = function(val) { state.adminDomainFilter = val; renderUI(); };
+    window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
+    window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
+    window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
 
     window.osveziVidljivostModaPolja = function(polje) {
       const cb = document.getElementById(`req-${polje}`);
@@ -2115,7 +2119,9 @@
         schoolGroupTag: noviVrtic.trim(),
         isPinned: false,
         viewsCount: 0,
+        flipsCount: 0,
         sharesCount: 0,
+        dailyViews: {},
         updatedAt: new Date().toISOString()
       };
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', noviId), kopija);
@@ -3288,7 +3294,14 @@
         }).join('');
       }
 
-      // 2. Događaji
+      // 2. Događaji i zbirni brojač interakcija
+      const visitsBadge = document.getElementById('admin-analytics-visits-badge');
+      if (visitsBadge) {
+        const ukupnoOtvoreno = state.events.reduce((s, e) => s + Number(e.viewsCount || 0), 0);
+        const ukupnoOkreta = state.events.reduce((s, e) => s + Number(e.flipsCount || 0), 0);
+        const ukupnoDeljenja = state.events.reduce((s, e) => s + Number(e.sharesCount || 0), 0);
+        visitsBadge.innerText = `👀 Pregledi: ${ukupnoOtvoreno} • 🔄 Okreti plakata: ${ukupnoOkreta} • 📤 Deljenja: ${ukupnoDeljenja}`;
+      }
       const partnerFilterSelect = document.getElementById('admin-partner-filter');
       if (partnerFilterSelect) {
         const cur = state.adminPartnerFilter || 'all';
@@ -3345,39 +3358,95 @@
             (evt.activityType === 'kucni_sef') ? '<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">🔑 Kućni sef</span>' : ''
           ].filter(Boolean).join('');
 
+          const brojDanaHist = state.histogramPeriod === '30d' ? 30 : 7;
+          const dnevniPreglediMapa = evt.dailyViews || {};
+          const daniNiz = [];
+          const danasRef = new Date();
+          for (let i = brojDanaHist - 1; i >= 0; i--) {
+            const d = new Date(danasRef.getTime() - i * 86400000);
+            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const oznakaDana = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+            daniNiz.push({ iso, oznakaDana, broj: Number(dnevniPreglediMapa[iso] || 0) });
+          }
+          const ukupnoUPeriodu = daniNiz.reduce((s, x) => s + x.broj, 0);
+          const ukupnoPregleda = Number(evt.viewsCount || 0);
+          const ukupnoOkreta = Number(evt.flipsCount || 0);
+          const ukupnoDeljenja = Number(evt.sharesCount || 0);
+          const maxStubic = Math.max(1, ...daniNiz.map(x => x.broj));
+
+          const stubiciHtml = daniNiz.map(d => {
+            const visinaProcenat = d.broj > 0 ? Math.max(18, Math.round((d.broj / maxStubic) * 100)) : 8;
+            const bojaStubica = d.broj > 0 ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-slate-200';
+            return `
+              <div class="flex-1 flex flex-col items-center justify-end h-12" title="${d.oznakaDana}: ${d.broj} interakcija">
+                <span class="text-[9px] font-black text-indigo-900 mb-0.5 leading-none ${d.broj > 0 && brojDanaHist === 7 ? 'opacity-100' : 'opacity-0'}">${d.broj}</span>
+                <div style="height: ${visinaProcenat}%" class="w-full max-w-[18px] rounded-t-sm ${bojaStubica} transition-all"></div>
+                ${brojDanaHist === 7 ? `<span class="text-[9px] font-bold text-slate-400 mt-1 leading-none">${d.oznakaDana.slice(0, 5)}</span>` : ''}
+              </div>
+            `;
+          }).join('');
+
           const karticaOkvir = jeZamrznut
             ? 'bg-slate-200/80 border-2 border-slate-300 opacity-80'
             : 'bg-white border-2 border-emerald-200/90 shadow-sm';
 
           return `
-            <div class="p-4 sm:p-5 rounded-3xl ${karticaOkvir} flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
-              <div class="space-y-2 min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${statusVidljivostiBedz}
-                  ${domenBedz}
-                  <span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${cat.name}</span>
-                  ${dodaciOznake}
+            <div class="p-4 sm:p-5 rounded-3xl ${karticaOkvir} flex flex-col gap-4 transition">
+              <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                <div class="space-y-2 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${statusVidljivostiBedz}
+                    ${domenBedz}
+                    <span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${cat.name}</span>
+                    ${dodaciOznake}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-md">#${evt.ordinalNumber || '01'}</span>
+                    <h4 class="text-lg font-black ${jeZamrznut ? 'text-slate-600' : 'text-slate-950'} truncate">${evt.title}</h4>
+                  </div>
+                  <p class="text-xs text-slate-600 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno mesta: <span class="text-emerald-700 font-black">${remaining}/${evt.totalSeats}</span></p>
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-black">
+                    <span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 rounded-lg">👀 Otvaranja: ${ukupnoPregleda}</span>
+                    <span class="bg-amber-50 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-lg">🔄 Okreti plakata: ${ukupnoOkreta}</span>
+                    <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-lg">📤 Deljenja: ${ukupnoDeljenja}</span>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-md">#${evt.ordinalNumber || '01'}</span>
-                  <h4 class="text-lg font-black ${jeZamrznut ? 'text-slate-600' : 'text-slate-950'} truncate">${evt.title}</h4>
+
+                <!-- Histogram potražnje po danima -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 w-full lg:w-80 shrink-0 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Aktivnost po danima</span>
+                      <span class="text-xs font-black text-indigo-950">${ukupnoUPeriodu} u poslednjih ${brojDanaHist} dana</span>
+                    </div>
+                    <div class="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 text-[10px] font-black">
+                      <button type="button" onclick="window.promeniPeriodHistograma('7d')" class="px-2 py-1 rounded-md cursor-pointer transition ${brojDanaHist === 7 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">7 dana</button>
+                      <button type="button" onclick="window.promeniPeriodHistograma('30d')" class="px-2 py-1 rounded-md cursor-pointer transition ${brojDanaHist === 30 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">30 dana</button>
+                    </div>
+                  </div>
+                  <div class="flex items-end gap-1 pt-1 border-t border-slate-200/70">
+                    ${stubiciHtml}
+                  </div>
                 </div>
-                <p class="text-xs text-slate-600 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno: <span class="text-emerald-700 font-black">${remaining}/${evt.totalSeats}</span></p>
               </div>
 
-              <div class="flex flex-col sm:items-end gap-2 shrink-0">
+              <!-- Jasno razjašnjeni dugmići -->
+              <div class="pt-3 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button onclick="window.kopirajDirektanLinkPonude('${evt.id}')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-black cursor-pointer">📤 Link vaspitačici</button>
-                  <button onclick="window.kopirajLinkZaUvidOrganizatora('${evt.id}')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-black cursor-pointer">📊 Uvid prodaje</button>
-                  <button onclick="window.kopirajLinkZaUcitelja()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black cursor-pointer">🔗 Link za školu</button>
+                  <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Linkovi:</span>
+                  <button onclick="window.kopirajDirektanLinkPonude('${evt.id}')" title="Generiše personalizovani link za ovu ponudu (vaspitačica / grupa) i meri koliko je roditelja preko njega otvorilo i rezervisalo" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-xl text-xs font-black cursor-pointer">📤 Link ponude (vaspitač / grupa)</button>
+                  <button onclick="window.kopirajLinkZaUvidOrganizatora('${evt.id}')" title="Kopira zaštićeni link uživo za partnera ili pozorište da prate broj prodatih ulaznica" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-black cursor-pointer">📊 Uvid prodaje (za partnera)</button>
+                  <button onclick="window.generisiPozivSaglasnostiUciteljici()" title="Kreira tekst i link za saglasnost roditelja u školi (učlanjenje u projekat) i poseban link za uvid učiteljice" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer">📋 Saglasnost za školu (učitelj)</button>
                 </div>
+
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button onclick="toggleEventStatus('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">${evt.isActive ? '🔓 Otvoreno' : '🔒 Zatvoreno'}</button>
-                  <button onclick="window.togglePinEvent('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isPinned ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-200'}">${evt.isPinned ? '📌 Vrh' : '📌 Fiksiraj'}</button>
-                  <button onclick="window.toggleFreezeEvent('${evt.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${jeZamrznut ? 'bg-sky-600 text-white border-sky-700' : 'bg-slate-100 text-slate-700 border-slate-200'}">${jeZamrznut ? '☀️ Odmrzni' : '❄️ Zamrzni'}</button>
-                  <button onclick="openEditEventModal('${evt.id}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer">✏️ Izmeni</button>
-                  <button onclick="window.duplirajDogadjaj('${evt.id}')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">📋 Dupliraj</button>
-                  <button onclick="deleteEvent('${evt.id}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-black cursor-pointer">🗑️ Briši</button>
+                  <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Upravljanje:</span>
+                  <button onclick="toggleEventStatus('${evt.id}')" title="Otvara ili zatvara mogućnost prijavljivanja na ovu ponudu" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isActive ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">${evt.isActive ? '🔓 Prijave otvorene' : '🔒 Prijave zatvorene'}</button>
+                  <button onclick="window.togglePinEvent('${evt.id}')" title="Postavlja ovu karticu na prvo mesto u aplikaciji" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${evt.isPinned ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-200'}">${evt.isPinned ? '📌 Na vrhu (Top)' : '📌 Postavi na vrh'}</button>
+                  <button onclick="window.toggleFreezeEvent('${evt.id}')" title="Privremeno sakriva karticu iz javne aplikacije bez brisanja" class="px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${jeZamrznut ? 'bg-sky-600 text-white border-sky-700' : 'bg-slate-100 text-slate-700 border-slate-200'}">${jeZamrznut ? '☀️ Odmrzni (prikaži)' : '❄️ Zamrzni (sakrij)'}</button>
+                  <button onclick="openEditEventModal('${evt.id}')" title="Menja tekst, slike, cene, termine ili nivoe pristupa" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer">✏️ Izmeni</button>
+                  <button onclick="window.duplirajDogadjaj('${evt.id}')" title="Pravi kopiju ove ponude za novi termin ili drugi vrtić" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">📋 Dupliraj termin</button>
+                  <button onclick="deleteEvent('${evt.id}')" title="Trajno briše ovu ponudu iz baze" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-black cursor-pointer">🗑️ Obriši</button>
                 </div>
               </div>
             </div>
