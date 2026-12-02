@@ -951,16 +951,16 @@
                   <span class="text-sm font-bold text-slate-800">Kontakt telefon</span>
                 </label>
                 <select id="req-phone-mode" class="text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg px-2 py-1">
-                  <option value="required" selected>Obavezno *</option>
-                  <option value="optional">Opciono</option>
+                  <option value="required">Obavezno *</option>
+                  <option value="optional" selected>Opciono</option>
                 </select>
               </div>
               <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
                 <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                  <input type="checkbox" id="req-address" checked onchange="window.osveziVidljivostModaPolja('address')" class="w-5 h-5 rounded border-slate-300 text-indigo-600" /> 
+                  <input type="checkbox" id="req-address" onchange="window.osveziVidljivostModaPolja('address')" class="w-5 h-5 rounded border-slate-300 text-indigo-600" /> 
                   <span class="text-sm font-bold text-slate-800">Grad / Adresa</span>
                 </label>
-                <select id="req-address-mode" class="text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg px-2 py-1">
+                <select id="req-address-mode" class="text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg px-2 py-1 opacity-50 pointer-events-none">
                   <option value="required">Obavezno *</option>
                   <option value="optional" selected>Opciono</option>
                 </select>
@@ -994,17 +994,39 @@
               <select id="event-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white"></select>
             </div>
             <div>
-              <label class="block text-sm font-bold text-slate-700 mb-1.5">Domen i krug pristupa *</label>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">Osnovna značka (meni) *</label>
               <select id="event-access-target" onchange="window.prilagodiDomenPonude(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
-                <option value="partnerski">3. Partnerska ponuda (Redovna / Članska cena)</option>
-                <option value="clanovi" selected>2. Članski klub (Samo Pridruženi i Redovni)</option>
-                <option value="registrovani_proba">1. Projektni program (Projektni + viši nivoi)</option>
-                <option value="svi">4. Ostale ponude (Otvoreno za sve)</option>
+                <option value="clanovi" selected>Članski klub</option>
+                <option value="registrovani_proba">Projektni program</option>
+                <option value="partnerski">Partnerska ponuda</option>
+                <option value="svi">Ostale ponude</option>
               </select>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1.5">Mesta *</label>
               <input id="event-total-seats" type="number" min="1" required placeholder="Broj" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white" />
+            </div>
+          </div>
+
+          <div class="border-2 border-indigo-200 bg-indigo-50/70 rounded-2xl p-4 space-y-2.5">
+            <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Ko sve može da preuzme ovu ponudu (štiklirajte dozvoljene nivoe):</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-sky-200 cursor-pointer select-none shadow-2xs">
+                <span class="text-xs sm:text-sm font-black text-sky-950">🔵 Projektni član</span>
+                <input type="checkbox" id="allow-level-projektni" class="w-5 h-5 rounded border-slate-300 text-indigo-600" />
+              </label>
+              <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-emerald-200 cursor-pointer select-none shadow-2xs">
+                <span class="text-xs sm:text-sm font-black text-emerald-950">🟢 Član podmlatka (Pridruženi)</span>
+                <input type="checkbox" id="allow-level-podmladak" checked class="w-5 h-5 rounded border-slate-300 text-indigo-600" />
+              </label>
+              <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-amber-300 cursor-pointer select-none shadow-2xs">
+                <span class="text-xs sm:text-sm font-black text-amber-950">⭐ Redovan član</span>
+                <input type="checkbox" id="allow-level-redovni" checked class="w-5 h-5 rounded border-slate-300 text-indigo-600" />
+              </label>
+              <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 cursor-pointer select-none shadow-2xs">
+                <span class="text-xs sm:text-sm font-black text-slate-800">🌐 Bez kartice (Otvoreno za sve)</span>
+                <input type="checkbox" id="allow-level-svi" class="w-5 h-5 rounded border-slate-300 text-indigo-600" />
+              </label>
             </div>
           </div>
 
@@ -1942,6 +1964,36 @@
     window.promeniPartnerFilter = function(val) { state.adminPartnerFilter = val; renderUI(); };
     window.promeniDomenFilter = function(val) { state.adminDomainFilter = val; renderUI(); };
 
+    window.osveziVidljivostModaPolja = function(polje) {
+      const cb = document.getElementById(`req-${polje}`);
+      const sel = document.getElementById(`req-${polje}-mode`);
+      if (cb && sel) {
+        sel.classList.toggle('opacity-50', !cb.checked);
+        sel.classList.toggle('pointer-events-none', !cb.checked);
+      }
+    };
+
+    window.postaviStikliraneNivoe = function(nizNivoa) {
+      const setNivoa = new Set(nizNivoa || []);
+      const cbProj = document.getElementById('allow-level-projektni');
+      const cbPodm = document.getElementById('allow-level-podmladak');
+      const cbRed = document.getElementById('allow-level-redovni');
+      const cbSvi = document.getElementById('allow-level-svi');
+      if (cbProj) cbProj.checked = setNivoa.has('projektni');
+      if (cbPodm) cbPodm.checked = setNivoa.has('podmladak');
+      if (cbRed) cbRed.checked = setNivoa.has('redovni');
+      if (cbSvi) cbSvi.checked = setNivoa.has('svi');
+    };
+
+    window.uzmiStikliraneNivoe = function() {
+      const rez = [];
+      if (document.getElementById('allow-level-projektni')?.checked) rez.push('projektni');
+      if (document.getElementById('allow-level-podmladak')?.checked) rez.push('podmladak');
+      if (document.getElementById('allow-level-redovni')?.checked) rez.push('redovni');
+      if (document.getElementById('allow-level-svi')?.checked) rez.push('svi');
+      return rez.length > 0 ? rez : ['podmladak', 'redovni'];
+    };
+
     window.prilagodiDomenPonude = function(domen) {
       const boxQuota = document.getElementById('box-partner-project-quota');
       const labelPrice = document.getElementById('label-event-regular-price');
@@ -1951,6 +2003,11 @@
         labelPrice.innerText = domen === 'partnerski'
           ? 'Redovna cena partnera (RSD) *'
           : (domen === 'clanovi' ? 'Referentna / Redovna vrednost (RSD) *' : 'Redovna cena (RSD) *');
+      }
+      if (!state.editingEventId) {
+        if (domen === 'registrovani_proba') window.postaviStikliraneNivoe(['projektni', 'podmladak', 'redovni']);
+        else if (domen === 'clanovi') window.postaviStikliraneNivoe(['podmladak', 'redovni']);
+        else if (domen === 'partnerski' || domen === 'svi') window.postaviStikliraneNivoe(['projektni', 'podmladak', 'redovni', 'svi']);
       }
     };
 
@@ -2767,6 +2824,7 @@
       document.getElementById('event-ordinal-number').value = state.events.length + 1;
       window.osveziListuModelaAktivnosti('radionica');
       document.getElementById('event-category').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      ['name', 'email', 'phone', 'address', 'school', 'class'].forEach(p => window.osveziVidljivostModaPolja(p));
       window.prilagodiFormuObuke('radionica');
       window.prilagodiDomenPonude('clanovi');
       window.promeniRezimProjektneKvote('none');
@@ -2798,9 +2856,29 @@
       document.getElementById('event-member-price').value = ev.memberPrice ?? '';
       document.getElementById('event-allow-user-delete').checked = ev.allowUserDelete === true;
       document.getElementById('event-promo-1plus1').checked = ev.hasPromo1plus1 === true;
+      const ff = ev.formFields || {};
+      const podesiPolje = (key, defChecked, defMode) => {
+        const cb = document.getElementById(`req-${key}`);
+        const sel = document.getElementById(`req-${key}-mode`);
+        const val = ff[key];
+        if (cb) cb.checked = val === undefined ? defChecked : (val !== false && val !== 'hidden');
+        if (sel) sel.value = (val === 'required' || val === true) ? 'required' : ((val === 'optional') ? 'optional' : defMode);
+        window.osveziVidljivostModaPolja(key);
+      };
+      podesiPolje('name', true, 'required');
+      podesiPolje('email', true, 'required');
+      podesiPolje('phone', true, 'optional');
+      podesiPolje('address', false, 'optional');
+      podesiPolje('school', false, 'optional');
+      podesiPolje('class', false, 'optional');
+
       const domenVal = ev.accessTarget || 'svi';
       document.getElementById('event-access-target').value = domenVal;
       window.prilagodiDomenPonude(domenVal);
+      const podrazumevaniNivoi = domenVal === 'registrovani_proba'
+        ? ['projektni', 'podmladak', 'redovni']
+        : (domenVal === 'clanovi' ? ['podmladak', 'redovni'] : ['projektni', 'podmladak', 'redovni', 'svi']);
+      window.postaviStikliraneNivoe(Array.isArray(ev.allowedLevels) && ev.allowedLevels.length > 0 ? ev.allowedLevels : podrazumevaniNivoi);
       const bonusMode = ev.projectBonusMode || 'none';
       document.getElementById('event-project-bonus-mode').value = bonusMode;
       document.getElementById('event-project-bonus-limit').value = ev.projectBonusLimit || 10;
@@ -2908,6 +2986,15 @@
         subCategory: document.getElementById('event-sub-category').value,
         totalSeats: parseInt(document.getElementById('event-total-seats').value, 10) || 10,
         accessTarget: document.getElementById('event-access-target').value,
+        allowedLevels: window.uzmiStikliraneNivoe(),
+        formFields: {
+          name: document.getElementById('req-name')?.checked ? document.getElementById('req-name-mode')?.value : false,
+          email: document.getElementById('req-email')?.checked ? document.getElementById('req-email-mode')?.value : false,
+          phone: document.getElementById('req-phone')?.checked ? document.getElementById('req-phone-mode')?.value : false,
+          address: document.getElementById('req-address')?.checked ? document.getElementById('req-address-mode')?.value : false,
+          school: document.getElementById('req-school')?.checked ? document.getElementById('req-school-mode')?.value : false,
+          class: document.getElementById('req-class')?.checked ? document.getElementById('req-class-mode')?.value : false
+        },
         projectBonusMode: document.getElementById('event-project-bonus-mode')?.value || 'none',
         projectBonusLimit: Math.max(1, parseInt(document.getElementById('event-project-bonus-limit')?.value || '10', 10)),
         price: parseFloat(document.getElementById('event-price').value) || 0,
