@@ -1651,12 +1651,20 @@
       brojacPregleda[eventId] = (brojacPregleda[eventId] || 0) + 1;
       safeStorage.setItem('edubooker_event_views', JSON.stringify(brojacPregleda));
 
+      const sad = new Date();
+      const danasIso = `${sad.getFullYear()}-${String(sad.getMonth() + 1).padStart(2, '0')}-${String(sad.getDate()).padStart(2, '0')}`;
+
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
+        if (!ev.dailyViews || typeof ev.dailyViews !== 'object') ev.dailyViews = {};
         if (tip === 'share') {
           ev.sharesCount = (ev.sharesCount || 0) + 1;
+        } else if (tip === 'flip') {
+          ev.flipsCount = (ev.flipsCount || 0) + 1;
+          ev.dailyViews[danasIso] = (ev.dailyViews[danasIso] || 0) + 1;
         } else {
           ev.viewsCount = (ev.viewsCount || 0) + 1;
+          ev.dailyViews[danasIso] = (ev.dailyViews[danasIso] || 0) + 1;
         }
         safeStorage.setItem('edubooker_events', JSON.stringify(state.events));
 
@@ -1664,8 +1672,10 @@
           try {
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'events', eventId);
             await updateDoc(docRef, {
-              viewsCount: ev.viewsCount || 1,
-              sharesCount: ev.sharesCount || 0
+              viewsCount: ev.viewsCount || 0,
+              sharesCount: ev.sharesCount || 0,
+              flipsCount: ev.flipsCount || 0,
+              dailyViews: ev.dailyViews
             });
           } catch (e) {}
         }
@@ -5583,6 +5593,7 @@ if (btnSadrzaj) {
         if (eventId) {
           if (sadaOkrenuta) {
             window.okrenuteKarticeSet.add(eventId);
+            window.zabeleziInterakciju(eventId, 'flip');
             window.pokreniStoryNaKartici(eventId);
           } else {
             window.okrenuteKarticeSet.delete(eventId);
@@ -5609,6 +5620,7 @@ if (btnSadrzaj) {
         if (eventId) {
           if (sadaOkrenuta) {
             window.okrenuteKarticeSet.add(eventId);
+            window.zabeleziInterakciju(eventId, 'flip');
             window.pokreniStoryNaKartici(eventId);
           } else {
             window.okrenuteKarticeSet.delete(eventId);
