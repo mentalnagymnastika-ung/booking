@@ -1721,6 +1721,26 @@
       }, 60);
     };
 
+    window.uzmiDozvoljeneNivoePonude = function(ev) {
+      const domen = ev?.accessTarget || 'svi';
+      let nivoi = Array.isArray(ev?.allowedLevels) && ev.allowedLevels.length > 0 ? ev.allowedLevels : null;
+      if (!nivoi) {
+        if (domen === 'registrovani_proba' || ev?.activityType === 'projektni_program') nivoi = ['projektni', 'podmladak', 'redovni'];
+        else if (domen === 'clanovi' || (!ev?.accessTarget && ev?.paymentType === 'clanarina')) nivoi = ['podmladak', 'redovni'];
+        else nivoi = ['projektni', 'podmladak', 'redovni', 'svi'];
+      }
+      const naziviMapa = {
+        projektni: 'Projektni',
+        podmladak: 'Podmladak',
+        redovni: 'Redovni',
+        svi: 'Svi posetioci'
+      };
+      const tekstOznake = nivoi.includes('svi')
+        ? 'Otvoreno za sve • Članovi (0 din)'
+        : nivoi.map(k => naziviMapa[k] || k).join(' • ');
+      return { nivoi, tekstOznake, dozvoljenoBezKartice: nivoi.includes('svi') };
+    };
+
     window.uzmiOznakuDomenaPonude = function(ev) {
       const domen = ev?.accessTarget || 'svi';
       if (domen === 'registrovani_proba') {
@@ -1767,12 +1787,13 @@
       window.zatvoriCeoTekstOpisa();
 
       const infoDomen = window.uzmiOznakuDomenaPonude(event);
+      const infoNivoi = window.uzmiDozvoljeneNivoePonude(event);
       const modalBadge = document.getElementById('modal-info-domain-badge');
       const modalIcon = document.getElementById('modal-info-domain-icon');
       const modalText = document.getElementById('modal-info-domain-text');
       if (modalBadge) modalBadge.className = `absolute top-3.5 left-3.5 z-20 backdrop-blur-md border px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-1.5 select-none pointer-events-none ${infoDomen.modalKlasa}`;
       if (modalIcon) modalIcon.innerHTML = infoDomen.ikonica;
-      if (modalText) modalText.innerText = infoDomen.naziv;
+      if (modalText) modalText.innerText = `${infoDomen.naziv} (${infoNivoi.tekstOznake})`;
       
       document.getElementById('modal-info-title').innerText = event.title;
       document.getElementById('modal-info-desc').innerText = event.description;
@@ -2587,14 +2608,19 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
           const usageCount = previousUsages.length;
           const jeProjektniSamo = status30Dana.registrovanSaglasnost === true;
-          const jeProjektniDomen = event.accessTarget === 'registrovani_proba';
-          const jeClanskiDomen = event.accessTarget === 'clanovi';
+          const jeRedovanClan = status30Dana.aktivna && pronadjenClan.validUntil && String(pronadjenClan.validUntil).startsWith('31.08.');
+          const nivoOvogClana = jeRedovanClan ? 'redovni' : (status30Dana.aktivna ? 'podmladak' : 'projektni');
+          const dozvoljeniPodaci = window.uzmiDozvoljeneNivoePonude(event);
+          const nivoJeDozvoljen = dozvoljeniPodaci.nivoi.includes(nivoOvogClana);
 
-          if (jeClanskiDomen && jeProjektniSamo) {
-            showNotification("Vaša kartica je na nivou Projektnog člana. Aktivirajte Članarinu podmlatka (500 RSD) za pristup ovom sadržaju!", "warning");
+          if (!nivoJeDozvoljen) {
+            const porukaZabrane = nivoOvogClana === 'projektni'
+              ? `Vaša kartica je na nivou Projektnog člana. Ova ponuda je za: ${dozvoljeniPodaci.tekstOznake}.`
+              : `Vaš nivo članstva (${nivoOvogClana}) nije uključen u ovu ponudu (${dozvoljeniPodaci.tekstOznake}).`;
+            showNotification(porukaZabrane, "warning");
           }
 
-          const imaPravoNaProbu = jeProjektniSamo && jeProjektniDomen;
+          const imaPravoNaProbu = jeProjektniSamo && nivoJeDozvoljen;
 
           state.activeMembership = {
             card: pronadjenClan.card,
@@ -2604,6 +2630,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             email: pronadjenClan.email,
             group: pronadjenClan.group || '',
             usageCount: usageCount,
+            memberTier: nivoOvogClana,
+            isTierAllowed: nivoJeDozvoljen,
             isMembershipActive: status30Dana.aktivna,
             isRegisteredConsentOnly: status30Dana.registrovanSaglasnost,
             canUseMonthlyTrial: imaPravoNaProbu,
@@ -2661,7 +2689,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       const plusAddMemberBtn = document.querySelector('#membership-input-row button[onclick*="prebaciNaModalUclanjenja"]');
       const domenPrograma = event.accessTarget || 'svi';
-      const jeIskljucivoClanskiIliProjektni = domenPrograma === 'clanovi' || domenPrograma === 'registrovani_proba';
+      const dozvoljeniZaModal = window.uzmiDozvoljeneNivoePonude(event);
+      const jeIskljucivoClanskiIliProjektni = !dozvoljeniZaModal.dozvoljenoBezKartice;
 
       if (toggleNonMemberBtn) {
         if (jeIskljucivoClanskiIliProjektni) {
@@ -2735,14 +2764,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const accessSubEl = document.getElementById('modal-booking-access-subtitle');
       const remLabelEl = document.getElementById('modal-booking-remaining-label');
       const pillEl = document.getElementById('modal-booking-enrollment-pill');
-      const samoClanoviFlag = event.accessTarget === 'clanovi' || (!event.accessTarget && event.paymentType === 'clanarina');
+      const infoNivoiBooking = window.uzmiDozvoljeneNivoePonude(event);
 
       if (accessSubEl) {
-        accessSubEl.innerText = samoClanoviFlag
-          ? '[Samo za članove]'
-          : (event.accessTarget === 'registrovani_proba' || tipAkt === 'projektni_program'
-              ? '[Projektni program]'
-              : (tipAkt === 'kucni_sef' ? '[Kućna igra • Portal sa šifrom]' : (tipAkt === 'individualno' ? '[Zakazivanje termina]' : '[Otvoreno za sve]')));
+        accessSubEl.innerText = `[${infoNivoiBooking.tekstOznake}]`;
       }
       if (remLabelEl) {
         remLabelEl.innerText = (jeDigitalniIliProjektni || tipAkt === 'kucni_sef')
@@ -2902,6 +2927,17 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const aktivniClan = !!state.activeMembership && !jeOtvorenModalZaUclanjenje;
+      const pravilaNivoaSubmit = window.uzmiDozvoljeneNivoePonude(event);
+
+      if (aktivniClan && state.activeMembership.isTierAllowed === false) {
+        showNotification(`Vaš nivo članstva nema pristup ovoj ponudi. Dozvoljeno za: ${pravilaNivoaSubmit.tekstOznake}.`, "warning");
+        return;
+      }
+
+      if (!aktivniClan && !jeOtvorenModalZaUclanjenje && !pravilaNivoaSubmit.dozvoljenoBezKartice) {
+        showNotification(`Za ovu ponudu je potreban članski broj (${pravilaNivoaSubmit.tekstOznake}).`, "warning");
+        return;
+      }
 
       // TOK 1: ČISTO UČLANJENJE
       if (jeOtvorenModalZaUclanjenje && jeModelClanarine) {
@@ -6074,10 +6110,14 @@ if (btnSadrzaj) {
               `);
 
           const domenInfoKartica = window.uzmiOznakuDomenaPonude(evt);
+          const nivoiKartica = window.uzmiDozvoljeneNivoePonude(evt);
           const unutrasnjostKarticeHtml = `
-            <div class="relative z-20 bg-white border-t border-slate-200 px-4 pt-3 pb-3.5 flex-1 flex flex-col justify-between overflow-hidden">
+            <div class="relative z-20 bg-white border-t border-slate-200 px-4 pt-2.5 pb-3.5 flex-1 flex flex-col justify-between overflow-hidden">
               <div>
-                ${evt.schoolGroupTag ? `<span class="inline-block mb-1 text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md truncate max-w-full">${evt.schoolGroupTag}</span>` : ''}
+                <div class="flex flex-wrap items-center gap-1 mb-1">
+                  <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border truncate max-w-full ${domenInfoKartica.karticaKlasa}">${nivoiKartica.tekstOznake}</span>
+                  ${evt.schoolGroupTag ? `<span class="inline-block text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md truncate max-w-full">${evt.schoolGroupTag}</span>` : ''}
+                </div>
                 <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2.5 cursor-pointer group min-h-[54px]">
                   <span class="text-xs font-black bg-slate-800 text-slate-100 border-slate-900 px-2.5 py-1 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
                   <h3 class="text-2xl sm:text-[25px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.12] tracking-tight line-clamp-2 transition flex-1">
