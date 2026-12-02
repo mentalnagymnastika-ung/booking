@@ -3360,31 +3360,71 @@
 
           const brojDanaHist = state.histogramPeriod === '30d' ? 30 : 7;
           const dnevniPreglediMapa = evt.dailyViews || {};
+          const dnevneRezervacijeMapa = {};
+          rez.forEach(b => {
+            if (!b.timestamp) return;
+            const dB = new Date(b.timestamp);
+            if (isNaN(dB.getTime())) return;
+            const isoB = `${dB.getFullYear()}-${String(dB.getMonth() + 1).padStart(2, '0')}-${String(dB.getDate()).padStart(2, '0')}`;
+            dnevneRezervacijeMapa[isoB] = (dnevneRezervacijeMapa[isoB] || 0) + Number(b.ticketsCount || 1);
+          });
+
           const daniNiz = [];
           const danasRef = new Date();
           for (let i = brojDanaHist - 1; i >= 0; i--) {
             const d = new Date(danasRef.getTime() - i * 86400000);
             const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             const oznakaDana = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
-            daniNiz.push({ iso, oznakaDana, broj: Number(dnevniPreglediMapa[iso] || 0) });
+            daniNiz.push({
+              iso,
+              oznakaDana,
+              broj: Number(dnevniPreglediMapa[iso] || 0),
+              rezervacije: Number(dnevneRezervacijeMapa[iso] || 0)
+            });
           }
+
           const ukupnoUPeriodu = daniNiz.reduce((s, x) => s + x.broj, 0);
+          const ukupnoRezUPeriodu = daniNiz.reduce((s, x) => s + x.rezervacije, 0);
           const ukupnoPregleda = Number(evt.viewsCount || 0);
           const ukupnoOkreta = Number(evt.flipsCount || 0);
           const ukupnoDeljenja = Number(evt.sharesCount || 0);
+          const bazniPreglediZaKonverziju = Math.max(ukupnoPregleda, bookedCount);
+          const stopaKonverzije = bazniPreglediZaKonverziju > 0
+            ? Math.min(100, Math.round((bookedCount / bazniPreglediZaKonverziju) * 100))
+            : 0;
+
           const maxStubic = Math.max(1, ...daniNiz.map(x => x.broj));
+          const maxKriva = Math.max(1, ...daniNiz.map(x => x.rezervacije));
+
+          const tackeKrive = daniNiz.map((d, idx) => {
+            const x = ((idx + 0.5) / brojDanaHist) * 100;
+            const y = d.rezervacije > 0
+              ? (88 - Math.round((d.rezervacije / maxKriva) * 72))
+              : 92;
+            return { x: Number(x.toFixed(2)), y, rez: d.rezervacije, oznaka: d.oznakaDana };
+          });
+
+          const polylinePoints = tackeKrive.map(t => `${t.x},${t.y}`).join(' ');
+          const tackeSvgHtml = tackeKrive.map(t => `
+            <circle cx="${t.x}" cy="${t.y}" r="${t.rez > 0 ? 2.4 : 1.3}" fill="${t.rez > 0 ? '#059669' : '#94a3b8'}" stroke="#ffffff" stroke-width="0.9">
+              <title>${t.oznaka}: ${t.rez} rezervacija</title>
+            </circle>
+          `).join('');
 
           const stubiciHtml = daniNiz.map(d => {
-            const visinaProcenat = d.broj > 0 ? Math.max(18, Math.round((d.broj / maxStubic) * 100)) : 8;
-            const bojaStubica = d.broj > 0 ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-slate-200';
+            const visinaProcenat = d.broj > 0 ? Math.max(16, Math.round((d.broj / maxStubic) * 100)) : 8;
+            const bojaStubica = d.broj > 0 ? 'bg-indigo-500/80 hover:bg-indigo-600' : 'bg-slate-200';
             return `
-              <div class="flex-1 flex flex-col items-center justify-end h-12" title="${d.oznakaDana}: ${d.broj} interakcija">
+              <div class="flex-1 flex flex-col items-center justify-end h-12" title="${d.oznakaDana}: ${d.broj} otvaranja, ${d.rezervacije} prijava">
                 <span class="text-[9px] font-black text-indigo-900 mb-0.5 leading-none ${d.broj > 0 && brojDanaHist === 7 ? 'opacity-100' : 'opacity-0'}">${d.broj}</span>
-                <div style="height: ${visinaProcenat}%" class="w-full max-w-[18px] rounded-t-sm ${bojaStubica} transition-all"></div>
-                ${brojDanaHist === 7 ? `<span class="text-[9px] font-bold text-slate-400 mt-1 leading-none">${d.oznakaDana.slice(0, 5)}</span>` : ''}
+                <div style="height: ${visinaProcenat}%" class="w-full max-w-[16px] rounded-t-sm ${bojaStubica} transition-all"></div>
               </div>
             `;
           }).join('');
+
+          const datumiOsaHtml = brojDanaHist === 7
+            ? `<div class="flex items-center justify-between gap-1 pt-1">${daniNiz.map(d => `<span class="flex-1 text-center text-[9px] font-bold text-slate-400 leading-none">${d.oznakaDana.slice(0, 5)}</span>`).join('')}</div>`
+            : '';
 
           const karticaOkvir = jeZamrznut
             ? 'bg-slate-200/80 border-2 border-slate-300 opacity-80'
@@ -3409,23 +3449,35 @@
                     <span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 rounded-lg">👀 Otvaranja: ${ukupnoPregleda}</span>
                     <span class="bg-amber-50 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-lg">🔄 Okreti plakata: ${ukupnoOkreta}</span>
                     <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-lg">📤 Deljenja: ${ukupnoDeljenja}</span>
+                    <span class="bg-teal-50 text-teal-900 border border-teal-200 px-2.5 py-0.5 rounded-lg">📈 Konverzija: ${stopaKonverzije}% (${bookedCount})</span>
                   </div>
                 </div>
 
-                <!-- Histogram potražnje po danima -->
+                <!-- Histogram potražnje sa krivom konverzije -->
                 <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 w-full lg:w-80 shrink-0 space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Aktivnost po danima</span>
-                      <span class="text-xs font-black text-indigo-950">${ukupnoUPeriodu} u poslednjih ${brojDanaHist} dana</span>
+                      <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Potražnja i konverzija</span>
+                      <span class="text-xs font-black text-indigo-950">${ukupnoUPeriodu} otvaranja • <span class="text-emerald-700">${ukupnoRezUPeriodu} prijava</span></span>
                     </div>
                     <div class="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 text-[10px] font-black">
                       <button type="button" onclick="window.promeniPeriodHistograma('7d')" class="px-2 py-1 rounded-md cursor-pointer transition ${brojDanaHist === 7 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">7 dana</button>
                       <button type="button" onclick="window.promeniPeriodHistograma('30d')" class="px-2 py-1 rounded-md cursor-pointer transition ${brojDanaHist === 30 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">30 dana</button>
                     </div>
                   </div>
-                  <div class="flex items-end gap-1 pt-1 border-t border-slate-200/70">
-                    ${stubiciHtml}
+                  <div class="pt-1 border-t border-slate-200/70">
+                    <div class="relative h-12 flex items-end gap-1">
+                      ${stubiciHtml}
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none overflow-visible">
+                        <polyline fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />
+                        ${tackeSvgHtml}
+                      </svg>
+                    </div>
+                    ${datumiOsaHtml}
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 pt-0.5">
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500 inline-block"></span> Otvaranja</span>
+                    <span class="inline-flex items-center gap-1 text-emerald-800 font-black"><span class="w-3 h-0.5 bg-emerald-600 inline-block"></span> Kriva prijava (${stopaKonverzije}%)</span>
                   </div>
                 </div>
               </div>
