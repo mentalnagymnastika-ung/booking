@@ -6109,41 +6109,48 @@ if (btnSadrzaj) {
                 </div>
               `);
 
+
           const domenInfoKartica = window.uzmiOznakuDomenaPonude(evt);
           const nivoiKartica = window.uzmiDozvoljeneNivoePonude(evt);
+          const punNaslovOznake = evt.schoolGroupTag
+            ? `${evt.schoolGroupTag} • ${nivoiKartica.tekstOznake}`
+            : nivoiKartica.tekstOznake;
+
           const unutrasnjostKarticeHtml = `
-            <div class="relative z-20 bg-white border-t border-slate-200 px-4 pt-2.5 pb-3.5 flex-1 flex flex-col justify-between overflow-hidden">
-              <div>
-                <div class="flex flex-wrap items-center gap-1 mb-1">
-                  <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border truncate max-w-full ${domenInfoKartica.karticaKlasa}">${nivoiKartica.tekstOznake}</span>
-                  ${evt.schoolGroupTag ? `<span class="inline-block text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md truncate max-w-full">${evt.schoolGroupTag}</span>` : ''}
+            <div class="relative z-20 bg-white border-t border-slate-950 px-4 pt-5 pb-3 flex-1 flex flex-col justify-between overflow-visible">
+              <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-30 w-[92%] flex justify-center pointer-events-none">
+                <div title="${punNaslovOznake}" class="w-full flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black uppercase tracking-wide px-3 py-1 rounded-full bg-white border border-slate-950 text-slate-950 shadow-xs leading-tight overflow-hidden">
+                  ${evt.schoolGroupTag ? `<span class="text-indigo-700 truncate max-w-[52%]">${evt.schoolGroupTag}</span><span class="text-slate-400 shrink-0">•</span>` : ''}
+                  <span class="truncate">${nivoiKartica.tekstOznake}</span>
                 </div>
-                <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2.5 cursor-pointer group min-h-[54px]">
-                  <span class="text-xs font-black bg-slate-800 text-slate-100 border-slate-900 px-2.5 py-1 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
-                  <h3 class="text-2xl sm:text-[25px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.12] tracking-tight line-clamp-2 transition flex-1">
+              </div>
+              <div>
+                <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2.5 cursor-pointer group min-h-[48px]">
+                  <span class="text-[11px] font-black bg-slate-800 text-slate-100 border-slate-900 px-2 py-0.5 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
+                  <h3 class="text-xl sm:text-[22px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.1] tracking-tight line-clamp-2 transition flex-1">
                     ${evt.title}
                   </h3>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-3 my-1.5">
+              <div class="grid grid-cols-2 gap-2.5 my-1">
                 ${kalendarKockaHtml}
 
-                <button type="button" onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="relative rounded-2xl border-2 border-slate-200 bg-gradient-to-b from-white to-slate-50 hover:from-indigo-50/40 hover:to-indigo-100/30 hover:border-indigo-300 shadow-sm flex flex-col items-center justify-center p-2.5 pb-5 transition active:scale-95 cursor-pointer group">
-                  <div class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 border-slate-800 text-white flex items-center justify-center shadow-md border-2 group-hover:scale-105 transition">
-                    <span class="font-serif italic font-black text-4xl sm:text-5xl leading-none select-none">i</span>
+                <button type="button" onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="relative rounded-2xl border-2 border-slate-200 bg-gradient-to-b from-white to-slate-50 hover:from-indigo-50/40 hover:to-indigo-100/30 hover:border-indigo-300 shadow-sm flex flex-col items-center justify-center p-2 pb-4 transition active:scale-95 cursor-pointer group">
+                  <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 border-slate-800 text-white flex items-center justify-center shadow-md border-2 group-hover:scale-105 transition">
+                    <span class="font-serif italic font-black text-3xl sm:text-4xl leading-none select-none">i</span>
                   </div>
                   <span class="absolute bottom-1 inset-x-0 text-center text-[10px] font-light text-slate-400 group-hover:text-indigo-600 tracking-wide">Detaljnije</span>
                 </button>
               </div>
 
-              <div class="border-2 ${jeAktivno ? 'border-indigo-400/80 bg-white' : 'border-slate-300 bg-slate-100'} rounded-full p-1 grid grid-cols-2 items-center gap-1 shadow-xs">
+              <div class="border-2 ${jeAktivno ? 'border-indigo-400/80 bg-white' : 'border-slate-300 bg-slate-100'} rounded-full p-0.5 grid grid-cols-2 items-center gap-1 shadow-xs">
                 <div class="text-center text-sm sm:text-base whitespace-nowrap select-none px-1">
                   ${jeAktivno 
                     ? `<span class="font-black text-slate-900">Slobodno:</span> <span class="font-black text-emerald-600 text-base sm:text-lg">${remaining}</span>` 
                     : `<span class="font-bold text-slate-400 text-xs sm:text-sm">—</span>`}
                 </div>
-                <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="w-full py-2.5 px-2 rounded-full text-sm sm:text-base font-black tracking-wide shadow-md transition active:scale-95 ${jeAktivno ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'}" ${!jeAktivno ? 'disabled' : ''}>
+                <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="w-full py-2 px-2 rounded-full text-sm sm:text-base font-black tracking-wide shadow-md transition active:scale-95 ${jeAktivno ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'}" ${!jeAktivno ? 'disabled' : ''}>
                   ${!evt.isActive || infoVreme.jeIsteklo ? 'Zatvoreno' : remaining === 0 ? 'Popunjeno' : '@Booking'}
                 </button>
               </div>
@@ -6176,7 +6183,7 @@ if (btnSadrzaj) {
                           <span class="scale-150 flex items-center justify-center">${domenInfoKartica.ikonica}</span>
                         </button>
                         ${preuzetaKartaKorisnika ? `
-                          <button type="button" onclick="event.stopPropagation(); window.viewTicket('${preuzetaKartaKorisnika.id}')" title="Već preuzeto${preuzetaKartaKorisnika.memberCode ? ' (' + preuzetaKartaKorisnika.memberCode + ')' : ''} — kliknite za otvaranje" class="w-12 h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
+                          <button type="button" onclick="event.stopPropagation(); window.viewTicket('${preuzetaKartaKorisnika.id}')" title="Već preuzeto${preuzetaKartaKorisnika.memberCode ? ' (' + preuzetaKartaKorisnika.memberCode + ')' : ''}, kliknite za otvaranje" class="w-12 h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
                             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="8 8 11 11 17 5"></polyline>
                               <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
@@ -6184,7 +6191,7 @@ if (btnSadrzaj) {
                             </svg>
                           </button>
                         ` : (jeAktivno ? `
-                          <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" title="Nije preuzeto — kliknite za preuzimanje" class="w-12 h-11 rounded-2xl bg-white/95 hover:bg-indigo-50 border-2 border-slate-200 text-indigo-700 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
+                          <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" title="Nije preuzeto, kliknite za preuzimanje" class="w-12 h-11 rounded-2xl bg-white/95 hover:bg-indigo-50 border-2 border-slate-200 text-indigo-700 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
                             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                               <g class="download-arrow-bob">
                                 <line x1="12" y1="3" x2="12" y2="13"></line>
