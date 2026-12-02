@@ -253,7 +253,13 @@
       border: 3px solid #f59e0b !important;
     }
 
-
+    @keyframes downloadArrowBob {
+      0%, 100% { transform: translateY(-2px); }
+      50% { transform: translateY(2px); }
+    }
+    .download-arrow-bob {
+      animation: downloadArrowBob 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-800 min-h-screen flex flex-col pb-28 relative">
@@ -405,7 +411,7 @@
               <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
               </span>
-              <span><strong>Članski klub:</strong> Ekskluzivne sveske, staze i radionice (0 din za Pridružene i Redovne članove).</span>
+              <span><strong>Klub Članova:</strong> Ekskluzivne sveske, staze i radionice (0 din za Pridružene i Redovne članove).</span>
             </div>
             <div class="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200">
               <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 flex items-center justify-center shrink-0">
@@ -563,7 +569,7 @@
           
           <div id="modal-info-domain-badge" class="absolute top-3.5 left-3.5 z-20 bg-slate-900/85 backdrop-blur-md text-white border border-white/25 px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-1.5 select-none pointer-events-none">
             <span id="modal-info-domain-icon" class="text-sm leading-none">🟢</span>
-            <span id="modal-info-domain-text" class="text-[11px] font-black tracking-wider uppercase text-white">Članski klub</span>
+            <span id="modal-info-domain-text" class="text-[11px] font-black tracking-wider uppercase text-white">Klub Članova</span>
           </div>
 
           <button type="button" onclick="document.getElementById('modal-info').classList.add('hidden')" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-2xl bg-white/95 hover:bg-rose-50 text-rose-600 border-2 border-rose-200 flex items-center justify-center text-xl font-black shadow-lg transition active:scale-95 z-20 cursor-pointer" title="Zatvori">
@@ -1729,8 +1735,8 @@
       if (domen === 'clanovi' || (!ev?.accessTarget && ev?.paymentType === 'clanarina')) {
         return {
           ikonica: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`,
-          naziv: 'Članski klub',
-          opis: 'Članski klub — besplatno (0 din) za Pridružene i Redovne članove',
+          naziv: 'Klub Članova',
+          opis: 'Klub Članova — besplatno (0 din) za Pridružene i Redovne članove',
           karticaKlasa: 'bg-emerald-50 text-emerald-900 border-emerald-200',
           modalKlasa: 'bg-emerald-950/90 text-emerald-100 border-emerald-400/50'
         };
@@ -5808,7 +5814,7 @@ if (btnSadrzaj) {
           },
           {
             id: 'clanovi',
-            title: 'Članski klub',
+            title: 'Klub Članova',
             icon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`
           },
           {
@@ -5818,7 +5824,7 @@ if (btnSadrzaj) {
           },
           {
             id: 'kucni_sef_sekcija',
-            title: 'Kućni sef',
+            title: 'Kućni izazov',
             icon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/><circle cx="12" cy="11" r="1.5"/></svg>`
           }
         ];
@@ -5844,13 +5850,13 @@ if (btnSadrzaj) {
           <div class="grid grid-cols-5 gap-1.5 w-full">
             ${GLAVNA_DUGMAD_MENIJA.map(btn => {
               const jeAktivan = state.activeDomain === btn.id;
-              const jeSefDugme = btn.id === 'kucni_sef_sekcija';
-              const klasaAktivnog = jeSefDugme
-                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg shadow-amber-500/30'
+              const jePartnerDugme = btn.id === 'partnerski';
+              const klasaAktivnog = jePartnerDugme
+                ? 'bg-indigo-600 text-amber-300 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
                 : 'bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-500/30';
-              const klasaNeaktivnog = jeSefDugme
-                ? 'bg-slate-700/80 text-amber-300 border-slate-600 hover:bg-slate-700'
-                : 'bg-slate-700/80 text-slate-300 border-slate-600 hover:bg-slate-700 hover:text-white';
+              const klasaNeaktivnog = jePartnerDugme
+                ? 'bg-slate-700/80 text-amber-400 border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.2)] hover:bg-slate-700 hover:border-amber-400'
+                : 'bg-slate-700/80 text-white border-slate-600 hover:bg-slate-700';
               return `
                 <button type="button" onclick="window.izaberiGlavniDomenMenija('${btn.id}')" title="${btn.title}" class="h-14 sm:h-16 w-full rounded-2xl transition-all flex items-center justify-center border-2 active:scale-95 cursor-pointer ${jeAktivan ? klasaAktivnog : klasaNeaktivnog}">
                   ${btn.icon}
@@ -5947,10 +5953,41 @@ if (btnSadrzaj) {
 
       const eventsGrid = document.getElementById('events-grid');
       if (eventsGrid) {
+        const lokalniIdKarata = new Set(JSON.parse(safeStorage.getItem('my_user_tickets') || '[]'));
+        const poznatiSerijskiBrojevi = new Set();
+        const sacuvanaKartica = (safeStorage.getItem('edubooker_last_card') || '').toUpperCase().trim();
+        if (sacuvanaKartica) poznatiSerijskiBrojevi.add(sacuvanaKartica);
+
+        const prijavljeniEmail = (state.googleUser && state.googleUser.email) ? state.googleUser.email.toLowerCase().trim() : '';
+        if (prijavljeniEmail) {
+          (state.membersList || []).forEach(m => {
+            if (m.email && m.email.toLowerCase().trim() === prijavljeniEmail && m.card) {
+              poznatiSerijskiBrojevi.add(String(m.card).toUpperCase().trim());
+            }
+          });
+        }
+
+        state.bookings.forEach(b => {
+          if (b.status === 'otkazano') return;
+          const pripadaUredjaju = lokalniIdKarata.has(b.id) || (prijavljeniEmail && b.email && b.email.toLowerCase().trim() === prijavljeniEmail);
+          if (pripadaUredjaju && b.memberCode) {
+            poznatiSerijskiBrojevi.add(String(b.memberCode).toUpperCase().trim());
+          }
+        });
+
         eventsGrid.innerHTML = filteredEvents.map(evt => {
           const eventBookings = state.bookings.filter(b => b.eventId === evt.id && b.status !== 'otkazano');
           const bookedCount = eventBookings.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
           const remaining = Math.max(0, evt.totalSeats - bookedCount);
+
+          const jeTrajniSadrzaj = evt.activityType === 'digitalni_resurs' || evt.activityType === 'kucni_sef' || evt.activityType === 'projektni_program' || evt.activityType === 'teren';
+          const preuzetaKartaKorisnika = eventBookings.find(b => {
+            if (!jeTrajniSadrzaj && b.status === 'iskorišćena') return false;
+            const poSerijskom = b.memberCode && poznatiSerijskiBrojevi.has(String(b.memberCode).toUpperCase().trim());
+            const poId = lokalniIdKarata.has(b.id);
+            const poEmailu = prijavljeniEmail && b.email && b.email.toLowerCase().trim() === prijavljeniEmail;
+            return poSerijskom || poId || poEmailu;
+          });
 
           const infoVreme = formatirajTerminOdbrojavanje(evt.startDate || evt.date, evt.endDate);
           const triDatuma = generisiTriDatumaZaKocku(evt.startDate || evt.date, evt.endDate);
@@ -5962,10 +5999,11 @@ if (btnSadrzaj) {
           const jeNajava = jeAktivno && infoVreme.jeNajava === true;
           const jeUToku = jeAktivno && !jeNajava;
 
+          const jeDanas = infoVreme.odbrojavanje === 'Danas';
           const gornjiBedzHtml = jeUToku
             ? `
               <div class="absolute top-3 left-3 z-20 pointer-events-none">
-                <div class="bg-emerald-600 active-shine border-2 border-white text-white px-4 py-2 rounded-2xl shadow-xl font-black text-sm sm:text-base flex items-center gap-2 tracking-tight">
+                <div class="${jeDanas ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-emerald-600 active-shine'} border-2 border-white text-white px-4 py-2 rounded-2xl shadow-xl font-black text-sm sm:text-base flex items-center gap-2 tracking-tight">
                   <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
                   <span>${infoVreme.odbrojavanje}</span>
                 </div>
@@ -6093,9 +6131,30 @@ if (btnSadrzaj) {
                           <span class="text-xs font-black tracking-widest text-amber-950 mt-1">1+1</span>
                         </div>
                       ` : ''}
-                      <button type="button" onclick="event.stopPropagation(); showNotification('${domenInfoKartica.opis}', 'info')" title="${domenInfoKartica.naziv}" class="w-12 h-12 rounded-2xl bg-white hover:bg-indigo-50 border-2 border-slate-200 text-slate-900 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
-                        <span class="scale-150 flex items-center justify-center">${domenInfoKartica.ikonica}</span>
-                      </button>
+                      <div class="flex flex-col items-center gap-1.5">
+                        <button type="button" onclick="event.stopPropagation(); showNotification('${domenInfoKartica.opis}', 'info')" title="${domenInfoKartica.naziv}" class="w-12 h-12 rounded-2xl bg-white hover:bg-indigo-50 border-2 border-slate-200 text-slate-900 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
+                          <span class="scale-150 flex items-center justify-center">${domenInfoKartica.ikonica}</span>
+                        </button>
+                        ${preuzetaKartaKorisnika ? `
+                          <button type="button" onclick="event.stopPropagation(); window.viewTicket('${preuzetaKartaKorisnika.id}')" title="Već preuzeto${preuzetaKartaKorisnika.memberCode ? ' (' + preuzetaKartaKorisnika.memberCode + ')' : ''} — kliknite za otvaranje" class="w-12 h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="8 8 11 11 17 5"></polyline>
+                              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+                              <rect x="7" y="14" width="10" height="3.5" rx="1" fill="currentColor" stroke="none"></rect>
+                            </svg>
+                          </button>
+                        ` : (jeAktivno ? `
+                          <button type="button" onclick="event.stopPropagation(); openBookingModal('${evt.id}')" title="Nije preuzeto — kliknite za preuzimanje" class="w-12 h-11 rounded-2xl bg-white/95 hover:bg-indigo-50 border-2 border-slate-200 text-indigo-700 shadow-xl flex items-center justify-center transition active:scale-90 cursor-pointer">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                              <g class="download-arrow-bob">
+                                <line x1="12" y1="3" x2="12" y2="13"></line>
+                                <polyline points="8 9 12 13 16 9"></polyline>
+                              </g>
+                              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                            </svg>
+                          </button>
+                        ` : '')}
+                      </div>
                     </div>
                   </div>
 
