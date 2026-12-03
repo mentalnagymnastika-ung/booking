@@ -1136,6 +1136,33 @@
             </div>
           </div>
 
+          <!-- GRADITELJ ZAGONETNIH SOBA I KURSEVA (1 DO N ETAPA) -->
+          <div id="box-zagonetna-soba-settings" class="hidden border-2 border-purple-300 bg-purple-50/60 rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200 pb-3">
+              <div>
+                <p class="text-xs font-black text-purple-950 uppercase tracking-wide">🧩 Graditelj Zagonetne sobe / Kursa (1 do N prostorija)</p>
+                <p class="text-[11px] text-purple-800 font-semibold">Svaka soba ima svoj PDF/audio zadatak i bravu koja otvara sledeću sobu.</p>
+              </div>
+              <button type="button" onclick="window.dodajEtapuZagonetneSobe()" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-black shadow-sm cursor-pointer">
+                ➕ Dodaj sobu / lekciju
+              </button>
+            </div>
+
+            <div id="zagonetna-soba-stages-container" class="space-y-3"></div>
+
+            <div class="bg-white border-2 border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+              <span class="text-[11px] font-black uppercase tracking-wider text-emerald-900 block">🏆 Završnica nakon otključavanja svih soba</span>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Završna čestitka / poruka polazniku</label>
+                <input id="event-puzzle-final-msg" type="text" placeholder="Čestitamo! Uspešno ste prošli sve sobe i završili izazov!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Link ka završnoj diplomi, bojanki ili nagradi (PDF / URL, opciono)</label>
+                <input id="event-puzzle-final-url" type="url" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800" />
+              </div>
+            </div>
+          </div>
+
           <div id="box-trail-settings" class="hidden border border-indigo-100 bg-indigo-50/50 rounded-2xl p-4 space-y-3">
             <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Povezivanje sa stazom i VIP paket:</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2713,7 +2740,8 @@
       { id: 'video_prezentacija', label: '5. Video i prezentacije (YouTube, snimljena predavanja, slajdovi)' },
       { id: 'individualno', label: '6. Usluga / Pregled / Konsultacije (Zakazivanje termina)' },
       { id: 'projektni_program', label: '7. Projektni program (Za škole, vrtiće i projektne grupe)' },
-      { id: 'kucni_sef', label: '8. Kućna igra & Kućni sef (Nastavak projektnog programa)' }
+      { id: 'kucni_sef', label: '8. Kućna igra & Kućni sef (Nastavak projektnog programa)' },
+      { id: 'zagonetna_soba', label: '9. Zagonetna soba / Kurs (1 do N soba i brava)' }
     ];
 
     window.osveziListuModelaAktivnosti = function(izabraniId = null) {
@@ -2809,6 +2837,128 @@
       }
     };
 
+    window.zagonetnaSobaEtape = [];
+
+    window.dodajEtapuZagonetneSobe = function(postojeca = null) {
+      const rBr = window.zagonetnaSobaEtape.length + 1;
+      window.zagonetnaSobaEtape.push(postojeca || {
+        title: `${rBr}. Soba`,
+        taskText: '',
+        pdfUrl: '',
+        mediaUrl: '',
+        lockType: 'text',
+        solution: ''
+      });
+      window.iscrtajEtapeZagonetneSobe();
+    };
+
+    window.obrisiEtapuZagonetneSobe = function(idx) {
+      if (window.zagonetnaSobaEtape.length <= 1) {
+        showNotification("Zagonetna soba mora imati bar jednu prostoriju.", "warning");
+        return;
+      }
+      window.zagonetnaSobaEtape.splice(idx, 1);
+      window.iscrtajEtapeZagonetneSobe();
+    };
+
+    window.azurirajPoljeEtape = function(idx, polje, vrednost) {
+      if (!window.zagonetnaSobaEtape[idx]) return;
+      window.zagonetnaSobaEtape[idx][polje] = vrednost;
+      if (polje === 'lockType') {
+        window.zagonetnaSobaEtape[idx].solution = '';
+        window.iscrtajEtapeZagonetneSobe();
+      }
+    };
+
+    window.dodajSimbolUKljucEtape = function(idx, simbol) {
+      if (!window.zagonetnaSobaEtape[idx]) return;
+      const tren = (window.zagonetnaSobaEtape[idx].solution || '').trim();
+      window.zagonetnaSobaEtape[idx].solution = tren ? `${tren}-${simbol}` : simbol;
+      window.iscrtajEtapeZagonetneSobe();
+    };
+
+    window.iscrtajEtapeZagonetneSobe = function() {
+      const cont = document.getElementById('zagonetna-soba-stages-container');
+      if (!cont) return;
+
+      cont.innerHTML = window.zagonetnaSobaEtape.map((et, idx) => {
+        const tip = et.lockType || 'text';
+        let pomocniKlikeri = '';
+        if (tip === 'shapes') {
+          pomocniKlikeri = `
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[10px] font-bold text-slate-500">Klikni niz:</span>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'KRUG')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-100 rounded-lg text-xs font-black cursor-pointer">🔵 Krug</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'KVADRAT')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-100 rounded-lg text-xs font-black cursor-pointer">🟥 Kvadrat</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'TROUGAO')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-100 rounded-lg text-xs font-black cursor-pointer">🔺 Trougao</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'ZVEZDA')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-100 rounded-lg text-xs font-black cursor-pointer">⭐ Zvezda</button>
+              <button type="button" onclick="window.azurirajPoljeEtape(${idx}, 'solution', ''); window.iscrtajEtapeZagonetneSobe();" class="px-2 py-1 text-rose-600 text-[11px] font-black cursor-pointer">Obriši</button>
+            </div>
+          `;
+        } else if (tip === 'colors') {
+          pomocniKlikeri = `
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[10px] font-bold text-slate-500">Klikni boje:</span>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'CRVENA')" class="px-2 py-1 bg-rose-100 text-rose-900 rounded-lg text-xs font-black cursor-pointer">🔴 Crvena</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'PLAVA')" class="px-2 py-1 bg-sky-100 text-sky-900 rounded-lg text-xs font-black cursor-pointer">🔵 Plava</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'ZELENA')" class="px-2 py-1 bg-emerald-100 text-emerald-900 rounded-lg text-xs font-black cursor-pointer">🟢 Zelena</button>
+              <button type="button" onclick="window.dodajSimbolUKljucEtape(${idx}, 'ZUTA')" class="px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-black cursor-pointer">🟡 Žuta</button>
+              <button type="button" onclick="window.azurirajPoljeEtape(${idx}, 'solution', ''); window.iscrtajEtapeZagonetneSobe();" class="px-2 py-1 text-rose-600 text-[11px] font-black cursor-pointer">Obriši</button>
+            </div>
+          `;
+        }
+
+        const placeholderKljaca = tip === 'number' ? 'npr. 245' : (tip === 'shapes' ? 'KRUG-TROUGAO' : (tip === 'colors' ? 'CRVENA-PLAVA' : 'npr. МОКРАЊАЦ ili JABUKA'));
+
+        return `
+          <div class="bg-white border-2 border-purple-200 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black bg-purple-700 text-white px-2.5 py-0.5 rounded-lg">SOBA / LEKCIJA #${idx + 1}</span>
+              <button type="button" onclick="window.obrisiEtapuZagonetneSobe(${idx})" class="text-xs font-black text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg cursor-pointer">✕ Ukloni</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Naslov sobe ili predmeta *</label>
+                <input type="text" value="${(et.title || '').replace(/"/g, '&quot;')}" oninput="window.azurirajPoljeEtape(${idx}, 'title', this.value)" placeholder="npr. Muzičko: Tajna pesme" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Tip brave za otključavanje</label>
+                <select onchange="window.azurirajPoljeEtape(${idx}, 'lockType', this.value)" class="w-full bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-purple-950">
+                  <option value="text" ${tip === 'text' ? 'selected' : ''}>🔤 Reč ili pojam (Ćir/Lat)</option>
+                  <option value="number" ${tip === 'number' ? 'selected' : ''}>🔢 Brojčana šifra (PIN)</option>
+                  <option value="shapes" ${tip === 'shapes' ? 'selected' : ''}>🔷 Niz oblika (Krug, Kvadrat...)</option>
+                  <option value="colors" ${tip === 'colors' ? 'selected' : ''}>🎨 Kombinacija boja</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tekst zadatka / zagonetka / pitanje testa</label>
+              <textarea rows="2" oninput="window.azurirajPoljeEtape(${idx}, 'taskText', this.value)" placeholder="Upišite uputstvo ili pitanje na osnovu kog se dobija ključ..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 resize-none">${et.taskText || ''}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">📖 Link ka PDF radnom listu / notama (opciono)</label>
+                <input type="url" value="${(et.pdfUrl || '').replace(/"/g, '&quot;')}" oninput="window.azurirajPoljeEtape(${idx}, 'pdfUrl', this.value)" placeholder="https://drive.google.com/... ili GitHub PDF" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">🎧 Audio / Video link za zadatak (opciono)</label>
+                <input type="url" value="${(et.mediaUrl || '').replace(/"/g, '&quot;')}" oninput="window.azurirajPoljeEtape(${idx}, 'mediaUrl', this.value)" placeholder="https://youtube.com/... ili MP3 link" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800" />
+              </div>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
+              <label class="block text-[11px] font-black text-amber-950 uppercase mb-1">🔑 Ključ (tačan odgovor za prolaz u sledeću sobu) *</label>
+              <input type="text" value="${(et.solution || '').replace(/"/g, '&quot;')}" oninput="window.azurirajPoljeEtape(${idx}, 'solution', this.value)" placeholder="${placeholderKljaca}" class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-mono font-black text-indigo-900 uppercase" />
+              ${pomocniKlikeri}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
     window.prilagodiFormuObuke = function(tip) {
       napuniPocetnaVremena();
       window.osveziKalkulatorSatnice();
@@ -2821,7 +2971,8 @@
         video_prezentacija: 'online_susret',
         individualno: 'medicinski_stit',
         projektni_program: 'edukacija',
-        kucni_sef: 'mentalni_razvoj'
+        kucni_sef: 'mentalni_razvoj',
+        zagonetna_soba: 'mentalni_razvoj'
       };
       if (mapaKategorijaPoModelu[tip]) {
         window.izaberiIkonuOblasti(mapaKategorijaPoModelu[tip]);
@@ -2832,7 +2983,7 @@
         if (tip === 'projektni_program') {
           accessSelect.value = 'registrovani_proba';
           window.prilagodiDomenPonude('registrovani_proba');
-        } else if (tip === 'kucni_sef') {
+        } else if (tip === 'kucni_sef' || tip === 'zagonetna_soba') {
           accessSelect.value = 'clanovi';
           window.prilagodiDomenPonude('clanovi');
         }
@@ -2847,6 +2998,7 @@
       window.osveziPrikazDigitalnihDodataka();
 
       const jeKucniSef = tip === 'kucni_sef';
+      const jeZagonetnaSoba = tip === 'zagonetna_soba';
       const jeTeren = tip === 'teren';
       const jeCistoDigitalno = tip === 'digitalni_resurs' || tip === 'video_prezentacija';
       const jeOnlineSusret = tip === 'online';
@@ -2855,14 +3007,16 @@
       if (jeKucniSef) {
         window.osveziListuProjektnihProgramaZaSef(document.getElementById('event-parent-project-id')?.value || '');
       }
+      document.getElementById('box-zagonetna-soba-settings')?.classList.toggle('hidden', !jeZagonetnaSoba);
+      if (jeZagonetnaSoba && window.zagonetnaSobaEtape.length === 0) {
+        window.dodajEtapuZagonetneSobe();
+      }
       document.getElementById('box-trail-settings')?.classList.toggle('hidden', !jeTeren);
       document.getElementById('box-service-settings')?.classList.toggle('hidden', tip !== 'individualno');
 
-      // Sakrij prateće digitalne dodatke za Kućni sef i Terensku stazu (jer već imaju svoja polja)
-      document.getElementById('box-digital-addons-wrapper')?.classList.toggle('hidden', jeKucniSef || jeTeren);
+      document.getElementById('box-digital-addons-wrapper')?.classList.toggle('hidden', jeKucniSef || jeZagonetnaSoba || jeTeren);
 
-      // Sakrij fizičku lokaciju za digitalne modele i automatski popuni 'Online' da prođe provera forme
-      const sakrijLokaciju = jeKucniSef || jeCistoDigitalno || jeOnlineSusret;
+      const sakrijLokaciju = jeKucniSef || jeZagonetnaSoba || jeCistoDigitalno || jeOnlineSusret;
       document.getElementById('box-location-wrapper')?.classList.toggle('hidden', sakrijLokaciju);
       const locInput = document.getElementById('event-location');
       if (locInput) {
@@ -2873,8 +3027,7 @@
         }
       }
 
-      // Sakrij kontakt predavača/lekara i kalkulator satnice za Kućni sef, PDF, Video i Terensku stazu
-      const sakrijKontaktISatnicu = jeKucniSef || jeCistoDigitalno || jeTeren;
+      const sakrijKontaktISatnicu = jeKucniSef || jeZagonetnaSoba || jeCistoDigitalno || jeTeren;
       document.getElementById('box-instructor-wrapper')?.classList.toggle('hidden', sakrijKontaktISatnicu);
       document.getElementById('box-event-time-wrapper')?.classList.toggle('hidden', sakrijKontaktISatnicu);
 
@@ -2895,6 +3048,7 @@
       window.osveziListuModelaAktivnosti('radionica');
       document.getElementById('event-category').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       ['name', 'email', 'phone', 'address', 'school', 'class'].forEach(p => window.osveziVidljivostModaPolja(p));
+      window.zagonetnaSobaEtape = [];
       window.prilagodiFormuObuke('radionica');
       window.prilagodiDomenPonude('clanovi');
       window.promeniRezimProjektneKvote('none');
@@ -2977,6 +3131,10 @@
       if (document.getElementById('event-pdf-allow-download-cb')) document.getElementById('event-pdf-allow-download-cb').checked = ev.pdfAllowDownload === true;
       if (document.getElementById('event-pdf-allow-share-cb')) document.getElementById('event-pdf-allow-share-cb').checked = ev.pdfAllowShare === true;
       document.getElementById('event-trail-code').value = ev.trailCode || '';
+      window.zagonetnaSobaEtape = Array.isArray(ev.puzzleStages) ? JSON.parse(JSON.stringify(ev.puzzleStages)) : [];
+      window.iscrtajEtapeZagonetneSobe();
+      if (document.getElementById('event-puzzle-final-msg')) document.getElementById('event-puzzle-final-msg').value = ev.puzzleFinalMessage || '';
+      if (document.getElementById('event-puzzle-final-url')) document.getElementById('event-puzzle-final-url').value = ev.puzzleFinalUrl || '';
       window.osveziListuProjektnihProgramaZaSef(ev.parentProjectId || '');
       const rezimStepena = String(ev.vaultStages || (ev.vaultPassword2 ? '2' : '1'));
       if (document.getElementById('event-vault-stages-mode')) document.getElementById('event-vault-stages-mode').value = rezimStepena;
@@ -3034,6 +3192,7 @@
 
       const izabraniModel = document.getElementById('event-activity-type').value;
       const jeKucniSefModel = izabraniModel === 'kucni_sef';
+      const jeZagonetnaSobaModel = izabraniModel === 'zagonetna_soba';
       const hasOnlineAddon = document.getElementById('toggle-addon-online')?.checked === true;
       const hasPdfAddon = document.getElementById('toggle-addon-pdf')?.checked === true;
       const hasVideoAddon = document.getElementById('toggle-addon-video')?.checked === true;
@@ -3101,6 +3260,9 @@
         vaultPassword2: jeKucniSefModel ? (document.getElementById('event-vault-password-2')?.value.trim().toUpperCase() || '') : '',
         vaultMessage2: jeKucniSefModel ? (document.getElementById('event-vault-message-2')?.value.trim() || '') : '',
         vaultRewardUrl2: jeKucniSefModel ? (document.getElementById('event-vault-reward-url-2')?.value.trim() || '') : '',
+        puzzleStages: jeZagonetnaSobaModel ? window.zagonetnaSobaEtape : [],
+        puzzleFinalMessage: jeZagonetnaSobaModel ? (document.getElementById('event-puzzle-final-msg')?.value.trim() || '') : '',
+        puzzleFinalUrl: jeZagonetnaSobaModel ? (document.getElementById('event-puzzle-final-url')?.value.trim() || '') : '',
         location: document.getElementById('event-location').value.trim(),
         hasInstructorContact,
         instructorPhone: hasInstructorContact ? (document.getElementById('event-instructor-phone')?.value.trim() || '') : '',
@@ -3429,7 +3591,8 @@
           const dodaciOznake = [
             (evt.hasPdfAddon || evt.activityType === 'digitalni_resurs') ? '<span class="text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md">📖 PDF</span>' : '',
             (evt.hasVideoAddon || evt.activityType === 'video_prezentacija' || evt.videoResourceUrl) ? '<span class="text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md">🎬 Video</span>' : '',
-            (evt.activityType === 'kucni_sef') ? '<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">🔑 Kućni sef</span>' : ''
+            (evt.activityType === 'kucni_sef') ? '<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">🔑 Kućni sef</span>' : '',
+            (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : ''
           ].filter(Boolean).join('');
 
           const brojDanaHist = state.histogramPeriod === '30d' ? 30 : 7;
