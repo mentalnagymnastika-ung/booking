@@ -1126,6 +1126,25 @@
     </div>
   </div>
 
+  <!-- Modal: Višestepena ZAGONETNA SOBA / KURS (1 do N prostorija) -->
+  <div id="modal-zagonetna-soba" class="hidden fixed inset-0 z-[116] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="zagonetna-soba-okvir" class="relative w-full max-w-md max-h-[92vh] bg-slate-900 border-2 border-purple-400/60 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="bg-gradient-to-r from-purple-800 via-indigo-900 to-slate-900 px-5 py-4 flex items-center justify-between border-b border-white/10 shrink-0">
+        <div class="min-w-0 pr-2">
+          <span id="zs-progress-label" class="text-[10px] font-black uppercase tracking-widest text-amber-300 block">SOBA 1 OD 3</span>
+          <h3 id="zs-main-title" class="text-base sm:text-lg font-black text-white truncate">Zagonetna soba</h3>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-zagonetna-soba').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500 text-white font-black flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Traka napretka po sobama -->
+      <div id="zs-steps-bar" class="px-5 pt-3 flex items-center gap-1.5 shrink-0"></div>
+
+      <!-- Glavni sadržaj trenutne sobe -->
+      <div id="zs-stage-body" class="p-5 overflow-y-auto no-scrollbar space-y-4 text-white flex-1"></div>
+    </div>
+  </div>
+
   <!-- Modal: Zaštićeni @Booker PDF i Flipbook pregledač -->
   <div id="modal-pdf-viewer" class="hidden fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-md flex flex-col select-none" oncontextmenu="return false;">
     <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between text-white shrink-0">
@@ -3399,6 +3418,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         vaultPassword2: event.vaultPassword2 || '',
         vaultMessage2: event.vaultMessage2 || '',
         vaultRewardUrl2: event.vaultRewardUrl2 || '',
+        puzzleStages: Array.isArray(event.puzzleStages) ? event.puzzleStages : [],
+        puzzleFinalMessage: event.puzzleFinalMessage || '',
+        puzzleFinalUrl: event.puzzleFinalUrl || '',
         pdfProtection: event.pdfProtection || 'view_only',
         pdfAllowPrint: event.pdfAllowPrint === true,
         pdfAllowDownload: event.pdfAllowDownload === true,
@@ -4188,6 +4210,234 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
     };
 
+    window.aktivnaZagonetnaSoba = null;
+    window.zsTrenutniSimboliUnos = [];
+
+    window.otvoriZagonetnuSobu = function(bookingId) {
+      const b = state.bookings.find(x => x.id === bookingId);
+      if (!b) return;
+      const ev = state.events.find(e => e.id === b.eventId);
+      const etape = (Array.isArray(b.puzzleStages) && b.puzzleStages.length > 0)
+        ? b.puzzleStages
+        : (ev && Array.isArray(ev.puzzleStages) ? ev.puzzleStages : []);
+      if (etape.length === 0) {
+        showNotification("Ova zagonetna soba još nema podešene prostorije.", "warning");
+        return;
+      }
+
+      const otkljucano = Math.max(
+        Number(b.puzzleUnlockedCount || 0),
+        Number(safeStorage.getItem(`zs_progress_${b.id}`) || 0)
+      );
+
+      window.aktivnaZagonetnaSoba = {
+        booking: b,
+        etape,
+        otkljucano,
+        finalMsg: b.puzzleFinalMessage || (ev ? ev.puzzleFinalMessage : '') || 'Čestitamo! Uspešno ste otključali sve prostorije!',
+        finalUrl: b.puzzleFinalUrl || (ev ? ev.puzzleFinalUrl : '') || ''
+      };
+      window.zsTrenutniSimboliUnos = [];
+      window.iscrtajAktivnuZagonetnuSobu();
+      document.getElementById('modal-zagonetna-soba')?.classList.remove('hidden');
+    };
+
+    window.dodajSimbolUOdpisSobe = function(simbol) {
+      window.zsTrenutniSimboliUnos.push(simbol);
+      const prikazEl = document.getElementById('zs-simboli-preview');
+      if (prikazEl) prikazEl.innerText = window.zsTrenutniSimboliUnos.join(' • ');
+    };
+
+    window.obrisiSimboleSobe = function() {
+      window.zsTrenutniSimboliUnos = [];
+      const prikazEl = document.getElementById('zs-simboli-preview');
+      if (prikazEl) prikazEl.innerText = 'Izaberite redosled...';
+    };
+
+    window.iscrtajAktivnuZagonetnuSobu = function() {
+      const zs = window.aktivnaZagonetnaSoba;
+      if (!zs) return;
+      const { booking, etape, otkljucano, finalMsg, finalUrl } = zs;
+      const ukupno = etape.length;
+
+      document.getElementById('zs-main-title').innerText = booking.eventTitle || 'Zagonetna soba';
+      const stepsBar = document.getElementById('zs-steps-bar');
+      if (stepsBar) {
+        stepsBar.innerHTML = etape.map((_, i) => {
+          const klasa = i < otkljucano ? 'bg-emerald-500' : (i === otkljucano ? 'bg-amber-400 animate-pulse' : 'bg-slate-700');
+          return `<div class="flex-1 h-2 rounded-full ${klasa}"></div>`;
+        }).join('');
+      }
+
+      const body = document.getElementById('zs-stage-body');
+      if (!body) return;
+
+      // Sve sobe su rešene -> prikaži završnicu
+      if (otkljucano >= ukupno) {
+        document.getElementById('zs-progress-label').innerText = `🏆 ZAVRŠENO (${ukupno} OD ${ukupno} SOBA)`;
+        body.innerHTML = `
+          <div class="text-center space-y-4 py-3">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-4xl shadow-lg">🏆</div>
+            <h4 class="text-2xl font-black text-white">Bravo, ${booking.firstName}!</h4>
+            <div class="bg-white/10 border border-white/15 rounded-2xl p-4 text-sm text-slate-100 leading-relaxed font-medium">
+              ${finalMsg}
+            </div>
+            ${finalUrl ? `
+              <button type="button" onclick="document.getElementById('modal-zagonetna-soba').classList.add('hidden'); window.otvoriPdfSadrzajIzSefa(window.aktivnaZagonetnaSoba.booking, '${finalUrl.replace(/'/g, "\\'")}', 'Završna nagrada');" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-base font-black shadow-xl cursor-pointer">
+                📖 OTVORI ZAVRŠNI IZAZOV / DIPLOMU
+              </button>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      const etapa = etape[otkljucano];
+      const tipBrave = etapa.lockType || 'text';
+      document.getElementById('zs-progress-label').innerText = `SOBA ${otkljucano + 1} OD ${ukupno}`;
+
+      let bravaHtml = '';
+      if (tipBrave === 'shapes') {
+        bravaHtml = `
+          <div class="space-y-2.5">
+            <div id="zs-simboli-preview" class="bg-slate-950 border-2 border-amber-400/70 rounded-xl py-3 px-3 text-center text-xs sm:text-sm font-black text-amber-300 tracking-wider min-h-[44px] flex items-center justify-center">Izaberite redosled...</div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('KRUG')" class="py-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-black flex flex-col items-center gap-1 cursor-pointer"><span class="text-xl">🔵</span><span>Krug</span></button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('KVADRAT')" class="py-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-black flex flex-col items-center gap-1 cursor-pointer"><span class="text-xl">🟥</span><span>Kvadrat</span></button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('TROUGAO')" class="py-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-black flex flex-col items-center gap-1 cursor-pointer"><span class="text-xl">🔺</span><span>Trougao</span></button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('ZVEZDA')" class="py-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-black flex flex-col items-center gap-1 cursor-pointer"><span class="text-xl">⭐</span><span>Zvezda</span></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="window.obrisiSimboleSobe()" class="py-3 bg-slate-800 text-rose-400 rounded-xl text-xs font-black border border-slate-700 cursor-pointer">OBRIŠI</button>
+              <button type="button" onclick="window.proveriKljucZagonetneSobe()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md cursor-pointer">OTKLJUČAJ VRATA</button>
+            </div>
+          </div>
+        `;
+      } else if (tipBrave === 'colors') {
+        bravaHtml = `
+          <div class="space-y-2.5">
+            <div id="zs-simboli-preview" class="bg-slate-950 border-2 border-amber-400/70 rounded-xl py-3 px-3 text-center text-xs sm:text-sm font-black text-amber-300 tracking-wider min-h-[44px] flex items-center justify-center">Izaberite redosled boja...</div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('CRVENA')" class="py-3 bg-rose-600 hover:bg-rose-500 rounded-xl text-xs font-black text-white cursor-pointer">Crvena</button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('PLAVA')" class="py-3 bg-sky-600 hover:bg-sky-500 rounded-xl text-xs font-black text-white cursor-pointer">Plava</button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('ZELENA')" class="py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-black text-white cursor-pointer">Zelena</button>
+              <button type="button" onclick="window.dodajSimbolUOdpisSobe('ZUTA')" class="py-3 bg-amber-400 hover:bg-amber-300 rounded-xl text-xs font-black text-slate-950 cursor-pointer">Žuta</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="window.obrisiSimboleSobe()" class="py-3 bg-slate-800 text-rose-400 rounded-xl text-xs font-black border border-slate-700 cursor-pointer">OBRIŠI</button>
+              <button type="button" onclick="window.proveriKljucZagonetneSobe()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md cursor-pointer">OTKLJUČAJ VRATA</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const inputMode = tipBrave === 'number' ? 'numeric' : 'text';
+        const placeholder = tipBrave === 'number' ? 'UNESI BROJ' : 'UNESI REČ / KLJUČ';
+        bravaHtml = `
+          <div class="space-y-2.5">
+            <input id="zs-text-key-input" type="text" inputmode="${inputMode}" placeholder="${placeholder}" class="sef-input-blink w-full h-14 rounded-xl bg-amber-50 border-2 border-amber-400 text-slate-950 placeholder-slate-500 font-mono text-xl font-black text-center tracking-widest uppercase focus:outline-none" />
+            <button type="button" onclick="window.proveriKljucZagonetneSobe()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-black shadow-lg cursor-pointer">
+              🔑 OTKLJUČAJ SLEDEĆU SOBU
+            </button>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <h4 class="text-xl font-black text-white leading-snug">${etapa.title || `Soba ${otkljucano + 1}`}</h4>
+
+          ${etapa.taskText ? `
+            <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 text-sm text-slate-100 leading-relaxed whitespace-pre-line font-medium">
+              ${etapa.taskText}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 gap-2">
+            ${etapa.pdfUrl ? `
+              <button type="button" onclick="window.otvoriPdfSadrzajIzSefa(window.aktivnaZagonetnaSoba.booking, '${etapa.pdfUrl.replace(/'/g, "\\'")}', '${(etapa.title || 'Radni list').replace(/'/g, "\\'")}')" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-md cursor-pointer">
+                <span>📖</span> OTVORI RADNI LIST / ZADATAK (PDF)
+              </button>
+            ` : ''}
+            ${etapa.mediaUrl ? `
+              <a href="${etapa.mediaUrl}" target="_blank" class="w-full py-3 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-md">
+                <span>🎧</span> POSLUŠAJ / POGLEDAJ PRILOG
+              </a>
+            ` : ''}
+          </div>
+
+          <div class="pt-2 border-t border-white/15">
+            ${bravaHtml}
+          </div>
+        </div>
+      `;
+    };
+
+    window.proveriKljucZagonetneSobe = function() {
+      const zs = window.aktivnaZagonetnaSoba;
+      if (!zs) return;
+      const etapa = zs.etape[zs.otkljucano];
+      if (!etapa) return;
+
+      const tip = etapa.lockType || 'text';
+      let unetoRaw = '';
+      if (tip === 'shapes' || tip === 'colors') {
+        unetoRaw = window.zsTrenutniSimboliUnos.join('-');
+      } else {
+        unetoRaw = (document.getElementById('zs-text-key-input')?.value || '').trim();
+      }
+
+      if (!unetoRaw) {
+        showNotification("Unesite rešenje zadatka da biste otključali vrata.", "warning");
+        return;
+      }
+
+      const unetoNorm = window.normalizujSifruSefa(unetoRaw);
+      const ocekivanoNorm = window.normalizujSifruSefa(etapa.solution || '');
+
+      if (unetoNorm && unetoNorm === ocekivanoNorm) {
+        zs.otkljucano += 1;
+        window.zsTrenutniSimboliUnos = [];
+        const b = zs.booking;
+        const sveZavrseno = zs.otkljucano >= zs.etape.length;
+
+        b.puzzleUnlockedCount = zs.otkljucano;
+        b.vaultOpened = true;
+        if (sveZavrseno) {
+          b.puzzleCompleted = true;
+          b.puzzleCompletedAt = new Date().toISOString();
+        }
+        safeStorage.setItem(`zs_progress_${b.id}`, String(zs.otkljucano));
+        safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+
+        if (state.isOnline && firebaseActive) {
+          const updatePodaci = {
+            puzzleUnlockedCount: zs.otkljucano,
+            vaultOpened: true
+          };
+          if (sveZavrseno) {
+            updatePodaci.puzzleCompleted = true;
+            updatePodaci.puzzleCompletedAt = b.puzzleCompletedAt;
+          }
+          setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', b.id), updatePodaci, { merge: true }).catch(() => {});
+        }
+
+        if (typeof renderUI === 'function') renderUI();
+        showNotification(sveZavrseno ? "🏆 Sve sobe su otključane!" : "🔓 Vrata su otključana! Prelazite u sledeću sobu.", "success");
+        window.iscrtajAktivnuZagonetnuSobu();
+      } else {
+        const okvir = document.getElementById('zagonetna-soba-okvir');
+        okvir?.classList.add('sef-shake');
+        setTimeout(() => okvir?.classList.remove('sef-shake'), 450);
+        if (tip === 'shapes' || tip === 'colors') {
+          window.obrisiSimboleSobe();
+        } else {
+          const inp = document.getElementById('zs-text-key-input');
+          if (inp) inp.value = '';
+        }
+        showNotification("Ključ nije tačan. Proverite zadatak i pokušajte ponovo!", "warning");
+      }
+    };
+
     window.zatvoriPdfPregledac = function() {
       const iframe = document.getElementById('pdf-viewer-iframe');
       if (iframe) iframe.src = '';
@@ -4289,6 +4539,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (osvezena) openTicketModal(osvezena);
       renderUI();
     };
+
+
 
     function openTicketModal(booking) {
       state.activeViewingTicket = booking;
@@ -4920,8 +5172,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       };
 
       const pridruzeniDogadjajSef = state.events.find(e => e.id === booking.eventId);
+      const etapeSobe = (Array.isArray(booking.puzzleStages) && booking.puzzleStages.length > 0)
+        ? booking.puzzleStages
+        : (pridruzeniDogadjajSef && Array.isArray(pridruzeniDogadjajSef.puzzleStages) ? pridruzeniDogadjajSef.puzzleStages : []);
+      const jeKartaZagonetneSobe = prepoznatTipKarte === 'zagonetna_soba' || etapeSobe.length > 0;
       const sifraSefa = (booking.vaultPassword || (pridruzeniDogadjajSef ? pridruzeniDogadjajSef.vaultPassword : '') || '').trim();
-      const jeKartaKucnogSefa = prepoznatTipKarte === 'kucni_sef' || sifraSefa !== '';
+      const jeKartaKucnogSefa = !jeKartaZagonetneSobe && (prepoznatTipKarte === 'kucni_sef' || sifraSefa !== '');
       const jeKartaUclanjenja = prepoznatTipKarte === 'uclanjenje' || booking.eventId === 'UCLANJENJE_PODMLATKA';
 
       if (jeKartaUclanjenja) {
@@ -4986,6 +5242,58 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (subEl) {
             subEl.className = "text-xs font-bold text-emerald-800 pt-1";
             subEl.innerText = "Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih 30 dana!";
+          }
+        }
+      } else if (jeKartaZagonetneSobe) {
+        if (pdfDualBox) pdfDualBox.classList.add('hidden');
+        document.getElementById('ticket-gift-container')?.classList.add('hidden');
+        document.getElementById('ticket-qr-canvas')?.classList.add('hidden');
+        document.getElementById('ticket-non-qr-wrapper')?.classList.add('hidden');
+        document.getElementById('payment-switch-container')?.classList.add('hidden');
+        if (sliderWrapEl) sliderWrapEl.classList.add('hidden');
+
+        const onlineWrap = document.getElementById('ticket-online-action-wrapper');
+        const onlineTagEl = document.getElementById('online-ticket-tag');
+        const onlineInstEl = document.getElementById('online-ticket-instruction');
+        const onlineBtnEl = document.getElementById('btn-open-online-link');
+        const onlineIconEl = document.getElementById('online-btn-icon');
+        const onlineTextEl = document.getElementById('online-btn-text');
+        const btnCopySefEl = document.getElementById('btn-copy-online-link');
+
+        const otkljucanoSoba = Math.max(
+          Number(booking.puzzleUnlockedCount || 0),
+          Number(safeStorage.getItem(`zs_progress_${booking.id}`) || 0)
+        );
+        const ukupnoSoba = etapeSobe.length;
+        const sveZavrseno = ukupnoSoba > 0 && otkljucanoSoba >= ukupnoSoba;
+
+        if (btnCopySefEl) btnCopySefEl.classList.add('hidden');
+        if (onlineWrap) {
+          onlineWrap.className = "w-full bg-gradient-to-br from-purple-50 via-indigo-50 to-amber-50/70 border-2 border-purple-300 rounded-3xl p-5 text-center space-y-3.5 shadow-inner";
+          onlineWrap.classList.remove('hidden');
+        }
+        if (onlineTagEl) {
+          onlineTagEl.className = "text-xs sm:text-sm font-black uppercase tracking-wider text-purple-950 block";
+          onlineTagEl.innerText = sveZavrseno ? `🏆 ZAVRŠENO (${ukupnoSoba}/${ukupnoSoba} SOBA)` : `🧩 NAPREDAK: ${otkljucanoSoba} OD ${ukupnoSoba} SOBA`;
+        }
+        if (onlineInstEl) {
+          onlineInstEl.className = "text-sm font-bold text-slate-800 leading-snug";
+          onlineInstEl.innerText = !jeAktivnaPlacenaKarta
+            ? 'Zagonetna soba je zaključana dok se ne evidentira uplata.'
+            : (sveZavrseno ? 'Uspešno ste otključali sve prostorije! Možete ponovo ući i preuzeti završnu nagradu.' : 'Rešavajte zadatke u svakoj sobi i otključavajte vrata do konačnog rešenja!');
+        }
+        if (onlineBtnEl) {
+          onlineBtnEl.removeAttribute('href');
+          if (!jeAktivnaPlacenaKarta) {
+            onlineBtnEl.onclick = (e) => { e.preventDefault(); showNotification("Pristup je zaključan do potvrde uplate.", "warning"); };
+            onlineBtnEl.className = "w-full py-4 bg-slate-200 text-slate-500 rounded-2xl text-sm font-black flex items-center justify-center gap-2 cursor-not-allowed";
+            if (onlineIconEl) onlineIconEl.innerText = '🔒';
+            if (onlineTextEl) onlineTextEl.innerText = 'ZAKLJUČANO';
+          } else {
+            onlineBtnEl.onclick = (e) => { e.preventDefault(); window.otvoriZagonetnuSobu(booking.id); };
+            onlineBtnEl.className = "w-full py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-2xl text-base font-black shadow-lg flex items-center justify-center gap-2 cursor-pointer";
+            if (onlineIconEl) onlineIconEl.innerText = sveZavrseno ? '🏆' : '🧩';
+            if (onlineTextEl) onlineTextEl.innerText = sveZavrseno ? 'OTVORI ZAVRŠNU NAGRADU' : 'UĐI U ZAGONETNU SOBU';
           }
         }
       } else if (jeKartaKucnogSefa) {
@@ -5298,7 +5606,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       const redDonjihIkonica = btnDownloadSmall ? btnDownloadSmall.parentElement : null;
       if (redDonjihIkonica) {
-        if (jePdfKarta || jeKartaUclanjenja || jeKartaKucnogSefa || jeTerenKarta) redDonjihIkonica.classList.add('hidden');
+        if (jePdfKarta || jeKartaUclanjenja || jeKartaKucnogSefa || jeKartaZagonetneSobe || jeTerenKarta) redDonjihIkonica.classList.add('hidden');
         else redDonjihIkonica.classList.remove('hidden');
       }
 
