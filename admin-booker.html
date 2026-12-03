@@ -1162,7 +1162,7 @@
           </div>
 
           <!-- Nezavisni dodaci uz bilo koji program (Online susret uživo, PDF sveska, Video / Prezentacija) -->
-          <div class="border border-indigo-200 bg-indigo-50/60 rounded-2xl p-4 space-y-3">
+          <div id="box-digital-addons-wrapper" class="border border-indigo-200 bg-indigo-50/60 rounded-2xl p-4 space-y-3">
             <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Prateći digitalni sadržaji (možete uključiti jedan ili više zajedno):</p>
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1267,7 +1267,7 @@
             <input id="event-location" type="text" required placeholder="Gde se održava?" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-5 py-3 text-base" />
           </div>
 
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div id="box-instructor-wrapper" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
             <label class="flex items-center justify-between cursor-pointer select-none">
               <span class="text-xs font-black text-slate-800 uppercase tracking-wide">Uključi kontakt predavača / lekara (1 na 1 potvrda)</span>
               <input type="checkbox" id="toggle-instructor-section" onchange="window.promeniVidljivostSekcijePredavaca(this.checked)" class="w-5 h-5 rounded border-slate-300 text-indigo-600" />
@@ -2846,12 +2846,38 @@
       if (cbVideo) cbVideo.checked = (tip === 'video_prezentacija');
       window.osveziPrikazDigitalnihDodataka();
 
-      document.getElementById('box-kucni-sef-settings')?.classList.toggle('hidden', tip !== 'kucni_sef');
-      if (tip === 'kucni_sef') {
+      const jeKucniSef = tip === 'kucni_sef';
+      const jeTeren = tip === 'teren';
+      const jeCistoDigitalno = tip === 'digitalni_resurs' || tip === 'video_prezentacija';
+      const jeOnlineSusret = tip === 'online';
+
+      document.getElementById('box-kucni-sef-settings')?.classList.toggle('hidden', !jeKucniSef);
+      if (jeKucniSef) {
         window.osveziListuProjektnihProgramaZaSef(document.getElementById('event-parent-project-id')?.value || '');
       }
-      document.getElementById('box-trail-settings')?.classList.toggle('hidden', tip !== 'teren');
+      document.getElementById('box-trail-settings')?.classList.toggle('hidden', !jeTeren);
       document.getElementById('box-service-settings')?.classList.toggle('hidden', tip !== 'individualno');
+
+      // Sakrij prateće digitalne dodatke za Kućni sef i Terensku stazu (jer već imaju svoja polja)
+      document.getElementById('box-digital-addons-wrapper')?.classList.toggle('hidden', jeKucniSef || jeTeren);
+
+      // Sakrij fizičku lokaciju za digitalne modele i automatski popuni 'Online' da prođe provera forme
+      const sakrijLokaciju = jeKucniSef || jeCistoDigitalno || jeOnlineSusret;
+      document.getElementById('box-location-wrapper')?.classList.toggle('hidden', sakrijLokaciju);
+      const locInput = document.getElementById('event-location');
+      if (locInput) {
+        if (sakrijLokaciju && !locInput.value.trim()) {
+          locInput.value = 'Online';
+        } else if (!sakrijLokaciju && locInput.value.trim() === 'Online') {
+          locInput.value = '';
+        }
+      }
+
+      // Sakrij kontakt predavača/lekara i kalkulator satnice za Kućni sef, PDF, Video i Terensku stazu
+      const sakrijKontaktISatnicu = jeKucniSef || jeCistoDigitalno || jeTeren;
+      document.getElementById('box-instructor-wrapper')?.classList.toggle('hidden', sakrijKontaktISatnicu);
+      document.getElementById('box-event-time-wrapper')?.classList.toggle('hidden', sakrijKontaktISatnicu);
+
       if (tip === 'individualno') {
         window.promeniVidljivostKalkulatoraSatnice(true);
       }
