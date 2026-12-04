@@ -2223,6 +2223,22 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const event = state.events.find(e => e.id === eventId);
       if (!event) return;
 
+      if (event.activityType === 'kucni_sef' && event.parentProjectId) {
+        const maticnaIgra = state.events.find(e => e.id === event.parentProjectId);
+        const lokalneKarte = new Set(JSON.parse(safeStorage.getItem('my_user_tickets') || '[]'));
+        const sacuvaniBroj = (safeStorage.getItem('edubooker_last_card') || '').toUpperCase().trim();
+        const preuzeoMaticnu = state.bookings.some(b =>
+          b.eventId === event.parentProjectId &&
+          b.status !== 'otkazano' &&
+          (lokalneKarte.has(b.id) || (sacuvaniBroj && String(b.memberCode || '').toUpperCase().trim() === sacuvaniBroj))
+        );
+        if (!preuzeoMaticnu) {
+          const nazivIgre = maticnaIgra ? maticnaIgra.title : 'polaznu igru';
+          showNotification(`Prvo preuzmite i rešite „${nazivIgre}“, a zatim otključajte njen Kućni sef.`, "warning");
+          return;
+        }
+      }
+
       const infoVremeProvera = typeof formatirajTerminOdbrojavanje === 'function'
         ? formatirajTerminOdbrojavanje(event.startDate || event.date, event.endDate)
         : { jeAktivno: true, jeIsteklo: false };
@@ -6432,7 +6448,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         filteredEvents = filteredEvents.filter(e => jeKucniSefEvt(e));
       } else if (state.activeDomain !== 'all') {
         filteredEvents = filteredEvents.filter(e => {
-          if (jeKucniSefEvt(e)) return false;
+          if (jeKucniSefEvt(e)) {
+            return state.activeDomain === 'registrovani_proba' && Boolean(e.parentProjectId);
+          }
           const t = e.accessTarget || 'svi';
           if (state.activeDomain === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (state.activeDomain === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
@@ -6496,6 +6514,22 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
         return window.sessionShuffleOrder[a.id] - window.sessionShuffleOrder[b.id];
       });
+
+      const uvezaniSefovi = filteredEvents.filter(e => jeKucniSefEvt(e) && e.parentProjectId);
+      if (uvezaniSefovi.length > 0) {
+        const bezUvezanih = filteredEvents.filter(e => !(jeKucniSefEvt(e) && e.parentProjectId));
+        const slozeniNiz = [];
+        bezUvezanih.forEach(item => {
+          slozeniNiz.push(item);
+          uvezaniSefovi.forEach(sef => {
+            if (sef.parentProjectId === item.id) slozeniNiz.push(sef);
+          });
+        });
+        uvezaniSefovi.forEach(sef => {
+          if (!slozeniNiz.some(x => x.id === sef.id)) slozeniNiz.push(sef);
+        });
+        filteredEvents = slozeniNiz;
+      }
 
       const odrediBojeKalendara = (ev) => {
         if (ev.colorMode === 'custom') {
