@@ -3208,6 +3208,18 @@
       document.getElementById('modal-event').classList.remove('hidden');
     };
 
+    window.normalizujGitHubPdfLink = function(url) {
+      if (!url) return '';
+      let cistUrl = String(url).trim();
+      if (cistUrl.includes('github.com/') && !cistUrl.includes('/releases/')) {
+        cistUrl = cistUrl
+          .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+          .replace('http://github.com/', 'https://raw.githubusercontent.com/')
+          .replace('/blob/', '/');
+      }
+      return cistUrl;
+    };
+
     document.getElementById('form-submit-event').addEventListener('submit', async (e) => {
       e.preventDefault();
       const eventId = state.editingEventId || `EV-${Date.now()}`;
@@ -3267,9 +3279,9 @@
         hasOnlineAddon,
         hasPdfAddon,
         hasVideoAddon,
-        digitalUrl: (hasOnlineAddon || hasPdfAddon) ? document.getElementById('event-digital-url').value.trim() : '',
+        digitalUrl: (hasOnlineAddon || hasPdfAddon) ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url').value) : '',
         videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
-        digitalUrl2: hasPdfAddon ? (document.getElementById('event-digital-url-2')?.value.trim() || '') : '',
+        digitalUrl2: hasPdfAddon ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url-2')?.value || '') : '',
         pdfMaxQty: 1,
         pdfSecondPrice: document.getElementById('event-pdf-second-price')?.value !== '' ? parseFloat(document.getElementById('event-pdf-second-price').value) : 0,
         pdfAllowPrint: document.getElementById('event-pdf-allow-print-cb')?.checked === true,
@@ -3281,13 +3293,13 @@
         vaultStages: jeKucniSefModel ? (document.getElementById('event-vault-stages-mode')?.value || '1') : '1',
         vaultPassword: jeKucniSefModel ? document.getElementById('event-vault-password').value.trim().toUpperCase() : '',
         vaultMessage: jeKucniSefModel ? document.getElementById('event-vault-message').value.trim() : '',
-        vaultRewardUrl: jeKucniSefModel ? document.getElementById('event-vault-reward-url').value.trim() : '',
+        vaultRewardUrl: jeKucniSefModel ? window.normalizujGitHubPdfLink(document.getElementById('event-vault-reward-url').value) : '',
         vaultPassword2: jeKucniSefModel ? (document.getElementById('event-vault-password-2')?.value.trim().toUpperCase() || '') : '',
         vaultMessage2: jeKucniSefModel ? (document.getElementById('event-vault-message-2')?.value.trim() || '') : '',
-        vaultRewardUrl2: jeKucniSefModel ? (document.getElementById('event-vault-reward-url-2')?.value.trim() || '') : '',
-        puzzleStages: jeZagonetnaSobaModel ? window.zagonetnaSobaEtape : [],
+        vaultRewardUrl2: jeKucniSefModel ? window.normalizujGitHubPdfLink(document.getElementById('event-vault-reward-url-2')?.value || '') : '',
+        puzzleStages: jeZagonetnaSobaModel ? window.zagonetnaSobaEtape.map(et => ({ ...et, pdfUrl: window.normalizujGitHubPdfLink(et.pdfUrl) })) : [],
         puzzleFinalMessage: jeZagonetnaSobaModel ? (document.getElementById('event-puzzle-final-msg')?.value.trim() || '') : '',
-        puzzleFinalUrl: jeZagonetnaSobaModel ? (document.getElementById('event-puzzle-final-url')?.value.trim() || '') : '',
+        puzzleFinalUrl: jeZagonetnaSobaModel ? window.normalizujGitHubPdfLink(document.getElementById('event-puzzle-final-url')?.value || '') : '',
         location: document.getElementById('event-location').value.trim(),
         hasInstructorContact,
         instructorPhone: hasInstructorContact ? (document.getElementById('event-instructor-phone')?.value.trim() || '') : '',
