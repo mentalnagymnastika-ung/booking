@@ -1087,7 +1087,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nastavak projektnog programa (opciono)</label>
-                <select id="event-parent-project-id" class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800">
+                <select id="event-parent-project-id" onchange="window.promeniVezuSefaSaProjektom(this.value)" class="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800">
                   <option value="">— Samostalni Kućni sef —</option>
                 </select>
               </div>
@@ -2799,6 +2799,26 @@
       if (box2) box2.classList.toggle('hidden', String(brojStepena) !== '2');
     };
 
+    window.promeniVezuSefaSaProjektom = function(projektId) {
+      const accessSelect = document.getElementById('event-access-target');
+      if (!accessSelect) return;
+
+      if (projektId) {
+        accessSelect.value = 'registrovani_proba';
+        window.prilagodiDomenPonude('registrovani_proba');
+        window.postaviStikliraneNivoe(['podmladak', 'redovni']);
+        const maticni = (state.events || []).find(e => e.id === projektId);
+        const tagInput = document.getElementById('event-school-group-tag');
+        if (maticni && maticni.schoolGroupTag && tagInput && !tagInput.value.trim()) {
+          tagInput.value = maticni.schoolGroupTag;
+        }
+      } else {
+        accessSelect.value = 'clanovi';
+        window.prilagodiDomenPonude('clanovi');
+        window.postaviStikliraneNivoe(['podmladak', 'redovni']);
+      }
+    };
+
     window.osveziListuProjektnihProgramaZaSef = function(izabraniProjektId = '') {
       const sel = document.getElementById('event-parent-project-id');
       if (!sel) return;
@@ -2983,7 +3003,12 @@
         if (tip === 'projektni_program') {
           accessSelect.value = 'registrovani_proba';
           window.prilagodiDomenPonude('registrovani_proba');
-        } else if (tip === 'kucni_sef' || tip === 'zagonetna_soba') {
+        } else if (tip === 'kucni_sef') {
+          const vezaniProjekt = document.getElementById('event-parent-project-id')?.value || '';
+          const ciljniDomen = vezaniProjekt ? 'registrovani_proba' : 'clanovi';
+          accessSelect.value = ciljniDomen;
+          window.prilagodiDomenPonude(ciljniDomen);
+        } else if (tip === 'zagonetna_soba') {
           accessSelect.value = 'clanovi';
           window.prilagodiDomenPonude('clanovi');
         }
@@ -3588,10 +3613,15 @@
                 ? '<span class="text-[11px] font-black bg-emerald-600 text-white px-2.5 py-0.5 rounded-lg shadow-2xs">● AKTIVNO U APLIKACIJI</span>'
                 : '<span class="text-[11px] font-black bg-rose-600 text-white px-2.5 py-0.5 rounded-lg">🔒 ZATVORENE PRIJAVE</span>');
 
+          const maticniProjekat = evt.parentProjectId ? state.events.find(e => e.id === evt.parentProjectId) : null;
+          const sefBedzTekst = maticniProjekat
+            ? `🔑 Kućni sef (uz #${maticniProjekat.ordinalNumber || '01'})`
+            : '🔑 Kućni sef';
+
           const dodaciOznake = [
             (evt.hasPdfAddon || evt.activityType === 'digitalni_resurs') ? '<span class="text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md">📖 PDF</span>' : '',
             (evt.hasVideoAddon || evt.activityType === 'video_prezentacija' || evt.videoResourceUrl) ? '<span class="text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md">🎬 Video</span>' : '',
-            (evt.activityType === 'kucni_sef') ? '<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">🔑 Kućni sef</span>' : '',
+            (evt.activityType === 'kucni_sef') ? `<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">${sefBedzTekst}</span>` : '',
             (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : ''
           ].filter(Boolean).join('');
 
