@@ -6239,20 +6239,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
     window.otvorenPodmeniOblasti = false;
 
     window.izaberiGlavniDomenMenija = function(domen) {
-      if (state.activeDomain === domen && domen !== 'all' && domen !== 'kucni_sef_sekcija') {
-        state.activeCategory = 'all';
-        window.otvorenPodmeniOblasti = !window.otvorenPodmeniOblasti;
-      } else {
-        state.activeDomain = domen;
-        state.activeCategory = 'all';
-        window.otvorenPodmeniOblasti = (domen !== 'all' && domen !== 'kucni_sef_sekcija');
-      }
+      const imaPodmeni = (domen !== 'all' && domen !== 'kucni_sef_sekcija');
+      state.activeDomain = domen;
+      state.activeCategory = 'all';
+      window.otvorenPodmeniOblasti = imaPodmeni;
       renderUI();
     };
 
     window.izaberiPodmeniOblast = function(catId) {
       state.activeCategory = (state.activeCategory === catId) ? 'all' : catId;
-      window.otvorenPodmeniOblasti = false;
+      window.otvorenPodmeniOblasti = true;
       renderUI();
     };
 
