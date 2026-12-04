@@ -6240,6 +6240,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
     window.izaberiGlavniDomenMenija = function(domen) {
       if (state.activeDomain === domen && domen !== 'all' && domen !== 'kucni_sef_sekcija') {
+        state.activeCategory = 'all';
         window.otvorenPodmeniOblasti = !window.otvorenPodmeniOblasti;
       } else {
         state.activeDomain = domen;
@@ -6251,6 +6252,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
     window.izaberiPodmeniOblast = function(catId) {
       state.activeCategory = (state.activeCategory === catId) ? 'all' : catId;
+      window.otvorenPodmeniOblasti = false;
       renderUI();
     };
 
