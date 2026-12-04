@@ -6345,10 +6345,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         };
 
         const jeKucniSefDogadjaj = (e) => e.activityType === 'kucni_sef';
+        const jeZagonetnaSobaDogadjaj = (e) => e.activityType === 'zagonetna_soba';
+        const jeSamostalniIzazov = (e) => jeZagonetnaSobaDogadjaj(e) || (jeKucniSefDogadjaj(e) && !e.parentProjectId);
+
         const pripadaDomenu = (e, domenKey) => {
           if (domenKey === 'all') return true;
-          if (domenKey === 'kucni_sef_sekcija') return jeKucniSefDogadjaj(e);
-          if (jeKucniSefDogadjaj(e)) return false;
+          if (domenKey === 'kucni_sef_sekcija') return jeSamostalniIzazov(e);
+          if (jeZagonetnaSobaDogadjaj(e)) return false;
+          if (jeKucniSefDogadjaj(e)) {
+            return domenKey === 'registrovani_proba' && Boolean(e.parentProjectId);
+          }
           const t = e.accessTarget || 'svi';
           if (domenKey === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (domenKey === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
@@ -6442,12 +6448,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const jeKucniSefEvt = (e) => e.activityType === 'kucni_sef';
+      const jeZagonetnaSobaEvt = (e) => e.activityType === 'zagonetna_soba';
+      const jeSamostalniIzazovEvt = (e) => jeZagonetnaSobaEvt(e) || (jeKucniSefEvt(e) && !e.parentProjectId);
       let filteredEvents = state.events.filter(e => !e.isFrozen);
 
       if (state.activeDomain === 'kucni_sef_sekcija') {
-        filteredEvents = filteredEvents.filter(e => jeKucniSefEvt(e));
+        filteredEvents = filteredEvents.filter(e => jeSamostalniIzazovEvt(e));
       } else if (state.activeDomain !== 'all') {
         filteredEvents = filteredEvents.filter(e => {
+          if (jeZagonetnaSobaEvt(e)) return false;
           if (jeKucniSefEvt(e)) {
             return state.activeDomain === 'registrovani_proba' && Boolean(e.parentProjectId);
           }
@@ -6461,7 +6470,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       if (state.activeCategory !== 'all' && state.activeDomain !== 'kucni_sef_sekcija') {
         filteredEvents = filteredEvents.filter(e => {
-          if (jeKucniSefEvt(e)) return false;
+          if (jeKucniSefEvt(e) || jeZagonetnaSobaEvt(e)) return false;
           let kat = e.subCategory || '';
           if (!kat) {
             if (e.activityType === 'online' || e.activityType === 'video_prezentacija') kat = 'online_susret';
