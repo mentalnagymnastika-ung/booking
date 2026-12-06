@@ -6808,7 +6808,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
                   <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-30 flex gap-2.5">
                     <button onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="flex-1 py-4 rounded-xl text-base font-black shadow-lg transition ${jeAktivno ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}" ${!jeAktivno ? 'disabled' : ''}>
-                      ${!evt.isActive ? 'Zatvoreno' : infoVreme.jeIsteklo ? 'Zatvoreno' : remaining === 0 ? 'Popunjeno' : 'Rezerviši mesto'}
+                      ${!evt.isActive ? 'Zatvoreno' : infoVreme.jeIsteklo ? 'Zatvoreno' : remaining === 0 ? 'Popunjeno' : 'Rezerviši i Preuzmi'}
                     </button>
                     <button onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="px-5 py-4 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white rounded-xl text-base font-black transition border border-white/20 cursor-pointer">
                       Detaljnije
