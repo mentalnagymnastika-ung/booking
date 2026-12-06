@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>PDF Studio & Čitač</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .page-stage {
+      perspective: 1600px;
+    }
+    .page-card {
+      transform-origin: center center;
+      transform-style: preserve-3d;
+      will-change: transform;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      touch-action: none;
+    }
+    .page-card:active {
+      cursor: grabbing;
+    }
+
+    /* Varijanta: Jedan pun, debeo sedefasti karton */
+    .page-card.stil-karton {
+      border: 1px solid #f8fafc;
+      box-shadow: 
+        0.5px 0.5px 0px #e2e8f0,
+        1px 1px 0px #cbd5e1,
+        1.5px 1.5px 0px #cbd5e1,
+        2px 2px 0px #cbd5e1,
+        2.5px 2.5px 0px #94a3b8,
+        3px 3px 0px #94a3b8,
+        3.5px 3.5px 1px #64748b,
+        0 25px 55px rgba(0, 0, 0, 0.75);
+    }
+    .page-card.stil-karton::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: 
+        linear-gradient(135deg, 
+          rgba(255, 255, 255, 0.42) 0%, 
+          rgba(248, 250, 252, 0.06) 35%, 
+          rgba(241, 245, 249, 0.24) 52%, 
+          rgba(248, 250, 252, 0.05) 70%, 
+          rgba(255, 255, 255, 0.35) 100%);
+      mix-blend-mode: soft-light;
+      box-shadow: 
+        inset 1px 1px 2px rgba(255, 255, 255, 0.9),
+        inset -1px -1px 2px rgba(148, 163, 184, 0.45),
+        inset 0 0 22px rgba(255, 255, 255, 0.5);
+      border-radius: inherit;
+    }
+
+    @media print {
+      @page { margin: 0; }
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: white !important;
+      }
+      body > *:not(#print-single-area) {
+        display: none !important;
+      }
+      #print-single-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: white !important;
+      }
+      .print-page-sheet {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-page-sheet img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between bg-slate-950 text-white">
+
+  <!-- Gornja alatna traka za brzi uvoz fajlova i podešavanja -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md shrink-0">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        </svg>
+      </div>
+      <div class="flex flex-col">
+        <input id="doc-title-input" type="text" value="Novi_PDF_Dokument" class="bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 text-xs sm:text-sm font-black text-white px-2 py-0.5 rounded-lg border border-transparent focus:border-indigo-500 focus:outline-none w-44 sm:w-64 transition" title="Kliknite da promenite naziv izlaznog PDF fajla" />
+        <span class="text-[10px] text-slate-400 px-2">PDF Studio • Samostalna PWA radionica</span>
+      </div>
+    </div>
+
+    <!-- Komande za dodavanje fajlova i instalaciju -->
+    <div class="flex items-center gap-2">
+      <input type="file" id="input-open-new" accept="application/pdf,image/jpeg,image/png,image/webp" multiple class="hidden" onchange="window.obradiUvozFajlova(event, true)" />
+      <input type="file" id="input-append-files" accept="application/pdf,image/jpeg,image/png,image/webp" multiple class="hidden" onchange="window.obradiUvozFajlova(event, false)" />
+
+      <button onclick="document.getElementById('input-open-new').click()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 rounded-xl text-xs font-bold border border-slate-700 transition flex items-center gap-1.5" title="Otvori novi PDF ili slike (menja trenutni dokument)">
+        <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+        </svg>
+        <span class="hidden sm:inline">Novi projekat</span>
+      </button>
+
+      <button onclick="document.getElementById('input-append-files').click()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5" title="Dodaj nove PDF stranice ili slike (JPG, PNG) na kraj dokumenta">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Dodaj PDF / Slike</span>
+      </button>
+
+      <button id="btn-install-pwa" onclick="window.instalirajPwaAplikaciju()" class="hidden px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-black transition items-center gap-1.5" title="Instaliraj aplikaciju na uređaj">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15M9 12l3 3m0 0l3-3m-3 3V2.25" />
+        </svg>
+        <span class="hidden md:inline">Instaliraj</span>
+      </button>
+
+      <button onclick="window.otvoriPodesavanjaModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center justify-center gap-1.5 border border-slate-700 transition text-xs font-bold" title="Vodeni žig, heder, futer i izgled lista">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+        </svg>
+        <span class="hidden sm:inline">Žig / Heder</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Glavni prostor za pregled i 3D listanje stranica -->
+  <main id="drop-zone" class="page-stage flex-1 relative flex items-center justify-center p-3 sm:p-5 overflow-hidden">
+    
+    <!-- Početni ekran kada još nije učitan nijedan fajl -->
+    <div id="empty-state-box" class="flex flex-col items-center justify-center text-center max-w-md p-6 rounded-3xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:border-indigo-500 transition space-y-4 z-20">
+      <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-base sm:text-lg font-black text-white">Prevuci PDF ili slike ovde</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Učitajte PDF dokumente, JPG ili PNG fotografije. Dodajte nove stranice, presložite ih, upišite heder, futer ili vodeni žig i sačuvajte novi PDF.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <button onclick="document.getElementById('input-open-new').click()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-black shadow-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Izaberi PDF ili slike</span>
+        </button>
+        <button onclick="window.dodajPraznuA4Stranu()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 transition">
+          Prazan A4 list
+        </button>
+      </div>
+    </div>
+
+    <!-- Indikator učitavanja -->
+    <div id="loader-box" class="hidden flex-col items-center justify-center space-y-3 text-center z-20">
+      <div class="w-11 h-11 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loader-text" class="text-sm font-bold text-slate-300">Obrada stranica...</p>
+    </div>
+
+    <!-- Fiksni okvir stranice sa 3D okretanjem -->
+    <div id="page-wrapper" class="hidden page-card stil-karton relative bg-white rounded-xl overflow-hidden flex items-center justify-center">
+      <canvas id="pdf-canvas" class="block max-w-full max-h-full"></canvas>
+    </div>
+
+    <!-- Obaveštenja -->
+    <div id="toast-banner" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-40 opacity-0 -translate-y-3 transition-all duration-300 bg-indigo-950/95 border border-indigo-500/70 text-indigo-100 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-black">
+      <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span id="toast-text">Obaveštenje</span>
+    </div>
+
+    <!-- Bočne strelice za brzo listanje -->
+    <button onclick="window.promeniStranu(-1)" id="side-prev" class="hidden sm:flex fixed left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/80 hover:bg-indigo-600 text-white items-center justify-center shadow-lg border border-slate-700 transition z-30" title="Prethodna strana">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+      </svg>
+    </button>
+    <button onclick="window.promeniStranu(1)" id="side-next" class="hidden sm:flex fixed right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/80 hover:bg-indigo-600 text-white items-center justify-center shadow-lg border border-slate-700 transition z-30" title="Sledeća strana">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+      </svg>
+    </button>
+  </main>
+
+  <!-- Donja kontrolna traka -->
+  <footer class="bg-slate-900 border-t border-slate-800 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    
+    <!-- Levo: Brojač i brz skok -->
+    <div class="flex items-center gap-2">
+      <span id="page-counter" class="text-xs sm:text-sm font-black bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-indigo-300">
+        Strana 0 / 0
+      </span>
+      <select id="page-jump-select" onchange="window.idiNaStranu(this.value)" class="bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
+        <option value="0">Nema strana</option>
+      </select>
+    </div>
+
+    <!-- Sredina: Navigacija -->
+    <div class="flex items-center gap-2">
+      <button onclick="window.promeniStranu(-1)" id="btn-prev" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs sm:text-sm font-black border border-slate-700 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+        <span class="hidden sm:inline">Prethodna</span>
+      </button>
+      <button onclick="window.promeniStranu(1)" id="btn-next" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-xl text-xs sm:text-sm font-black shadow-md transition flex items-center gap-1.5">
+        <span class="hidden sm:inline">Sledeća</span>
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Desno: Preslagivanje, Štampa i Izvoz novog PDF-a -->
+    <div class="flex items-center gap-2">
+      <button onclick="window.otvoriKatalogStranica()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm" title="Presloži redosled, obriši, rotiraj ili izaberi strane za štampu">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        <span>Organizuj / Štampaj</span>
+      </button>
+
+      <button onclick="window.izveziNoviPdf(false)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm" title="Napravi i preuzmi novi PDF dokument od svih stranica">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        <span>Sačuvaj PDF</span>
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- Klizni panel za podešavanja prikaza, vodenog žiga, hedera i futera -->
+  <div id="settings-slide-modal" class="fixed top-0 right-0 h-full w-80 max-w-full bg-slate-900 border-l border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between p-5">
+    <div class="overflow-y-auto pr-1 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-black text-indigo-400 uppercase tracking-wider">Podešavanja studija</h3>
+        <button onclick="window.zatvoriPodesavanjaModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sekcija 1: Zaglavlje (Heder), Podnožje (Futer) i Vodeni žig -->
+      <div class="space-y-3 bg-slate-800/60 p-3.5 rounded-xl border border-indigo-500/30">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-black text-indigo-300">Zaglavlje, podnožje i žig</p>
+          <button onclick="window.ocistiOznakeStranice()" class="text-[10px] font-bold text-slate-400 hover:text-rose-400 underline">Obriši sve</button>
+        </div>
+
+        <div class="space-y-1">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase">Zaglavlje (Heder - vrh strane)</label>
+          <input id="input-header-text" type="text" placeholder="Npr. Mentalna Gimnastika • Radna sveska" oninput="window.azurirajOznakeDokumenta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="space-y-1">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase">Podnožje (Futer - dno strane)</label>
+          <input id="input-footer-text" type="text" placeholder="Npr. Novi Sad • 2026" oninput="window.azurirajOznakeDokumenta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs text-slate-200 pt-1 cursor-pointer">
+          <span class="font-bold">Numerisanje strana (1 / N)</span>
+          <input type="checkbox" id="chk-page-numbers" onchange="window.azurirajOznakeDokumenta()" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
+        </label>
+
+        <div class="pt-2 border-t border-slate-700/80 space-y-2">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase">Vodeni žig (Watermark)</label>
+          <input id="input-watermark-text" type="text" placeholder="Npr. UMG • ZAŠTIĆEN MATERIJAL" oninput="window.azurirajOznakeDokumenta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Položaj žiga</label>
+              <select id="select-watermark-pos" onchange="window.azurirajOznakeDokumenta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-indigo-500">
+                <option value="diagonal">Dijagonalno (sredina)</option>
+                <option value="corner">Donji desni ugao</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Prozirnost (<span id="lbl-wm-opacity">15%</span>)</label>
+              <input id="range-watermark-opacity" type="range" min="5" max="50" value="15" oninput="window.azurirajOznakeDokumenta()" class="w-full accent-indigo-500 mt-1.5 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sekcija 2: Izgled lista -->
+      <div class="space-y-2.5 bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80">
+        <p class="text-xs font-bold text-slate-300">Izgled i debljina lista</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-stil-karton" onclick="window.postaviStilStranice('karton')" class="py-2 px-2.5 bg-indigo-600 text-white rounded-xl text-[11px] font-black transition border border-indigo-400 shadow-sm flex items-center justify-center gap-1.5">
+            <span>Sedefasti karton</span>
+          </button>
+          <button id="btn-stil-papir" onclick="window.postaviStilStranice('papir')" class="py-2 px-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-[11px] font-bold transition border border-slate-700 flex items-center justify-center gap-1.5">
+            <span>Običan papir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sekcija 3: Brze akcije sa trenutnom stranom -->
+      <div class="space-y-2 bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80">
+        <p class="text-xs font-bold text-slate-300">Akcije za trenutnu stranu</p>
+        <button onclick="window.rotirajTrenutnuStranu()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>Rotiraj stranu za 90°</span>
+        </button>
+        <button onclick="window.dodajPraznuA4Stranu()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Ubaci prazan A4 list</span>
+        </button>
+        <button onclick="window.obrisiTrenutnuStranu()" class="w-full py-2 px-3 bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 rounded-xl text-xs font-bold border border-rose-800/60 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+          <span>Obriši trenutnu stranu</span>
+        </button>
+      </div>
+
+      <!-- Sekcija 4: Format izvoza slika u PDF -->
+      <div class="space-y-2 bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/80">
+        <p class="text-xs font-bold text-slate-300">Uklapanje slika pri uvozu</p>
+        <select id="select-image-fit" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+          <option value="a4-fit">Uklopi na A4 papir (sa marginom)</option>
+          <option value="a4-full">A4 papir bez margina (od ivice do ivice)</option>
+          <option value="original">Originalne dimenzije slike</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-3">
+      <p class="text-[11px] text-slate-500 font-mono text-center">PDF Studio • Lokalna obrada u pregledaču</p>
+    </div>
+  </div>
+
+  <!-- MODAL: Organizator stranica (Preslagivanje, brisanje, rotacija, štampa i izvoz odabranih) -->
+  <div id="catalog-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- Zaglavlje organizatora -->
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-white">Organizator stranica i katalog štampe</h2>
+            <p class="text-xs text-slate-400">Menjajte redosled strelicama, dodajte slike/PDF, obrišite višak ili označite strane za štampu i izvoz</p>
+          </div>
+        </div>
+
+        <!-- Brze komande -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="document.getElementById('input-append-files').click()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>Dodaj strane / slike</span>
+          </button>
+          <button onclick="window.oznaciStrane('sve')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 transition">
+            Označi sve
+          </button>
+          <button onclick="window.oznaciStrane('nijedna')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl text-xs font-bold border border-slate-700 transition">
+            Poništi izbor
+          </button>
+          <button onclick="window.zatvoriKatalogStranica()" class="ml-1 p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition" title="Zatvori">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mreža stranica -->
+      <div id="catalog-grid" class="flex-1 overflow-y-auto p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 bg-slate-950/50">
+      </div>
+
+      <!-- Podnožje organizatora -->
+      <div class="px-5 py-3.5 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-300">
+          <span>Označeno:</span>
+          <span id="selected-count-badge" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black">0 strana</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="window.zatvoriKatalogStranica()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold border border-slate-700 transition">
+            Zatvori
+          </button>
+          <button id="btn-export-selected" onclick="window.izveziNoviPdf(true)" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white rounded-xl text-xs font-black transition flex items-center gap-2 shadow-lg">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Izvezi označeno u PDF</span>
+          </button>
+          <button id="btn-confirm-print" onclick="window.stampajOdabraneStrane()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-black transition flex items-center gap-2 shadow-lg">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+            </svg>
+            <span id="btn-confirm-print-text">Štampaj označeno</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Skriveni prostor za štampu -->
+  <div id="print-single-area" class="hidden"></div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // --- SAMOSTALNA PWA KONFIGURACIJA (MANIFEST + SERVICE WORKER) ---
+    (function inicijalizujPwa() {
+      const svgIkona = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><path d="M160 112h128l80 80v208a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V144a32 32 0 0 1 32-32z" fill="#ffffff"/><path d="M288 112v80h80" fill="#c7d2fe"/><rect x="176" y="248" width="160" height="24" rx="12" fill="#4f46e5"/><rect x="176" y="296" width="120" height="24" rx="12" fill="#818cf8"/></svg>`;
+      const ikonaUrl = 'data:image/svg+xml;base64,' + btoa(svgIkona);
+
+      const manifestObj = {
+        name: 'PDF Studio & Čitač',
+        short_name: 'PDF Studio',
+        description: 'Samostalna PWA aplikacija za čitanje, spajanje, preslagivanje i kreiranje PDF dokumenata',
+        start_url: window.location.href.split('#')[0],
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: [
+          { src: ikonaUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: ikonaUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swKod = `
+          const CACHE_NAME = 'pdf-studio-pwa-v1';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              caches.open(CACHE_NAME).then(async (cache) => {
+                const cached = await cache.match(e.request);
+                try {
+                  const fresh = await fetch(e.request);
+                  if (fresh && fresh.status === 200) {
+                    cache.put(e.request, fresh.clone());
+                  }
+                  return fresh;
+                } catch (err) {
+                  return cached || Response.error();
+                }
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swKod], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    })();
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btnInstall = document.getElementById('btn-install-pwa');
+      if (btnInstall) {
+        btnInstall.classList.remove('hidden');
+        btnInstall.classList.add('flex');
+      }
+    });
+
+    window.instalirajPwaAplikaciju = async function() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        const btnInstall = document.getElementById('btn-install-pwa');
+        if (btnInstall) btnInstall.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    };
+
+    // --- STANJE DOKUMENTA I OZNAKA (HEDER, FUTER, VODENI ŽIG) ---
+    let radneStranice = [];
+    let trenutnaStrana = 1;
+    let iscrtavanjeUToku = false;
+    let kesPlatna = {};
+    let kesPdfDokumenata = new Map();
+    let oznaceneStraneId = new Set();
+
+    let oznakeDokumenta = {
+      header: '',
+      footer: '',
+      pageNumbers: false,
+      watermark: '',
+      watermarkPos: 'diagonal',
+      watermarkOpacity: 0.15
+    };
+
+    function generisiIdStrane() {
+      return 'pg_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
+    }
+
+    function imaAktivnihOznaka() {
+      return Boolean(
+        oznakeDokumenta.header ||
+        oznakeDokumenta.footer ||
+        oznakeDokumenta.pageNumbers ||
+        oznakeDokumenta.watermark
+      );
+    }
+
+    function potpisOznaka() {
+      return `${oznakeDokumenta.header}|${oznakeDokumenta.footer}|${oznakeDokumenta.pageNumbers}|${oznakeDokumenta.watermark}|${oznakeDokumenta.watermarkPos}|${oznakeDokumenta.watermarkOpacity}`;
+    }
+
+    window.azurirajOznakeDokumenta = async function() {
+      oznakeDokumenta.header = (document.getElementById('input-header-text')?.value || '').trim();
+      oznakeDokumenta.footer = (document.getElementById('input-footer-text')?.value || '').trim();
+      oznakeDokumenta.pageNumbers = document.getElementById('chk-page-numbers')?.checked === true;
+      oznakeDokumenta.watermark = (document.getElementById('input-watermark-text')?.value || '').trim();
+      oznakeDokumenta.watermarkPos = document.getElementById('select-watermark-pos')?.value || 'diagonal';
+
+      const opVal = parseInt(document.getElementById('range-watermark-opacity')?.value || '15', 10);
+      oznakeDokumenta.watermarkOpacity = Math.max(0.05, Math.min(0.6, opVal / 100));
+      const lblOp = document.getElementById('lbl-wm-opacity');
+      if (lblOp) lblOp.innerText = `${opVal}%`;
+
+      kesPlatna = {};
+      radneStranice.forEach(s => { s.thumbUrl = null; });
+
+      if (radneStranice.length > 0) {
+        await prikaziStranu(trenutnaStrana, 0);
+      }
+    };
+
+    window.ocistiOznakeStranice = async function() {
+      const inpH = document.getElementById('input-header-text');
+      const inpF = document.getElementById('input-footer-text');
+      const chkN = document.getElementById('chk-page-numbers');
+      const inpW = document.getElementById('input-watermark-text');
+      if (inpH) inpH.value = '';
+      if (inpF) inpF.value = '';
+      if (chkN) chkN.checked = false;
+      if (inpW) inpW.value = '';
+      await window.azurirajOznakeDokumenta();
+      prikaziObavestenje('Heder, futer i vodeni žig su uklonjeni');
+    };
+
+    // Iscrtavanje hedera, futera, numeracije i vodenog žiga na dato platno
+    function iscrtajOznakeStraniceNaCanvas(canvas, brojStrane, ukupnoStrana) {
+      if (!imaAktivnihOznaka()) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const marginaX = Math.max(24, Math.round(w * 0.045));
+      const marginaY = Math.max(22, Math.round(h * 0.032));
+      const velicinaFontaHf = Math.max(11, Math.round(h * 0.016));
+
+      ctx.save();
+
+      // 1. Heder (zaglavlje na vrhu)
+      if (oznakeDokumenta.header) {
+        ctx.font = `600 ${velicinaFontaHf}px sans-serif`;
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(oznakeDokumenta.header, marginaX, marginaY);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = Math.max(1, Math.round(h * 0.0012));
+        ctx.beginPath();
+        ctx.moveTo(marginaX, marginaY + velicinaFontaHf * 0.9);
+        ctx.lineTo(w - marginaX, marginaY + velicinaFontaHf * 0.9);
+        ctx.stroke();
+      }
+
+      // 2. Futer (podnožje na dnu) i numeracija strana
+      if (oznakeDokumenta.footer || oznakeDokumenta.pageNumbers) {
+        const yFuter = h - marginaY;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = Math.max(1, Math.round(h * 0.0012));
+        ctx.beginPath();
+        ctx.moveTo(marginaX, yFuter - velicinaFontaHf * 0.9);
+        ctx.lineTo(w - marginaX, yFuter - velicinaFontaHf * 0.9);
+        ctx.stroke();
+
+        ctx.font = `600 ${velicinaFontaHf}px sans-serif`;
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+        ctx.textBaseline = 'middle';
+
+        if (oznakeDokumenta.footer) {
+          ctx.textAlign = 'left';
+          ctx.fillText(oznakeDokumenta.footer, marginaX, yFuter);
+        }
+
+        if (oznakeDokumenta.pageNumbers) {
+          ctx.textAlign = 'right';
+          ctx.fillText(`Strana ${brojStrane} / ${ukupnoStrana}`, w - marginaX, yFuter);
+        }
+      }
+
+      // 3. Vodeni žig (Watermark)
+      if (oznakeDokumenta.watermark) {
+        const alpha = oznakeDokumenta.watermarkOpacity;
+        ctx.fillStyle = `rgba(30, 41, 59, ${alpha})`;
+
+        if (oznakeDokumenta.watermarkPos === 'corner') {
+          const velicinaUgao = Math.max(12, Math.round(w * 0.022));
+          ctx.font = `800 ${velicinaUgao}px sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          const pomakDno = (oznakeDokumenta.footer || oznakeDokumenta.pageNumbers) ? marginaY * 1.9 : marginaY;
+          ctx.fillText(oznakeDokumenta.watermark, w - marginaX, h - pomakDno);
+        } else {
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(-Math.PI / 5);
+          const tekst = oznakeDokumenta.watermark;
+          let velicinaDiag = Math.round(w * 0.065);
+          ctx.font = `900 ${velicinaDiag}px sans-serif`;
+          const sirinaTeksta = ctx.measureText(tekst).width;
+          const maksSirina = w * 0.85;
+          if (sirinaTeksta > maksSirina) {
+            velicinaDiag = Math.max(16, Math.round(velicinaDiag * (maksSirina / sirinaTeksta)));
+            ctx.font = `900 ${velicinaDiag}px sans-serif`;
+          }
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tekst, 0, 0);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    let tajmerObavestenja = null;
+    function prikaziObavestenje(tekst) {
+      const toast = document.getElementById('toast-banner');
+      const txtEl = document.getElementById('toast-text');
+      if (!toast || !txtEl) return;
+      txtEl.innerText = tekst;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (tajmerObavestenja) clearTimeout(tajmerObavestenja);
+      tajmerObavestenja = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-3');
+      }, 2800);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') window.promeniStranu(1);
+      if (e.key === 'ArrowLeft') window.promeniStranu(-1);
+    });
+
+    const dropZone = document.getElementById('drop-zone');
+    if (dropZone) {
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('ring-2', 'ring-indigo-500');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('ring-2', 'ring-indigo-500');
+      });
+      dropZone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('ring-2', 'ring-indigo-500');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          await obradiListuFajlova(Array.from(e.dataTransfer.files), radneStranice.length === 0);
+        }
+      });
+    }
+
+    window.obradiUvozFajlova = async function(event, zameniPostojece) {
+      const fajlovi = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (fajlovi.length === 0) return;
+      await obradiListuFajlova(fajlovi, zameniPostojece);
+    };
+
+    async function obradiListuFajlova(fajlovi, zameniPostojece) {
+      const loaderBox = document.getElementById('loader-box');
+      const loaderText = document.getElementById('loader-text');
+      const emptyBox = document.getElementById('empty-state-box');
+      const pageWrapper = document.getElementById('page-wrapper');
+
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (pageWrapper) pageWrapper.classList.add('hidden');
+      if (loaderBox && loaderText) {
+        loaderText.innerText = 'Učitavanje i priprema stranica...';
+        loaderBox.classList.remove('hidden');
+        loaderBox.classList.add('flex');
+      }
+
+      if (zameniPostojece) {
+        radneStranice = [];
+        kesPlatna = {};
+        kesPdfDokumenata.clear();
+        oznaceneStraneId.clear();
+        trenutnaStrana = 1;
+
+        const prviFajl = fajlovi[0];
+        if (prviFajl && prviFajl.name) {
+          const bezEkstenzije = prviFajl.name.replace(/\.[^/.]+$/, '');
+          const titleInp = document.getElementById('doc-title-input');
+          if (titleInp) titleInp.value = bezEkstenzije;
+        }
+      }
+
+      let dodatoUkupno = 0;
+
+      for (const fajl of fajlovi) {
+        if (fajl.type === 'application/pdf' || fajl.name.toLowerCase().endsWith('.pdf')) {
+          try {
+            const buffer = await fajl.arrayBuffer();
+            const uint8 = new Uint8Array(buffer);
+            const pdfJsDoc = await pdfjsLib.getDocument({ data: uint8.slice() }).promise;
+            kesPdfDokumenata.set(uint8, pdfJsDoc);
+
+            for (let p = 1; p <= pdfJsDoc.numPages; p++) {
+              radneStranice.push({
+                id: generisiIdStrane(),
+                type: 'pdf',
+                pdfBytes: uint8,
+                pageIndex: p,
+                rotation: 0,
+                thumbUrl: null
+              });
+              dodatoUkupno++;
+            }
+          } catch (err) {
+            prikaziObavestenje(`Greška pri čitanju PDF-a: ${fajl.name}`);
+          }
+        } else if (fajl.type.startsWith('image/')) {
+          try {
+            const dataUrl = await procitajFajlKaoDataUrl(fajl);
+            radneStranice.push({
+              id: generisiIdStrane(),
+              type: 'image',
+              imageDataUrl: dataUrl,
+              imageMime: fajl.type,
+              rotation: 0,
+              thumbUrl: null
+            });
+            dodatoUkupno++;
+          } catch (err) {
+            prikaziObavestenje(`Greška pri čitanju slike: ${fajl.name}`);
+          }
+        }
+      }
+
+      if (loaderBox) {
+        loaderBox.classList.add('hidden');
+        loaderBox.classList.remove('flex');
+      }
+
+      if (radneStranice.length === 0) {
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        azurirajNavigaciju();
+        return;
+      }
+
+      if (pageWrapper) pageWrapper.classList.remove('hidden');
+
+      if (!zameniPostojece && dodatoUkupno > 0) {
+        trenutnaStrana = radneStranice.length - dodatoUkupno + 1;
+      }
+
+      kesPlatna = {};
+      azurirajNavigaciju();
+      await prikaziStranu(trenutnaStrana, 0);
+
+      const catalogModal = document.getElementById('catalog-modal');
+      if (catalogModal && !catalogModal.classList.contains('hidden')) {
+        await izgradiMrezuKataloga();
+      }
+
+      if (dodatoUkupno > 0) {
+        prikaziObavestenje(`Dodato stranica: ${dodatoUkupno}`);
+      }
+    }
+
+    function procitajFajlKaoDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function ucitajSlikuElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // --- RENDEROVANJE POJEDINAČNE STRANICE NA PLATNO ---
+    async function renderujStranicuNaOffCanvas(stranaObj, ciljVisina, ciljSirina, faktorKvaliteta = 2, indeksStrane = 1, ukupnoStrana = 1) {
+      const offCanvas = document.createElement('canvas');
+      const ctx = offCanvas.getContext('2d');
+      const rot = (stranaObj.rotation || 0) % 360;
+
+      if (stranaObj.type === 'pdf') {
+        let pdfJsDoc = kesPdfDokumenata.get(stranaObj.pdfBytes);
+        if (!pdfJsDoc) {
+          pdfJsDoc = await pdfjsLib.getDocument({ data: stranaObj.pdfBytes.slice() }).promise;
+          kesPdfDokumenata.set(stranaObj.pdfBytes, pdfJsDoc);
+        }
+        const page = await pdfJsDoc.getPage(stranaObj.pageIndex);
+        const vp1 = page.getViewport({ scale: 1, rotation: rot });
+        const skala = Math.min(ciljVisina / vp1.height, ciljSirina / vp1.width);
+        const renderVp = page.getViewport({ scale: skala * faktorKvaliteta, rotation: rot });
+
+        offCanvas.width = renderVp.width;
+        offCanvas.height = renderVp.height;
+        offCanvas.dataset.cssW = `${Math.floor(vp1.width * skala)}px`;
+        offCanvas.dataset.cssH = `${Math.floor(vp1.height * skala)}px`;
+
+        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+        iscrtajOznakeStraniceNaCanvas(offCanvas, indeksStrane, ukupnoStrana);
+        return offCanvas;
+      }
+
+      if (stranaObj.type === 'image') {
+        const img = await ucitajSlikuElement(stranaObj.imageDataUrl);
+        const zamenjeneOse = rot === 90 || rot === 270;
+        const origW = zamenjeneOse ? img.naturalHeight : img.naturalWidth;
+        const origH = zamenjeneOse ? img.naturalWidth : img.naturalHeight;
+
+        const skala = Math.min(ciljVisina / origH, ciljSirina / origW);
+        const crtanjeW = Math.max(1, Math.round(origW * skala * faktorKvaliteta));
+        const crtanjeH = Math.max(1, Math.round(origH * skala * faktorKvaliteta));
+
+        offCanvas.width = crtanjeW;
+        offCanvas.height = crtanjeH;
+        offCanvas.dataset.cssW = `${Math.floor(origW * skala)}px`;
+        offCanvas.dataset.cssH = `${Math.floor(origH * skala)}px`;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, crtanjeW, crtanjeH);
+
+        ctx.save();
+        ctx.translate(crtanjeW / 2, crtanjeH / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        if (zamenjeneOse) {
+          ctx.drawImage(img, -crtanjeH / 2, -crtanjeW / 2, crtanjeH, crtanjeW);
+        } else {
+          ctx.drawImage(img, -crtanjeW / 2, -crtanjeH / 2, crtanjeW, crtanjeH);
+        }
+        ctx.restore();
+
+        iscrtajOznakeStraniceNaCanvas(offCanvas, indeksStrane, ukupnoStrana);
+        return offCanvas;
+      }
+
+      // Prazan A4 list
+      const zamenjeneOse = rot === 90 || rot === 270;
+      const baseW = zamenjeneOse ? 842 : 595;
+      const baseH = zamenjeneOse ? 595 : 842;
+      const skala = Math.min(ciljVisina / baseH, ciljSirina / baseW);
+
+      offCanvas.width = Math.round(baseW * skala * faktorKvaliteta);
+      offCanvas.height = Math.round(baseH * skala * faktorKvaliteta);
+      offCanvas.dataset.cssW = `${Math.floor(baseW * skala)}px`;
+      offCanvas.dataset.cssH = `${Math.floor(baseH * skala)}px`;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+      iscrtajOznakeStraniceNaCanvas(offCanvas, indeksStrane, ukupnoStrana);
+      return offCanvas;
+    }
+
+    async function pripremiStranuUMemoriji(brojStrane) {
+      if (brojStrane < 1 || brojStrane > radneStranice.length) return null;
+      const stranaObj = radneStranice[brojStrane - 1];
+      const kljucKesa = `${stranaObj.id}_${stranaObj.rotation}_${brojStrane}_${radneStranice.length}_${potpisOznaka()}`;
+      if (kesPlatna[kljucKesa]) return kesPlatna[kljucKesa];
+
+      const dostupnaVisina = Math.max(200, window.innerHeight - 135);
+      const dostupnaSirina = Math.max(200, window.innerWidth - 40);
+      const offCanvas = await renderujStranicuNaOffCanvas(stranaObj, dostupnaVisina, dostupnaSirina, 2, brojStrane, radneStranice.length);
+      kesPlatna[kljucKesa] = offCanvas;
+      return offCanvas;
+    }
+
+    function postaviIzKesaNaGlavniCanvas(brojStrane) {
+      const stranaObj = radneStranice[brojStrane - 1];
+      if (!stranaObj) return false;
+      const kljucKesa = `${stranaObj.id}_${stranaObj.rotation}_${brojStrane}_${radneStranice.length}_${potpisOznaka()}`;
+      const offCanvas = kesPlatna[kljucKesa];
+      if (!offCanvas) return false;
+
+      const canvas = document.getElementById('pdf-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = offCanvas.width;
+      canvas.height = offCanvas.height;
+      canvas.style.width = offCanvas.dataset.cssW;
+      canvas.style.height = offCanvas.dataset.cssH;
+      ctx.drawImage(offCanvas, 0, 0);
+      return true;
+    }
+
+    function zvukOkretanjaStrane() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = ctx.sampleRate * 0.07;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.06;
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function azurirajNavigaciju() {
+      const ukupno = radneStranice.length;
+      const counterEl = document.getElementById('page-counter');
+      const jumpSel = document.getElementById('page-jump-select');
+
+      if (ukupno === 0) {
+        if (counterEl) counterEl.innerText = 'Strana 0 / 0';
+        if (jumpSel) jumpSel.innerHTML = '<option value="0">Nema strana</option>';
+        return;
+      }
+
+      if (trenutnaStrana > ukupno) trenutnaStrana = ukupno;
+      if (trenutnaStrana < 1) trenutnaStrana = 1;
+
+      if (counterEl) counterEl.innerText = `Strana ${trenutnaStrana} / ${ukupno}`;
+      if (jumpSel) {
+        let opcije = '';
+        for (let i = 1; i <= ukupno; i++) {
+          opcije += `<option value="${i}" ${i === trenutnaStrana ? 'selected' : ''}>Idi na stranu ${i}</option>`;
+        }
+        jumpSel.innerHTML = opcije;
+      }
+    }
+
+    async function osveziKesSusednihStrana(aktivna) {
+      if (aktivna + 1 <= radneStranice.length) pripremiStranuUMemoriji(aktivna + 1);
+      if (aktivna - 1 >= 1) pripremiStranuUMemoriji(aktivna - 1);
+    }
+
+    async function prikaziStranu(brojStrane, smer = 0, trajanjeMs = 240, pocetniUgao = 0) {
+      if (radneStranice.length === 0 || iscrtavanjeUToku) return;
+      iscrtavanjeUToku = true;
+
+      const wrapper = document.getElementById('page-wrapper');
+
+      if (smer === 0 || !wrapper) {
+        if (wrapper) {
+          wrapper.style.transition = 'none';
+          wrapper.style.transform = 'rotateY(0deg) scale(1)';
+        }
+        await pripremiStranuUMemoriji(brojStrane);
+        postaviIzKesaNaGlavniCanvas(brojStrane);
+        azurirajNavigaciju();
+        osveziKesSusednihStrana(brojStrane);
+        iscrtavanjeUToku = false;
+        return;
+      }
+
+      zvukOkretanjaStrane();
+      await pripremiStranuUMemoriji(brojStrane);
+
+      const izlazniUgao = smer > 0 ? -90 : 90;
+      const preostaliDeo = Math.max(0.15, (90 - Math.abs(pocetniUgao)) / 90);
+      const vremePrvogDela = Math.round(trajanjeMs * preostaliDeo);
+
+      wrapper.style.transition = `transform ${vremePrvogDela}ms ease-in`;
+      wrapper.style.transform = `rotateY(${izlazniUgao}deg) scale(0.95)`;
+
+      await new Promise(r => setTimeout(r, vremePrvogDela));
+
+      postaviIzKesaNaGlavniCanvas(brojStrane);
+      azurirajNavigaciju();
+
+      const ulazniUgao = smer > 0 ? 90 : -90;
+      wrapper.style.transition = 'none';
+      wrapper.style.transform = `rotateY(${ulazniUgao}deg) scale(0.95)`;
+      wrapper.offsetHeight;
+
+      wrapper.style.transition = `transform ${trajanjeMs}ms ease-out`;
+      wrapper.style.transform = 'rotateY(0deg) scale(1)';
+
+      await new Promise(r => setTimeout(r, trajanjeMs));
+      osveziKesSusednihStrana(brojStrane);
+      iscrtavanjeUToku = false;
+    }
+
+    window.promeniStranu = function(korak, trajanjeMs = 240, pocetniUgao = 0) {
+      if (radneStranice.length === 0 || iscrtavanjeUToku) return;
+      const nova = trenutnaStrana + korak;
+      if (nova > radneStranice.length) {
+        prikaziObavestenje('Stigli ste do poslednje strane dokumenta');
+        return;
+      }
+      if (nova < 1) return;
+      trenutnaStrana = nova;
+      prikaziStranu(trenutnaStrana, korak, trajanjeMs, pocetniUgao);
+    };
+
+    window.idiNaStranu = function(broj) {
+      const n = parseInt(broj, 10);
+      if (!n || n === trenutnaStrana || n < 1 || n > radneStranice.length) return;
+      const smer = n > trenutnaStrana ? 1 : -1;
+      trenutnaStrana = n;
+      prikaziStranu(trenutnaStrana, smer, 240, 0);
+    };
+
+    // --- 3D PREVLAČENJE MIŠEM I PRSTOM ---
+    let vucenjeAktivno = false;
+    let startX = 0;
+    let poslednjiX = 0;
+    let startVreme = 0;
+    let ukupniUgaoVucenja = 0;
+    let prikazanaStranaTokomVucenja = 1;
+
+    function zapocniVucenje(klijentX) {
+      if (radneStranice.length === 0 || iscrtavanjeUToku) return;
+      const wrapper = document.getElementById('page-wrapper');
+      if (!wrapper || wrapper.classList.contains('hidden')) return;
+
+      vucenjeAktivno = true;
+      startX = klijentX;
+      poslednjiX = klijentX;
+      startVreme = performance.now();
+      ukupniUgaoVucenja = 0;
+      prikazanaStranaTokomVucenja = trenutnaStrana;
+      wrapper.style.transition = 'none';
+      osveziKesSusednihStrana(trenutnaStrana);
+    }
+
+    function pomerajVucenje(klijentX) {
+      if (!vucenjeAktivno) return;
+      const wrapper = document.getElementById('page-wrapper');
+      if (!wrapper) return;
+
+      poslednjiX = klijentX;
+      const deltaX = klijentX - startX;
+      const punaSirina = Math.max(220, wrapper.offsetWidth);
+      let ugao = (deltaX / punaSirina) * 180;
+
+      if (trenutnaStrana === 1 && ugao > 0) ugao = Math.min(35, ugao * 0.2);
+      if (trenutnaStrana === radneStranice.length && ugao < 0) ugao = Math.max(-35, ugao * 0.2);
+
+      ugao = Math.max(-180, Math.min(180, ugao));
+      ukupniUgaoVucenja = ugao;
+
+      let vizuelniUgao = ugao;
+      let ciljnaStranaZaPrikaz = trenutnaStrana;
+
+      if (ugao < -90 && trenutnaStrana < radneStranice.length) {
+        ciljnaStranaZaPrikaz = trenutnaStrana + 1;
+        vizuelniUgao = ugao + 180;
+      } else if (ugao > 90 && trenutnaStrana > 1) {
+        ciljnaStranaZaPrikaz = trenutnaStrana - 1;
+        vizuelniUgao = ugao - 180;
+      }
+
+      if (ciljnaStranaZaPrikaz !== prikazanaStranaTokomVucenja) {
+        if (postaviIzKesaNaGlavniCanvas(ciljnaStranaZaPrikaz)) {
+          prikazanaStranaTokomVucenja = ciljnaStranaZaPrikaz;
+          zvukOkretanjaStrane();
+        } else {
+          pripremiStranuUMemoriji(ciljnaStranaZaPrikaz).then(() => {
+            if (vucenjeAktivno && prikazanaStranaTokomVucenja !== ciljnaStranaZaPrikaz) {
+              postaviIzKesaNaGlavniCanvas(ciljnaStranaZaPrikaz);
+              prikazanaStranaTokomVucenja = ciljnaStranaZaPrikaz;
+            }
+          });
+        }
+      }
+
+      const skala = 1 - (Math.abs(vizuelniUgao) / 90) * 0.05;
+      wrapper.style.transform = `rotateY(${vizuelniUgao}deg) scale(${skala})`;
+    }
+
+    async function zavrsiVucenje() {
+      if (!vucenjeAktivno) return;
+      vucenjeAktivno = false;
+
+      const wrapper = document.getElementById('page-wrapper');
+      if (!wrapper) return;
+
+      const protekloVreme = Math.max(1, performance.now() - startVreme);
+      const predjeniPut = poslednjiX - startX;
+      const brzina = Math.abs(predjeniPut) / protekloVreme;
+      const trajanjePoBrzini = Math.round(Math.max(90, Math.min(320, 260 / (brzina + 0.5))));
+
+      if (prikazanaStranaTokomVucenja !== trenutnaStrana) {
+        iscrtavanjeUToku = true;
+        trenutnaStrana = prikazanaStranaTokomVucenja;
+        azurirajNavigaciju();
+
+        wrapper.style.transition = `transform ${trajanjePoBrzini}ms ease-out`;
+        wrapper.style.transform = 'rotateY(0deg) scale(1)';
+
+        await new Promise(r => setTimeout(r, trajanjePoBrzini));
+        osveziKesSusednihStrana(trenutnaStrana);
+        iscrtavanjeUToku = false;
+        return;
+      }
+
+      const dovoljnoNagnuo = Math.abs(ukupniUgaoVucenja) >= 45;
+      const brzPokret = brzina > 0.45 && Math.abs(predjeniPut) > 35;
+
+      if ((dovoljnoNagnuo || brzPokret) && predjeniPut < 0 && trenutnaStrana < radneStranice.length) {
+        window.promeniStranu(1, trajanjePoBrzini, ukupniUgaoVucenja);
+      } else if ((dovoljnoNagnuo || brzPokret) && predjeniPut > 0 && trenutnaStrana > 1) {
+        window.promeniStranu(-1, trajanjePoBrzini, ukupniUgaoVucenja);
+      } else {
+        wrapper.style.transition = 'transform 200ms ease-out';
+        wrapper.style.transform = 'rotateY(0deg) scale(1)';
+      }
+    }
+
+    const pageWrapperEl = document.getElementById('page-wrapper');
+    if (pageWrapperEl) {
+      pageWrapperEl.addEventListener('mousedown', (e) => zapocniVucenje(e.clientX));
+      pageWrapperEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) zapocniVucenje(e.touches[0].clientX);
+      }, { passive: true });
+    }
+    window.addEventListener('mousemove', (e) => pomerajVucenje(e.clientX));
+    window.addEventListener('mouseup', () => zavrsiVucenje());
+    window.addEventListener('touchmove', (e) => {
+      if (vucenjeAktivno && e.touches.length === 1) pomerajVucenje(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchend', () => zavrsiVucenje());
+
+    window.addEventListener('resize', () => {
+      if (radneStranice.length > 0) {
+        kesPlatna = {};
+        prikaziStranu(trenutnaStrana, 0);
+      }
+    });
+
+    // --- PODEŠAVANJA I MANIPULACIJA STRANICAMA ---
+    window.otvoriPodesavanjaModal = function() {
+      const modal = document.getElementById('settings-slide-modal');
+      if (modal) modal.classList.remove('translate-x-full');
+    };
+
+    window.zatvoriPodesavanjaModal = function() {
+      const modal = document.getElementById('settings-slide-modal');
+      if (modal) modal.classList.add('translate-x-full');
+    };
+
+    window.postaviStilStranice = function(tip) {
+      const wrapper = document.getElementById('page-wrapper');
+      const btnKarton = document.getElementById('btn-stil-karton');
+      const btnPapir = document.getElementById('btn-stil-papir');
+      if (!wrapper) return;
+
+      const aktivnaKlasa = "py-2 px-2.5 bg-indigo-600 text-white rounded-xl text-[11px] font-black transition border border-indigo-400 shadow-sm flex items-center justify-center gap-1.5";
+      const neaktivnaKlasa = "py-2 px-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-[11px] font-bold transition border border-slate-700 flex items-center justify-center gap-1.5";
+
+      if (tip === 'karton') {
+        wrapper.classList.add('stil-karton');
+        if (btnKarton) btnKarton.className = aktivnaKlasa;
+        if (btnPapir) btnPapir.className = neaktivnaKlasa;
+      } else {
+        wrapper.classList.remove('stil-karton');
+        if (btnPapir) btnPapir.className = aktivnaKlasa;
+        if (btnKarton) btnKarton.className = neaktivnaKlasa;
+      }
+      try { localStorage.setItem('pdf_studio_stil', tip); } catch (e) {}
+    };
+
+    const sacuvanStil = localStorage.getItem('pdf_studio_stil');
+    if (sacuvanStil === 'papir' || sacuvanStil === 'karton') {
+      window.postaviStilStranice(sacuvanStil);
+    }
+
+    window.dodajPraznuA4Stranu = async function() {
+      const novaStrana = {
+        id: generisiIdStrane(),
+        type: 'blank',
+        rotation: 0,
+        thumbUrl: null
+      };
+      if (radneStranice.length === 0) {
+        radneStranice.push(novaStrana);
+        trenutnaStrana = 1;
+        document.getElementById('empty-state-box').classList.add('hidden');
+        document.getElementById('page-wrapper').classList.remove('hidden');
+      } else {
+        radneStranice.splice(trenutnaStrana, 0, novaStrana);
+        trenutnaStrana++;
+      }
+      kesPlatna = {};
+      azurirajNavigaciju();
+      await prikaziStranu(trenutnaStrana, 0);
+      prikaziObavestenje('Ubačen prazan A4 list');
+    };
+
+    window.rotirajTrenutnuStranu = async function() {
+      if (radneStranice.length === 0) return;
+      const str = radneStranice[trenutnaStrana - 1];
+      str.rotation = ((str.rotation || 0) + 90) % 360;
+      str.thumbUrl = null;
+      kesPlatna = {};
+      await prikaziStranu(trenutnaStrana, 0);
+    };
+
+    window.obrisiTrenutnuStranu = async function() {
+      if (radneStranice.length === 0) return;
+      const obrisana = radneStranice.splice(trenutnaStrana - 1, 1)[0];
+      if (obrisana) oznaceneStraneId.delete(obrisana.id);
+
+      if (radneStranice.length === 0) {
+        trenutnaStrana = 1;
+        document.getElementById('page-wrapper').classList.add('hidden');
+        document.getElementById('empty-state-box').classList.remove('hidden');
+        azurirajNavigaciju();
+        return;
+      }
+
+      if (trenutnaStrana > radneStranice.length) trenutnaStrana = radneStranice.length;
+      kesPlatna = {};
+      azurirajNavigaciju();
+      await prikaziStranu(trenutnaStrana, 0);
+      prikaziObavestenje('Strana je uklonjena');
+    };
+
+    // --- ORGANIZATOR STRANICA ---
+    window.otvoriKatalogStranica = async function() {
+      if (radneStranice.length === 0) {
+        prikaziObavestenje('Prvo učitajte PDF ili slike');
+        return;
+      }
+      window.zatvoriPodesavanjaModal();
+      const modal = document.getElementById('catalog-modal');
+      if (modal) modal.classList.remove('hidden');
+      await izgradiMrezuKataloga();
+    };
+
+    window.zatvoriKatalogStranica = function() {
+      const modal = document.getElementById('catalog-modal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    async function izgradiMrezuKataloga() {
+      const grid = document.getElementById('catalog-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      for (let idx = 0; idx < radneStranice.length; idx++) {
+        const str = radneStranice[idx];
+        const broj = idx + 1;
+        const oznacena = oznaceneStraneId.has(str.id);
+
+        const kartica = document.createElement('div');
+        kartica.id = `cat-card-${str.id}`;
+        kartica.onclick = () => window.prebaciOznakuStrane(str.id);
+        kartica.className = oznacena
+          ? "group relative rounded-xl p-2.5 bg-emerald-950/30 border-2 border-emerald-500 cursor-pointer transition flex flex-col items-center select-none shadow-lg"
+          : "group relative rounded-xl p-2.5 bg-slate-900 border-2 border-slate-800 hover:border-slate-600 cursor-pointer transition flex flex-col items-center select-none";
+
+        const oznakaTipa = str.type === 'image' ? 'SLIKA' : (str.type === 'blank' ? 'PRAZNO' : 'PDF');
+
+        kartica.innerHTML = `
+          <div class="relative w-full aspect-[1/1.38] bg-slate-800 rounded-lg overflow-hidden flex items-center justify-center mb-2 shadow-inner">
+            <img id="cat-thumb-${str.id}" class="w-full h-full object-contain ${str.thumbUrl ? '' : 'hidden'} bg-white" src="${str.thumbUrl || ''}" alt="Strana ${broj}" />
+            <div id="cat-loader-${str.id}" class="${str.thumbUrl ? 'hidden' : ''} text-[11px] text-slate-400 font-bold">Učitavanje...</div>
+            
+            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] font-black text-slate-300 border border-slate-700">${oznakaTipa}</span>
+
+            <div id="cat-check-${str.id}" class="absolute top-2 right-2 w-6 h-6 rounded-lg ${oznacena ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'bg-slate-900/80 border-slate-600 text-transparent'} border flex items-center justify-center transition shadow">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="w-full flex items-center justify-between px-1 mb-1.5">
+            <span class="text-xs font-black text-slate-200">Strana ${broj}</span>
+            <button onclick="event.stopPropagation(); window.otvoriStranuIzKataloga(${broj})" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 underline">
+              Prikaži
+            </button>
+          </div>
+
+          <div class="w-full grid grid-cols-4 gap-1 pt-1 border-t border-slate-800" onclick="event.stopPropagation()">
+            <button onclick="window.pomeriStranuUKatalogu(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center transition" title="Pomeri levo">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+            <button onclick="window.pomeriStranuUKatalogu(${idx}, 1)" ${idx === radneStranice.length - 1 ? 'disabled' : ''} class="py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center transition" title="Pomeri desno">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+            <button onclick="window.rotirajStranuUKatalogu(${idx})" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 flex items-center justify-center transition" title="Rotiraj 90°">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </button>
+            <button onclick="window.obrisiStranuUKatalogu(${idx})" class="py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-rose-300 hover:text-white flex items-center justify-center transition" title="Obriši stranu">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        `;
+        grid.appendChild(kartica);
+      }
+
+      osveziBrojacOznacenih();
+
+      for (let idx = 0; idx < radneStranice.length; idx++) {
+        const str = radneStranice[idx];
+        if (!str.thumbUrl) {
+          try {
+            const thumbCanvas = await renderujStranicuNaOffCanvas(str, 340, 260, 1, idx + 1, radneStranice.length);
+            str.thumbUrl = thumbCanvas.toDataURL('image/jpeg', 0.8);
+          } catch (e) {}
+        }
+        const imgEl = document.getElementById(`cat-thumb-${str.id}`);
+        const loaderEl = document.getElementById(`cat-loader-${str.id}`);
+        if (imgEl && str.thumbUrl) {
+          imgEl.src = str.thumbUrl;
+          imgEl.classList.remove('hidden');
+          if (loaderEl) loaderEl.classList.add('hidden');
+        }
+      }
+    }
+
+    window.pomeriStranuUKatalogu = async function(indeks, smer) {
+      const noviIndeks = indeks + smer;
+      if (noviIndeks < 0 || noviIndeks >= radneStranice.length) return;
+      const temp = radneStranice[indeks];
+      radneStranice[indeks] = radneStranice[noviIndeks];
+      radneStranice[noviIndeks] = temp;
+
+      kesPlatna = {};
+      radneStranice.forEach(s => { s.thumbUrl = null; });
+      azurirajNavigaciju();
+      await prikaziStranu(trenutnaStrana, 0);
+      await izgradiMrezuKataloga();
+    };
+
+    window.rotirajStranuUKatalogu = async function(indeks) {
+      const str = radneStranice[indeks];
+      if (!str) return;
+      str.rotation = ((str.rotation || 0) + 90) % 360;
+      str.thumbUrl = null;
+      kesPlatna = {};
+      if (indeks + 1 === trenutnaStrana) {
+        await prikaziStranu(trenutnaStrana, 0);
+      }
+      await izgradiMrezuKataloga();
+    };
+
+    window.obrisiStranuUKatalogu = async function(indeks) {
+      const obrisana = radneStranice.splice(indeks, 1)[0];
+      if (obrisana) oznaceneStraneId.delete(obrisana.id);
+
+      if (radneStranice.length === 0) {
+        window.zatvoriKatalogStranica();
+        document.getElementById('page-wrapper').classList.add('hidden');
+        document.getElementById('empty-state-box').classList.remove('hidden');
+        azurirajNavigaciju();
+        return;
+      }
+
+      if (trenutnaStrana > radneStranice.length) trenutnaStrana = radneStranice.length;
+      kesPlatna = {};
+      radneStranice.forEach(s => { s.thumbUrl = null; });
+      azurirajNavigaciju();
+      await prikaziStranu(trenutnaStrana, 0);
+      await izgradiMrezuKataloga();
+    };
+
+    window.prebaciOznakuStrane = function(id) {
+      if (oznaceneStraneId.has(id)) {
+        oznaceneStraneId.delete(id);
+      } else {
+        oznaceneStraneId.add(id);
+      }
+      const kartica = document.getElementById(`cat-card-${id}`);
+      const check = document.getElementById(`cat-check-${id}`);
+      const oznacena = oznaceneStraneId.has(id);
+      if (kartica && check) {
+        kartica.className = oznacena
+          ? "group relative rounded-xl p-2.5 bg-emerald-950/30 border-2 border-emerald-500 cursor-pointer transition flex flex-col items-center select-none shadow-lg"
+          : "group relative rounded-xl p-2.5 bg-slate-900 border-2 border-slate-800 hover:border-slate-600 cursor-pointer transition flex flex-col items-center select-none";
+        check.className = `absolute top-2 right-2 w-6 h-6 rounded-lg ${oznacena ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'bg-slate-900/80 border-slate-600 text-transparent'} border flex items-center justify-center transition shadow`;
+      }
+      osveziBrojacOznacenih();
+    };
+
+    window.oznaciStrane = function(rezim) {
+      oznaceneStraneId.clear();
+      if (rezim === 'sve') {
+        radneStranice.forEach(s => oznaceneStraneId.add(s.id));
+      }
+      izgradiMrezuKataloga();
+    };
+
+    window.otvoriStranuIzKataloga = function(broj) {
+      window.zatvoriKatalogStranica();
+      window.idiNaStranu(broj);
+    };
+
+    function osveziBrojacOznacenih() {
+      const broj = oznaceneStraneId.size;
+      const badge = document.getElementById('selected-count-badge');
+      const btnPrint = document.getElementById('btn-confirm-print');
+      const btnExport = document.getElementById('btn-export-selected');
+
+      if (badge) badge.innerText = broj === 1 ? '1 strana' : `${broj} strane/a`;
+      [btnPrint, btnExport].forEach(btn => {
+        if (!btn) return;
+        btn.disabled = broj === 0;
+        btn.classList.toggle('opacity-40', broj === 0);
+        btn.classList.toggle('pointer-events-none', broj === 0);
+      });
+    }
+
+    // Ugrađivanje hedera, futera i vodenog žiga direktno na PDF stranicu visoke rezolucije
+    async function ugradiOznakeUPdfStranu(noviPdf, pdfPage, brojStrane, ukupnoStrana) {
+      if (!imaAktivnihOznaka()) return;
+      const { width, height } = pdfPage.getSize();
+      const skala = 2.2;
+      const overlayCanvas = document.createElement('canvas');
+      overlayCanvas.width = Math.round(width * skala);
+      overlayCanvas.height = Math.round(height * skala);
+
+      iscrtajOznakeStraniceNaCanvas(overlayCanvas, brojStrane, ukupnoStrana);
+      const pngDataUrl = overlayCanvas.toDataURL('image/png');
+      const pngImage = await noviPdf.embedPng(pngDataUrl);
+      pdfPage.drawImage(pngImage, { x: 0, y: 0, width, height });
+    }
+
+    // --- KREIRANJE I IZVOZ NOVOG PDF DOKUMENTA ---
+    window.izveziNoviPdf = async function(samoOznacene = false) {
+      if (radneStranice.length === 0) {
+        prikaziObavestenje('Nema stranica za čuvanje');
+        return;
+      }
+
+      const listaZaIzvoz = samoOznacene
+        ? radneStranice.filter(s => oznaceneStraneId.has(s.id))
+        : radneStranice;
+
+      if (listaZaIzvoz.length === 0) {
+        prikaziObavestenje('Niste označili nijednu stranu');
+        return;
+      }
+
+      prikaziObavestenje('Sklapanje novog PDF dokumenta...');
+
+      try {
+        const { PDFDocument, degrees } = PDFLib;
+        const noviPdf = await PDFDocument.create();
+        const kesIzvornihPdf = new Map();
+        const rezimUklapanja = document.getElementById('select-image-fit')?.value || 'a4-fit';
+        const ukupnoZaIzvoz = listaZaIzvoz.length;
+
+        for (let i = 0; i < ukupnoZaIzvoz; i++) {
+          const str = listaZaIzvoz[i];
+          const rot = (str.rotation || 0) % 360;
+          let kreiranaStrana;
+
+          if (str.type === 'pdf') {
+            let izvorniDoc = kesIzvornihPdf.get(str.pdfBytes);
+            if (!izvorniDoc) {
+              izvorniDoc = await PDFDocument.load(str.pdfBytes);
+              kesIzvornihPdf.set(str.pdfBytes, izvorniDoc);
+            }
+            const [kopiranaStrana] = await noviPdf.copyPages(izvorniDoc, [str.pageIndex - 1]);
+            if (rot !== 0) {
+              const trenutnaRot = kopiranaStrana.getRotation().angle || 0;
+              kopiranaStrana.setRotation(degrees((trenutnaRot + rot) % 360));
+            }
+            kreiranaStrana = noviPdf.addPage(kopiranaStrana);
+          } else if (str.type === 'image') {
+            let ugradjenaSlika;
+            if (str.imageMime === 'image/png') {
+              ugradjenaSlika = await noviPdf.embedPng(str.imageDataUrl);
+            } else if (str.imageMime === 'image/jpeg' || str.imageMime === 'image/jpg') {
+              ugradjenaSlika = await noviPdf.embedJpg(str.imageDataUrl);
+            } else {
+              const imgEl = await ucitajSlikuElement(str.imageDataUrl);
+              const c = document.createElement('canvas');
+              c.width = imgEl.naturalWidth;
+              c.height = imgEl.naturalHeight;
+              c.getContext('2d').drawImage(imgEl, 0, 0);
+              ugradjenaSlika = await noviPdf.embedPng(c.toDataURL('image/png'));
+            }
+
+            const imgW = ugradjenaSlika.width;
+            const imgH = ugradjenaSlika.height;
+
+            if (rezimUklapanja === 'original') {
+              kreiranaStrana = noviPdf.addPage([imgW, imgH]);
+              kreiranaStrana.drawImage(ugradjenaSlika, { x: 0, y: 0, width: imgW, height: imgH });
+              if (rot !== 0) kreiranaStrana.setRotation(degrees(rot));
+            } else {
+              const jePolozeno = imgW > imgH;
+              const pageW = jePolozeno ? 841.89 : 595.28;
+              const pageH = jePolozeno ? 595.28 : 841.89;
+              const margina = rezimUklapanja === 'a4-full' ? 0 : 28;
+
+              const dostupnoW = pageW - margina * 2;
+              const dostupnoH = pageH - margina * 2;
+              const skala = Math.min(dostupnoW / imgW, dostupnoH / imgH);
+
+              const drawW = imgW * skala;
+              const drawH = imgH * skala;
+              const posX = (pageW - drawW) / 2;
+              const posY = (pageH - drawH) / 2;
+
+              kreiranaStrana = noviPdf.addPage([pageW, pageH]);
+              kreiranaStrana.drawImage(ugradjenaSlika, { x: posX, y: posY, width: drawW, height: drawH });
+              if (rot !== 0) kreiranaStrana.setRotation(degrees(rot));
+            }
+          } else {
+            kreiranaStrana = noviPdf.addPage([595.28, 841.89]);
+            if (rot !== 0) kreiranaStrana.setRotation(degrees(rot));
+          }
+
+          await ugradiOznakeUPdfStranu(noviPdf, kreiranaStrana, i + 1, ukupnoZaIzvoz);
+        }
+
+        const pdfBytes = await noviPdf.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const sirovNaziv = (document.getElementById('doc-title-input')?.value || 'Novi_PDF_Dokument').trim();
+        const cistNaziv = sirovNaziv.replace(/[^a-zA-Z0-9čćžšđČĆŽŠĐ_\-\s]/g, '').trim().replace(/\s+/g, '_') || 'Novi_PDF_Dokument';
+        const sufiks = samoOznacene ? '_izbor' : '';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${cistNaziv}${sufiks}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+
+        prikaziObavestenje(`Sačuvan PDF (${ukupnoZaIzvoz} str.)`);
+      } catch (err) {
+        prikaziObavestenje('Greška pri kreiranju PDF dokumenta');
+      }
+    };
+
+    // --- ŠTAMPA ODABRANIH STRANICA ---
+    window.stampajOdabraneStrane = async function() {
+      const listaZaStampu = radneStranice.filter(s => oznaceneStraneId.has(s.id));
+      if (listaZaStampu.length === 0) return;
+
+      const btnText = document.getElementById('btn-confirm-print-text');
+      const staraPoruka = btnText ? btnText.innerText : 'Štampaj označeno';
+      if (btnText) btnText.innerText = 'Priprema za štampu...';
+
+      const area = document.getElementById('print-single-area');
+      if (!area) return;
+      area.innerHTML = '';
+
+      for (let i = 0; i < listaZaStampu.length; i++) {
+        const str = listaZaStampu[i];
+        const c = await renderujStranicuNaOffCanvas(str, 1600, 1200, 1.5, i + 1, listaZaStampu.length);
+        const list = document.createElement('div');
+        list.className = 'print-page-sheet';
+        const img = document.createElement('img');
+        img.src = c.toDataURL('image/png');
+        list.appendChild(img);
+        area.appendChild(list);
+      }
+
+      if (btnText) btnText.innerText = staraPoruka;
+      area.classList.remove('hidden');
+      setTimeout(() => {
+        window.print();
+        area.classList.add('hidden');
+      }, 200);
+    };
+  </script>
+</body>
+</html>
