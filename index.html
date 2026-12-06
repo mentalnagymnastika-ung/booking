@@ -2226,12 +2226,30 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (event.activityType === 'kucni_sef' && event.parentProjectId) {
         const maticnaIgra = state.events.find(e => e.id === event.parentProjectId);
         const lokalneKarte = new Set(JSON.parse(safeStorage.getItem('my_user_tickets') || '[]'));
+        const poznatiBrojevi = new Set();
         const sacuvaniBroj = (safeStorage.getItem('edubooker_last_card') || '').toUpperCase().trim();
-        const preuzeoMaticnu = state.bookings.some(b =>
-          b.eventId === event.parentProjectId &&
-          b.status !== 'otkazano' &&
-          (lokalneKarte.has(b.id) || (sacuvaniBroj && String(b.memberCode || '').toUpperCase().trim() === sacuvaniBroj))
-        );
+        if (sacuvaniBroj) poznatiBrojevi.add(sacuvaniBroj);
+
+        const prijavljeniEmail = (state.googleUser && state.googleUser.email) ? state.googleUser.email.toLowerCase().trim() : '';
+        const prijavljeniUid = (state.googleUser && !state.googleUser.isAnonymous) ? state.googleUser.uid : '';
+
+        if (prijavljeniEmail) {
+          (state.membersList || []).forEach(m => {
+            if (m.email && m.email.toLowerCase().trim() === prijavljeniEmail && m.card) {
+              poznatiBrojevi.add(String(m.card).toUpperCase().trim());
+            }
+          });
+        }
+
+        const preuzeoMaticnu = state.bookings.some(b => {
+          if (b.eventId !== event.parentProjectId || b.status === 'otkazano') return false;
+          const poId = lokalneKarte.has(b.id);
+          const poBroju = b.memberCode && poznatiBrojevi.has(String(b.memberCode).toUpperCase().trim());
+          const poEmailu = prijavljeniEmail && b.email && b.email.toLowerCase().trim() === prijavljeniEmail;
+          const poUidu = prijavljeniUid && b.userId && b.userId === prijavljeniUid;
+          return poId || poBroju || poEmailu || poUidu;
+        });
+
         if (!preuzeoMaticnu) {
           const nazivIgre = maticnaIgra ? maticnaIgra.title : 'polaznu igru';
           showNotification(`Prvo preuzmite i rešite „${nazivIgre}“, a zatim otključajte njen Kućni sef.`, "warning");
