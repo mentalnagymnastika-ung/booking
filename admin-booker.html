@@ -236,7 +236,7 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
               <select id="admin-domain-filter" onchange="window.promeniDomenFilter(this.value)" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-indigo-950 focus:outline-none focus:border-indigo-500">
                 <option value="all">Svi domeni (4)</option>
                 <option value="projektni">1. Projektni programi</option>
@@ -247,6 +247,7 @@
               <select id="admin-partner-filter" onchange="window.promeniPartnerFilter(this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-slate-800 focus:outline-none focus:border-indigo-500">
                 <option value="all">Svi partneri i oblasti</option>
               </select>
+              <input id="admin-events-search-input" type="text" oninput="window.promeniPretraguDogadjaja(this.value)" placeholder="Pretraži po nazivu, broju (#), vrtiću..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white w-full sm:w-64" />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -1570,6 +1571,7 @@
       adminSubTab: 'scanner',
       adminDomainFilter: 'all',
       adminPartnerFilter: 'all',
+      adminEventSearch: '',
       histogramPeriod: '7d',
       calendarViewDate: new Date(),
       selectedScanDateKey: null,
@@ -2024,6 +2026,7 @@
     window.promeniFilterGrupeClanova = function(val) { state.activeMemberGroup = val; renderUI(); };
     window.promeniPartnerFilter = function(val) { state.adminPartnerFilter = val; renderUI(); };
     window.promeniDomenFilter = function(val) { state.adminDomainFilter = val; renderUI(); };
+    window.promeniPretraguDogadjaja = function(val) { state.adminEventSearch = val; renderUI(); };
     window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
     window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
     window.promeniPeriodHistograma = function(period) { state.histogramPeriod = period; renderUI(); };
@@ -3608,6 +3611,20 @@
       if (state.adminPartnerFilter !== 'all') {
         prikazDogadjaja = prikazDogadjaja.filter(e => e.category === state.adminPartnerFilter);
       }
+      const pojamPretrage = (state.adminEventSearch || '').toLowerCase().trim();
+      if (pojamPretrage) {
+        prikazDogadjaja = prikazDogadjaja.filter(e => {
+          const nazivPartnera = (state.categories.find(c => c.id === e.category)?.name || '').toLowerCase();
+          return (
+            (e.title && e.title.toLowerCase().includes(pojamPretrage)) ||
+            (e.ordinalNumber && String(e.ordinalNumber).toLowerCase().includes(pojamPretrage)) ||
+            (e.location && e.location.toLowerCase().includes(pojamPretrage)) ||
+            (e.schoolGroupTag && e.schoolGroupTag.toLowerCase().includes(pojamPretrage)) ||
+            (e.trailCode && e.trailCode.toLowerCase().includes(pojamPretrage)) ||
+            nazivPartnera.includes(pojamPretrage)
+          );
+        });
+      }
 
       const adminEventsList = document.getElementById('admin-events-list');
       if (adminEventsList) {
@@ -3722,26 +3739,33 @@
             ? 'bg-slate-200/80 border-2 border-slate-300 opacity-80'
             : 'bg-white border-2 border-emerald-200/90 shadow-sm';
 
+          const slicicaPlakataHtml = evt.image
+            ? `<img src="${evt.image}" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-slate-200 shadow-xs shrink-0 bg-slate-100" />`
+            : `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-2xl text-slate-400 shrink-0">🖼️</div>`;
+
           return `
             <div class="p-4 sm:p-5 rounded-3xl ${karticaOkvir} flex flex-col gap-4 transition">
               <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div class="space-y-2 min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    ${statusVidljivostiBedz}
-                    ${domenBedz}
-                    <span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${cat.name}</span>
-                    ${dodaciOznake}
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-md">#${evt.ordinalNumber || '01'}</span>
-                    <h4 class="text-lg font-black ${jeZamrznut ? 'text-slate-600' : 'text-slate-950'} truncate">${evt.title}</h4>
-                  </div>
-                  <p class="text-xs text-slate-600 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno mesta: <span class="text-emerald-700 font-black">${remaining}/${evt.totalSeats}</span></p>
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                  ${slicicaPlakataHtml}
+                  <div class="space-y-2 min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${statusVidljivostiBedz}
+                      ${domenBedz}
+                      <span class="text-[11px] font-black bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${cat.name}</span>
+                      ${dodaciOznake}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-md">#${evt.ordinalNumber || '01'}</span>
+                      <h4 class="text-lg font-black ${jeZamrznut ? 'text-slate-600' : 'text-slate-950'} truncate">${evt.title}</h4>
+                    </div>
+                    <p class="text-xs text-slate-600 font-bold">📍 ${evt.location} • 📅 ${evt.startDate || evt.date} • Slobodno mesta: <span class="text-emerald-700 font-black">${remaining}/${evt.totalSeats}</span></p>
                   <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-black">
                     <span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 rounded-lg">👀 Otvaranja: ${ukupnoPregleda}</span>
                     <span class="bg-amber-50 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-lg">🔄 Okreti plakata: ${ukupnoOkreta}</span>
                     <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-lg">📤 Deljenja: ${ukupnoDeljenja}</span>
                     <span class="bg-teal-50 text-teal-900 border border-teal-200 px-2.5 py-0.5 rounded-lg">📈 Konverzija: ${stopaKonverzije}% (${bookedCount})</span>
+                  </div>
                   </div>
                 </div>
 
