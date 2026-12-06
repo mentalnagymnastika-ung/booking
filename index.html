@@ -6568,12 +6568,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const odrediBojeKalendara = (ev) => {
         if (ev.colorMode === 'custom') {
           return {
+            isCustom: true,
             header: ev.calHeaderColor || '#e11d48',
-            bg: ev.calBgColor || '#4f46e5',
-            text: ev.calTextColor || '#ffffff'
+            bg: ev.calBgColor || '#ffffff',
+            text: ev.calTextColor || '#0f172a'
           };
         }
-        return { header: '#e11d48', bg: '#4f46e5', text: '#ffffff' };
+        return { isCustom: false, header: '#e11d48', bg: '', text: '' };
       };
 
       const eventsGrid = document.getElementById('events-grid');
@@ -6652,35 +6653,41 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                 </div>
               `);
 
+          const stilPodlogeKal = bojeKal.isCustom ? `background-color: ${bojeKal.bg};` : '';
+          const stilTekstaKal = bojeKal.isCustom ? `color: ${bojeKal.text};` : '';
+          const klasaPodlogeAktivno = bojeKal.isCustom ? 'border-slate-300' : 'border-emerald-300 bg-gradient-to-b from-emerald-50/60 via-white to-slate-100';
+          const klasaPodlogeNajava = bojeKal.isCustom ? 'border-slate-300' : 'border-amber-300 bg-gradient-to-b from-amber-50/70 via-white to-slate-100';
+          const klasaTekstaDatuma = bojeKal.isCustom ? '' : 'text-slate-900';
+
           const kalendarKockaHtml = jeUToku
             ? `
-              <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-emerald-50/60 via-white to-slate-100 shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-emerald-500 transition">
+              <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" style="${stilPodlogeKal}" class="rounded-2xl border-2 ${klasaPodlogeAktivno} shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-emerald-500 transition">
                 <div style="background-color: ${bojeKal.header};" class="h-4 w-full flex items-center justify-around px-4 shadow-xs">
                   <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                   <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                 </div>
                 <div class="flex-1 py-1.5 px-2 flex flex-col items-center justify-center leading-none select-none">
-                  <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
+                  <span style="${stilTekstaKal}" class="text-xs sm:text-sm font-black ${klasaTekstaDatuma} tracking-wider">${triDatuma.pocetak}</span>
                   <div class="my-1 w-full bg-emerald-600 active-shine text-white font-black text-xs sm:text-sm py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
                     AKTIVNO
                   </div>
-                  <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
+                  <span style="${stilTekstaKal}" class="text-xs sm:text-sm font-black ${klasaTekstaDatuma} tracking-wider">${triDatuma.kraj}</span>
                 </div>
               </div>
             `
             : (jeNajava
               ? `
-                <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" class="rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-50/70 via-white to-slate-100 shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-amber-500 transition">
+                <div onclick="event.stopPropagation(); openBookingModal('${evt.id}')" style="${stilPodlogeKal}" class="rounded-2xl border-2 ${klasaPodlogeNajava} shadow-inner overflow-hidden flex flex-col cursor-pointer hover:border-amber-500 transition">
                   <div style="background-color: ${bojeKal.header};" class="h-4 w-full flex items-center justify-around px-4 shadow-xs">
                     <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                     <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
                   </div>
                   <div class="flex-1 py-1.5 px-2 flex flex-col items-center justify-center leading-none select-none">
-                    <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.pocetak}</span>
+                    <span style="${stilTekstaKal}" class="text-xs sm:text-sm font-black ${klasaTekstaDatuma} tracking-wider">${triDatuma.pocetak}</span>
                     <div class="my-1 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs sm:text-sm py-1.5 rounded-xl text-center shadow-sm tracking-widest uppercase">
                       DOLAZI
                     </div>
-                    <span class="text-xs sm:text-sm font-black text-slate-900 tracking-wider">${triDatuma.kraj}</span>
+                    <span style="${stilTekstaKal}" class="text-xs sm:text-sm font-black ${klasaTekstaDatuma} tracking-wider">${triDatuma.kraj}</span>
                   </div>
                 </div>
               `
