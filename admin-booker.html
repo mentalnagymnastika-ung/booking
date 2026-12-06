@@ -3097,16 +3097,16 @@
       window.izaberiIkonuOblasti(ev.subCategory || 'edukacija');
       document.getElementById('event-category').value = ev.category || '';
       document.getElementById('event-ordinal-number').value = ev.ordinalNumber || 1;
-      document.getElementById('event-title').value = evt.title || '';
-      const modeBoja = evt.colorMode || 'auto';
+      document.getElementById('event-title').value = ev.title || '';
+      const modeBoja = ev.colorMode || 'auto';
       const selectBoja = document.getElementById('event-color-mode');
       if (selectBoja) {
         selectBoja.value = modeBoja;
         if (window.promeniRezimBojaKalendara) window.promeniRezimBojaKalendara(modeBoja);
       }
-      if (document.getElementById('event-cal-header-color')) document.getElementById('event-cal-header-color').value = evt.calHeaderColor || '#e11d48';
-      if (document.getElementById('event-cal-bg-color')) document.getElementById('event-cal-bg-color').value = evt.calBgColor || '#4f46e5';
-      if (document.getElementById('event-cal-text-color')) document.getElementById('event-cal-text-color').value = evt.calTextColor || '#ffffff';
+      if (document.getElementById('event-cal-header-color')) document.getElementById('event-cal-header-color').value = ev.calHeaderColor || '#e11d48';
+      if (document.getElementById('event-cal-bg-color')) document.getElementById('event-cal-bg-color').value = ev.calBgColor || '#4f46e5';
+      if (document.getElementById('event-cal-text-color')) document.getElementById('event-cal-text-color').value = ev.calTextColor || '#ffffff';
       document.getElementById('event-description').value = ev.description || '';
       document.getElementById('event-total-seats').value = ev.totalSeats || 10;
       document.getElementById('event-price').value = ev.price || 0;
