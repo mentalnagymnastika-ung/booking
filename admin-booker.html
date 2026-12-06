@@ -1567,7 +1567,7 @@
       isSuperAdmin: false,
       googleUser: null,
       isOnline: true,
-      adminSoundEnabled: false,
+      adminSoundEnabled: safeStorage.getItem('edubooker_admin_sound') === '1',
       adminSubTab: 'scanner',
       adminDomainFilter: 'all',
       adminPartnerFilter: 'all',
@@ -1654,9 +1654,18 @@
         renderUI();
       });
 
+      let inicijalnoUcitanePrijave = false;
       onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bookings'), (snap) => {
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        if (inicijalnoUcitanePrijave) {
+          const imaNovih = snap.docChanges().some(promena => promena.type === 'added');
+          if (imaNovih) {
+            odsvirajDiskretnoZvonce();
+            showNotification("Stigla je nova prijava!", "success");
+          }
+        }
+        inicijalnoUcitanePrijave = true;
         state.bookings = list;
         renderUI();
       });
@@ -1888,19 +1897,26 @@
     };
 
     // --- ZVUČNO OBAVEŠTENJE I MINI KALENDAR OČITAVANJA ---
+    function osveziDugmeZvukaAdmin() {
+      const btn = document.getElementById('btn-toggle-admin-sound');
+      if (!btn) return;
+      if (state.adminSoundEnabled) {
+        btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 transition flex items-center gap-1 cursor-pointer";
+        btn.innerHTML = "<span>🔔</span> Zvuk uključen";
+      } else {
+        btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-100 text-slate-500 border border-slate-200 transition flex items-center gap-1 cursor-pointer";
+        btn.innerHTML = "<span>🔇</span> Zvuk isključen";
+      }
+    }
+
     window.promeniStanjeZvukaAdmin = function() {
       state.adminSoundEnabled = !state.adminSoundEnabled;
-      const btn = document.getElementById('btn-toggle-admin-sound');
-      if (btn) {
-        if (state.adminSoundEnabled) {
-          btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 transition flex items-center gap-1 cursor-pointer";
-          btn.innerHTML = "<span>🔔</span> Zvuk uključen";
-        } else {
-          btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-100 text-slate-500 border border-slate-200 transition flex items-center gap-1 cursor-pointer";
-          btn.innerHTML = "<span>🔇</span> Zvuk isključen";
-        }
-      }
+      safeStorage.setItem('edubooker_admin_sound', state.adminSoundEnabled ? '1' : '0');
+      osveziDugmeZvukaAdmin();
+      if (state.adminSoundEnabled) odsvirajDiskretnoZvonce();
     };
+
+    osveziDugmeZvukaAdmin();
 
     function odsvirajDiskretnoZvonce() {
       if (!state.adminSoundEnabled) return;
