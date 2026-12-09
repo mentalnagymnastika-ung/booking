@@ -3934,6 +3934,89 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
     };
 
+    window.generisiIPreuzmiDiplomuSefa = async function(imePrezime, nazivIgre, bgUrl) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1131;
+      const ctx = canvas.getContext('2d');
+
+      const nacrtajTekstNaLinijama = () => {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 34px Inter, Segoe UI, sans-serif';
+        ctx.fillText(String(nazivIgre || '').toUpperCase(), 800, 704);
+
+        ctx.fillStyle = '#9f1239';
+        ctx.font = '900 52px Georgia, serif';
+        ctx.fillText(String(imePrezime || 'Polaznik'), 800, 792);
+
+        const danas = new Date();
+        const datumTekst = `${String(danas.getDate()).padStart(2, '0')}.${String(danas.getMonth() + 1).padStart(2, '0')}.${danas.getFullYear()}.`;
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 22px Inter, Segoe UI, sans-serif';
+        ctx.fillText(`Novi Sad, ${datumTekst}`, 800, 1055);
+      };
+
+      const preuzmiPng = () => {
+        const link = document.createElement('a');
+        const cistoIme = String(imePrezime || 'Potvrda').replace(/[^a-zA-Z0-9čćžšđČĆŽŠĐ_-]/g, '_');
+        link.download = `Potvrda_o_resenoj_igri_${cistoIme}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+
+      if (bgUrl) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = bgUrl;
+          });
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          nacrtajTekstNaLinijama();
+          preuzmiPng();
+          return;
+        } catch (e) {}
+      }
+
+      // Rezervni vektorski prikaz u stilu Potvrde o rešenoj igri ako slika nije ucitana
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(20, 20, 460, 42);
+      ctx.fillRect(20, 20, 42, 460);
+      ctx.fillStyle = '#d8b4fe';
+      ctx.fillRect(1120, 20, 460, 42);
+      ctx.fillRect(1538, 20, 42, 460);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(20, 1069, 460, 42);
+      ctx.fillRect(20, 651, 42, 460);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(1280, 1069, 300, 42);
+
+      ctx.fillStyle = '#9f1239';
+      ctx.font = '900 185px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('potvrda', 800, 470);
+      ctx.font = 'bold 62px Georgia, serif';
+      ctx.fillText('o rešenoj igri', 800, 550);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(430, 695);
+      ctx.lineTo(1170, 695);
+      ctx.moveTo(430, 795);
+      ctx.lineTo(1170, 795);
+      ctx.stroke();
+
+      nacrtajTekstNaLinijama();
+      preuzmiPng();
+    };
+
     window.aktivniSefPodaci = null;
 
     window.normalizujSifruSefa = function(unos) {
@@ -4003,6 +4086,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const btnSadrzaj = document.getElementById('btn-sef-otvori-sadrzaj');
       const btnTekst = document.getElementById('btn-sef-otvori-tekst');
 
+      let btnDiploma = document.getElementById('btn-sef-preuzmi-diplomu');
+      if (!btnDiploma && btnSadrzaj && btnSadrzaj.parentNode) {
+        btnDiploma = document.createElement('button');
+        btnDiploma.id = 'btn-sef-preuzmi-diplomu';
+        btnDiploma.type = 'button';
+        btnDiploma.className = 'hidden w-full py-3.5 mt-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 rounded-2xl text-sm font-black shadow-lg flex items-center justify-center gap-2 transition cursor-pointer';
+        btnDiploma.innerHTML = '<span>🏆</span> <span>PREUZMI DIPLOMU (POTVRDA)</span>';
+        btnSadrzaj.insertAdjacentElement('afterend', btnDiploma);
+      }
+
       if (jeDvostepeni && etapa === 1) {
         if (ikonicaBox) ikonicaBox.innerText = '🗝️';
         if (oznakaEl) oznakaEl.innerText = '1. BRAVA OTKLJUČANA • SLEDI DEO Б';
@@ -4014,6 +4107,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             window.otvoriPdfSadrzajIzSefa(b, podaci.url1, '2. deo igre');
           };
         }
+        if (btnDiploma) btnDiploma.classList.add('hidden');
         if (komora2) komora2.classList.remove('hidden');
         const inp2 = document.getElementById('sef-sifra-input-2');
         if (inp2) inp2.value = '';
@@ -4028,6 +4122,17 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             window.zatvoriKucniSef();
             window.otvoriPdfSadrzajIzSefa(b, konacniUrl, 'Završni izazov');
           };
+        }
+        if (btnDiploma) {
+          if (podaci.hasDiploma) {
+            btnDiploma.classList.remove('hidden');
+            btnDiploma.onclick = () => {
+              const punoIme = `${b.firstName || ''} ${b.lastName || ''}`.trim() || 'Polaznik';
+              window.generisiIPreuzmiDiplomuSefa(punoIme, b.eventTitle || 'Kućni izazov', podaci.diplomaBgUrl);
+            };
+          } else {
+            btnDiploma.classList.add('hidden');
+          }
         }
         if (komora2) komora2.classList.add('hidden');
       }
@@ -4053,6 +4158,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const url2 = (b.vaultRewardUrl2 || (ev ? ev.vaultRewardUrl2 : '') || '').trim();
       const brojStepena = (String(b.vaultStages || (ev ? ev.vaultStages : '') || '') === '2' || ocekivanaSifra2 !== '') ? 2 : 1;
 
+      const hasDiploma = b.hasVaultDiploma === true || (ev ? ev.hasVaultDiploma === true : false);
+      const podrazumevanaDiplomaUrl = 'https://raw.githubusercontent.com/mentalnagymnastika-ung/nagrade_G2H/main/pdf_booking/diplomica_booker.jpg';
+      const diplomaBgUrl = (b.vaultDiplomaBgUrl || (ev ? ev.vaultDiplomaBgUrl : '') || podrazumevanaDiplomaUrl).trim();
+
       window.aktivniSefPodaci = {
         booking: b,
         brojStepena,
@@ -4061,7 +4170,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         url1,
         sifra2: ocekivanaSifra2,
         poruka2,
-        url2
+        url2,
+        hasDiploma,
+        diplomaBgUrl
       };
 
       const okvir = document.getElementById('kucni-sef-okvir');
