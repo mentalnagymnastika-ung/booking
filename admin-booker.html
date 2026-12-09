@@ -1135,6 +1135,36 @@
                 <input id="event-vault-message-2" type="text" placeholder="Čestitamo! Otključali ste i unutrašnji sef i završni zadatak!" class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800" />
               </div>
             </div>
+
+            <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 space-y-2.5">
+              <label class="flex items-center justify-between cursor-pointer select-none">
+                <span class="text-xs font-black text-amber-950 uppercase tracking-wide flex items-center gap-1.5">
+                  <span>🏆</span> Automatska diploma po otključavanju sefa (Potvrda o rešenoj igri)
+                </span>
+                <input type="checkbox" id="event-vault-diploma-enabled" onchange="window.osveziPrikazDiplomeSefa()" class="w-5 h-5 rounded border-amber-400 text-indigo-600" />
+              </label>
+
+              <div id="box-vault-diploma-url" class="hidden pt-2.5 border-t border-amber-100 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label class="text-[11px] font-bold text-slate-700">Izbor podloge za diplomu:</label>
+                  <select id="event-vault-diploma-mode" onchange="window.promeniRezimPodlogeDiplome(this.value)" class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-black text-amber-950">
+                    <option value="default" selected>Podrazumevana (@Booker potvrda)</option>
+                    <option value="custom">Nova podloga (nalepi link sa GitHuba)</option>
+                  </select>
+                </div>
+
+                <div id="wrapper-custom-diploma-input" class="hidden space-y-1">
+                  <label class="block text-[11px] font-bold text-slate-700">Nalepite link slike sa GitHuba (JPG ili PNG):</label>
+                  <input id="event-vault-diploma-bg-url" type="url" oninput="window.osveziPregledPodlogeDiplome()" placeholder="https://github.com/mentalnagymnastika-ung/nagrade_G2H/blob/main/pdf_booking/..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800" />
+                  <p class="text-[10px] text-slate-500 font-semibold">Možete nalepiti običan link iz pregledača na GitHubu, sistem ga sam prilagođava.</p>
+                </div>
+
+                <div class="flex items-center gap-3 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                  <img id="vault-diploma-preview-img" src="https://raw.githubusercontent.com/mentalnagymnastika-ung/nagrade_G2H/main/pdf_booking/diplomica_booker.jpg" alt="Pregled diplome" class="w-20 h-14 object-cover rounded-lg border border-slate-300 bg-white shrink-0" />
+                  <p id="vault-diploma-preview-label" class="text-[11px] font-bold text-slate-700">Aktivna je podrazumevana podloga (@Booker potvrda).</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- GRADITELJ ZAGONETNIH SOBA I KURSEVA (1 DO N ETAPA) -->
@@ -3101,6 +3131,7 @@
       window.promeniVidljivostSekcijePredavaca(false);
       window.promeniVidljivostKalkulatoraSatnice(false);
       window.proveriPrikazPlacanja(0);
+      window.osveziPrikazDiplomeSefa();
       document.getElementById('modal-event').classList.remove('hidden');
     });
 
@@ -3199,6 +3230,12 @@
       if (document.getElementById('event-vault-password-2')) document.getElementById('event-vault-password-2').value = ev.vaultPassword2 || '';
       if (document.getElementById('event-vault-message-2')) document.getElementById('event-vault-message-2').value = ev.vaultMessage2 || '';
       if (document.getElementById('event-vault-reward-url-2')) document.getElementById('event-vault-reward-url-2').value = ev.vaultRewardUrl2 || '';
+      const cbDiploma = document.getElementById('event-vault-diploma-enabled');
+      if (cbDiploma) cbDiploma.checked = ev.hasVaultDiploma === true;
+      if (document.getElementById('event-vault-diploma-bg-url')) document.getElementById('event-vault-diploma-bg-url').value = ev.vaultDiplomaBgUrl || '';
+      const modeDiplome = ev.vaultDiplomaBgUrl ? 'custom' : 'default';
+      if (document.getElementById('event-vault-diploma-mode')) document.getElementById('event-vault-diploma-mode').value = modeDiplome;
+      window.osveziPrikazDiplomeSefa();
       document.getElementById('event-image-preview').innerHTML = ev.image ? `<img src="${ev.image}" class="w-full h-full object-cover rounded-xl" />` : "🖼️";
 
       const imaKontakt = !!(ev.hasInstructorContact || ev.instructorPhone || ev.instructorEmail);
@@ -3234,6 +3271,47 @@
       }
 
       document.getElementById('modal-event').classList.remove('hidden');
+    };
+
+    const PODRAZUMEVANA_DIPLOMA_URL = 'https://raw.githubusercontent.com/mentalnagymnastika-ung/nagrade_G2H/main/pdf_booking/diplomica_booker.jpg';
+
+    window.osveziPrikazDiplomeSefa = function() {
+      const ukljucena = document.getElementById('event-vault-diploma-enabled')?.checked === true;
+      document.getElementById('box-vault-diploma-url')?.classList.toggle('hidden', !ukljucena);
+      if (ukljucena) {
+        const mode = document.getElementById('event-vault-diploma-mode')?.value || 'default';
+        window.promeniRezimPodlogeDiplome(mode);
+      }
+    };
+
+    window.promeniRezimPodlogeDiplome = function(mode) {
+      const wrapCustom = document.getElementById('wrapper-custom-diploma-input');
+      const urlInput = document.getElementById('event-vault-diploma-bg-url');
+      if (mode === 'default') {
+        wrapCustom?.classList.add('hidden');
+        if (urlInput) urlInput.value = '';
+      } else {
+        wrapCustom?.classList.remove('hidden');
+      }
+      window.osveziPregledPodlogeDiplome();
+    };
+
+    window.osveziPregledPodlogeDiplome = function() {
+      const mode = document.getElementById('event-vault-diploma-mode')?.value || 'default';
+      const rawUnos = (document.getElementById('event-vault-diploma-bg-url')?.value || '').trim();
+      const imgEl = document.getElementById('vault-diploma-preview-img');
+      const lblEl = document.getElementById('vault-diploma-preview-label');
+
+      if (mode === 'custom' && rawUnos) {
+        const cistLink = window.normalizujGitHubPdfLink(rawUnos);
+        if (imgEl) imgEl.src = cistLink;
+        if (lblEl) lblEl.innerText = 'Učitana je nova podloga sa GitHuba.';
+      } else {
+        if (imgEl) imgEl.src = PODRAZUMEVANA_DIPLOMA_URL;
+        if (lblEl) lblEl.innerText = mode === 'custom'
+          ? 'Nalepite link slike iznad (trenutno se prikazuje podrazumevana).'
+          : 'Aktivna je podrazumevana podloga (@Booker potvrda).';
+      }
     };
 
     window.normalizujGitHubPdfLink = function(url) {
@@ -3325,6 +3403,8 @@
         vaultPassword2: jeKucniSefModel ? (document.getElementById('event-vault-password-2')?.value.trim().toUpperCase() || '') : '',
         vaultMessage2: jeKucniSefModel ? (document.getElementById('event-vault-message-2')?.value.trim() || '') : '',
         vaultRewardUrl2: jeKucniSefModel ? window.normalizujGitHubPdfLink(document.getElementById('event-vault-reward-url-2')?.value || '') : '',
+        hasVaultDiploma: jeKucniSefModel ? (document.getElementById('event-vault-diploma-enabled')?.checked === true) : false,
+        vaultDiplomaBgUrl: jeKucniSefModel ? window.normalizujGitHubPdfLink(document.getElementById('event-vault-diploma-bg-url')?.value || '') : '',
         puzzleStages: jeZagonetnaSobaModel ? window.zagonetnaSobaEtape.map(et => ({ ...et, pdfUrl: window.normalizujGitHubPdfLink(et.pdfUrl) })) : [],
         puzzleFinalMessage: jeZagonetnaSobaModel ? (document.getElementById('event-puzzle-final-msg')?.value.trim() || '') : '',
         puzzleFinalUrl: jeZagonetnaSobaModel ? window.normalizujGitHubPdfLink(document.getElementById('event-puzzle-final-url')?.value || '') : '',
