@@ -1970,9 +1970,7 @@
       if (dtEl) dtEl.innerText = infoVreme.danDatum || '';
 
       const prepoznatTip = event.activityType || (event.trailCode ? 'teren' : (event.digitalUrl ? 'digitalni_resurs' : 'radionica'));
-      const eventBookings = state.bookings.filter(b => b.eventId === eventId && b.status !== 'otkazano');
-      const bookedCount = eventBookings.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
-      const remaining = Math.max(0, event.totalSeats - bookedCount);
+      const remaining = window.izracunajSlobodnaMestaPonude(event);
 
       const mozePrijava = event.isActive && infoVreme.jeAktivno && !infoVreme.jeIsteklo && remaining > 0;
 
@@ -2382,16 +2380,14 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const infoVremeProvera = typeof formatirajTerminOdbrojavanje === 'function'
         ? formatirajTerminOdbrojavanje(event.startDate || event.date, event.endDate)
         : { jeAktivno: true, jeIsteklo: false };
-      const aktivneRez = state.bookings.filter(b => b.eventId === eventId && b.status !== 'otkazano');
-      const zauzeto = aktivneRez.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
-      const slobodno = Math.max(0, event.totalSeats - zauzeto);
+      const slobodnoUkupno = window.izracunajSlobodnaMestaPonude(event);
 
       if (!event.isActive || infoVremeProvera.jeIsteklo || !infoVremeProvera.jeAktivno) {
         showNotification("Prijave i zakazivanje za ovaj program su završeni.", "warning");
         return;
       }
-      if (slobodno <= 0) {
-        showNotification("Sva mesta za ovaj program su popunjena.", "warning");
+      if (slobodnoUkupno <= 0) {
+        showNotification("Sva predviđena mesta za sve termine ovog programa su popunjena.", "warning");
         return;
       }
 
@@ -2400,8 +2396,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       state.selectedEventForBooking = event;
 
       const eventBookings = state.bookings.filter(b => b.eventId === eventId && b.status !== 'otkazano');
-      const bookedCount = eventBookings.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
-      const remaining = Math.max(0, event.totalSeats - bookedCount);
+      const remaining = slobodnoUkupno;
 
       const jeSamoZaClanove = event.accessTarget === 'clanovi' || (!event.accessTarget && event.paymentType === 'clanarina');
       document.getElementById('modal-booking-title').innerText = event.title;
@@ -2424,21 +2419,45 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       let specificPillsBox = document.getElementById('booking-specific-dates-pills');
       if (specificPillsBox) specificPillsBox.remove();
+      let fullDayNoticeEl = document.getElementById('booking-full-day-notice');
+      if (fullDayNoticeEl) fullDayNoticeEl.remove();
+
+      const formatirajDatumSr = (iso) => {
+        if (!iso || !iso.includes('-')) return iso;
+        const [y, m, d] = iso.split('-');
+        return `${d}.${m}.${y}.`;
+      };
 
       if (dateChoiceInput) {
         if (buduciPojedinacni.length > 0) {
+          const slobodniDatumi = buduciPojedinacni.filter(dt => window.izracunajSlobodnaMestaPonude(event, dt) > 0);
+          const prviSlobodan = slobodniDatumi[0] || buduciPojedinacni[0];
+
           dateChoiceInput.min = buduciPojedinacni[0];
           dateChoiceInput.max = buduciPojedinacni[buduciPojedinacni.length - 1];
-          dateChoiceInput.value = buduciPojedinacni[0];
+          dateChoiceInput.value = prviSlobodan;
           dateChoiceInput.classList.add('hidden');
+
+          if (window.izracunajSlobodnaMestaPonude(event, buduciPojedinacni[0]) <= 0 && slobodniDatumi.length > 0) {
+            fullDayNoticeEl = document.createElement('div');
+            fullDayNoticeEl.id = 'booking-full-day-notice';
+            fullDayNoticeEl.className = 'mb-2 p-3 bg-amber-50 border border-amber-300 rounded-2xl text-xs font-bold text-amber-950 leading-relaxed';
+            const listaSlobodnihTekst = slobodniDatumi.map(formatirajDatumSr).join(', ');
+            fullDayNoticeEl.innerHTML = `Za <strong>${formatirajDatumSr(buduciPojedinacni[0])}</strong> sva predviđena mesta su popunjena. Slobodni termini su dostupni za: <strong>${listaSlobodnihTekst}</strong>.`;
+            dateChoiceInput.insertAdjacentElement('beforebegin', fullDayNoticeEl);
+          }
 
           specificPillsBox = document.createElement('div');
           specificPillsBox.id = 'booking-specific-dates-pills';
           specificPillsBox.className = 'flex flex-wrap gap-2 mt-1.5';
-          specificPillsBox.innerHTML = buduciPojedinacni.map((dt, idx) => {
-            const [y, m, d] = dt.split('-');
-            const aktivan = idx === 0;
-            return `<button type="button" data-dt="${dt}" onclick="window.izaberiPojedinacniDatumKorisnik('${dt}')" class="booking-dt-pill px-3.5 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${aktivan ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-400'}">📅 ${d}.${m}.${y}.</button>`;
+          specificPillsBox.innerHTML = buduciPojedinacni.map(dt => {
+            const slobodnoTajDan = window.izracunajSlobodnaMestaPonude(event, dt);
+            const jePopunjenDan = slobodnoTajDan <= 0;
+            const aktivan = dt === prviSlobodan;
+            if (jePopunjenDan) {
+              return `<span class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-100 text-slate-400 line-through select-none" title="Sva mesta za ovaj dan su popunjena">📅 ${formatirajDatumSr(dt)} (Popunjeno)</span>`;
+            }
+            return `<button type="button" data-dt="${dt}" onclick="window.izaberiPojedinacniDatumKorisnik('${dt}')" class="booking-dt-pill px-3.5 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${aktivan ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-400'}">📅 ${formatirajDatumSr(dt)}</button>`;
           }).join('');
           dateChoiceInput.insertAdjacentElement('afterend', specificPillsBox);
         } else {
@@ -2463,6 +2482,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           window.azurirajPrikazTerminaSatnice();
         }
       };
+
+      if (buduciPojedinacni.length > 0 && dateChoiceInput && dateChoiceInput.value) {
+        const preostaloInicijalno = window.izracunajSlobodnaMestaPonude(event, dateChoiceInput.value);
+        const seatsLabel = document.getElementById('modal-booking-seats');
+        if (seatsLabel) seatsLabel.innerText = `Još ${preostaloInicijalno}`;
+      }
 
       if (dateChoiceWrapper) {
         if (prikaziIzborDana) {
@@ -5159,7 +5184,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (badgeMainCode) badgeMainCode.innerText = booking.id;
           if (badgeSubtext) badgeSubtext.innerText = "Digitalna radna sveska (Online pristup)";
         } else if (tipAktivnosti === 'individualno') {
-          if (badgeTypeLabel) badgeTypeLabel.innerText = "Pozivnica za zakazani termin";
+          if (badgeTypeLabel) badgeTypeLabel.innerText = "VAUČER zakazanog termina";
           if (badgeMainCode) badgeMainCode.innerText = booking.id;
           if (booking.pairedBookingId) {
             if (badgeSubtext) {
