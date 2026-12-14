@@ -477,6 +477,20 @@
 
       <!-- 5. PANEL: OBJEDINJENE PRIJAVE I UPLATE -->
       <div id="admin-view-prijave" class="admin-view hidden space-y-5">
+        <div id="admin-expired-unpaid-banner" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">⏰</span>
+              <div>
+                <h4 class="text-xs sm:text-sm font-black text-rose-950 uppercase tracking-wide">Istekao rok od 60 min za uplatu (Provera izvoda)</h4>
+                <p class="text-[11px] font-semibold text-rose-800">Termini su i dalje zaključani. Proverite izvod banke, kontaktirajte korisnika ili oslobodite mesto.</p>
+              </div>
+            </div>
+            <span id="admin-expired-unpaid-count" class="px-3 py-1 bg-rose-600 text-white rounded-xl text-xs font-black">0</span>
+          </div>
+          <div id="admin-expired-unpaid-list" class="space-y-2"></div>
+        </div>
+
         <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 class="text-xl font-black text-slate-900">Sve prispele prijave i uplate</h3>
@@ -1366,12 +1380,37 @@
             </div>
 
             <div id="wrapper-specific-dates" class="hidden space-y-2 pt-2 border-t border-slate-200">
-              <label class="block text-xs font-bold text-slate-700">Dodaj još konkretnih datuma (opciono):</label>
+              <label class="block text-xs font-bold text-slate-700">Dodaj još konkretnih datuma (kliknite na datum za izmenu vremena):</label>
               <div class="flex gap-2">
                 <input id="event-extra-date-picker" type="date" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-bold" />
                 <button type="button" onclick="window.dodajPojedinacniDatum()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black cursor-pointer">+ Dodaj datum</button>
               </div>
               <div id="event-specific-dates-list" class="flex flex-wrap gap-1.5"></div>
+
+              <div id="box-edit-single-date-time" class="hidden bg-white border-2 border-indigo-300 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span id="edit-single-date-title" class="text-xs font-black text-indigo-950 uppercase">Podešavanje vremena za datum</span>
+                  <button type="button" onclick="document.getElementById('box-edit-single-date-time').classList.add('hidden')" class="text-xs font-black text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Vreme od:</label>
+                    <input id="edit-single-date-from" type="time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Vreme do:</label>
+                    <input id="edit-single-date-to" type="time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Konkretni termini za ovaj dan (odvojeni zarezom, npr. 17:00, 18:00):</label>
+                  <input id="edit-single-date-slots" type="text" placeholder="npr. 09:00, 10:00, 17:30" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" />
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" onclick="window.obrisiPrilagodjenoVremeDatuma()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-black cursor-pointer">Vrati na opšte vreme</button>
+                  <button type="button" onclick="window.sacuvajPrilagodjenoVremeDatuma()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black cursor-pointer">Sačuvaj vreme za ovaj dan</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2722,6 +2761,7 @@
       if (startEl) {
         startEl.min = danasIso;
         if (startEl.value && startEl.value < danasIso) startEl.value = danasIso;
+        if (mode === 'single_dates') window.iscrtajPojedinacneDatume();
       }
       if (extraEl) {
         extraEl.min = danasIso;
@@ -2775,18 +2815,85 @@
       window.iscrtajPojedinacneDatume();
     };
 
+window.prilagodjenaVremenaPoDatumu = {};
+    window.aktivniDatumZaIzmenuVremena = null;
+
     window.ukloniPojedinacniDatum = function(dt) {
       window.izabraniPojedinacniDatumi = window.izabraniPojedinacniDatumi.filter(x => x !== dt);
-      window.iscrtajPojedinacneDatumi();
+      delete window.prilagodjenaVremenaPoDatumu[dt];
+      if (window.aktivniDatumZaIzmenuVremena === dt) {
+        document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
+        window.aktivniDatumZaIzmenuVremena = null;
+      }
+      window.iscrtajPojedinacneDatume();
     };
 
     window.iscrtajPojedinacneDatume = function() {
       const listEl = document.getElementById('event-specific-dates-list');
       if (!listEl) return;
-      listEl.innerHTML = window.izabraniPojedinacniDatumi.map(dt => {
+      const startVal = document.getElementById('event-start-date')?.value || '';
+      const sviDatumi = Array.from(new Set([startVal, ...window.izabraniPojedinacniDatumi].filter(Boolean))).sort();
+
+      listEl.innerHTML = sviDatumi.map(dt => {
         const [y, m, d] = dt.split('-');
-        return `<span class="inline-flex items-center gap-1.5 bg-indigo-100 text-indigo-950 px-2.5 py-1 rounded-lg text-xs font-black">📅 ${d}.${m}.${y}. <button type="button" onclick="window.ukloniPojedinacniDatum('${dt}')" class="text-rose-600 hover:text-rose-800 cursor-pointer">✕</button></span>`;
+        const custom = window.prilagodjenaVremenaPoDatumu[dt];
+        const oznakaVremena = custom
+          ? ` ⏰ ${custom.slots && custom.slots.length ? custom.slots.join(', ') : `${custom.timeFrom || ''}-${custom.timeTo || ''}`}`
+          : '';
+        const jeStart = dt === startVal;
+        const dugmeObrisi = jeStart
+          ? ''
+          : `<button type="button" onclick="event.stopPropagation(); window.ukloniPojedinacniDatum('${dt}')" class="text-rose-600 hover:text-rose-800 ml-1 cursor-pointer">✕</button>`;
+
+        return `<span onclick="window.otvoriIzmenuVremenaDatuma('${dt}')" title="Kliknite za izmenu vremena za ovaj datum" class="inline-flex items-center gap-1 ${custom ? 'bg-amber-100 border border-amber-300 text-amber-950' : 'bg-indigo-100 text-indigo-950'} px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer hover:opacity-85 transition">📅 ${d}.${m}.${y}.${oznakaVremena}${dugmeObrisi}</span>`;
       }).join('');
+    };
+
+    window.otvoriIzmenuVremenaDatuma = function(dt) {
+      window.aktivniDatumZaIzmenuVremena = dt;
+      const [y, m, d] = dt.split('-');
+      const box = document.getElementById('box-edit-single-date-time');
+      const titleEl = document.getElementById('edit-single-date-title');
+      const fromEl = document.getElementById('edit-single-date-from');
+      const toEl = document.getElementById('edit-single-date-to');
+      const slotsEl = document.getElementById('edit-single-date-slots');
+
+      if (titleEl) titleEl.innerText = `Vreme za datum: ${d}.${m}.${y}.`;
+      const postojeci = window.prilagodjenaVremenaPoDatumu[dt];
+      if (postojeci) {
+        if (fromEl) fromEl.value = postojeci.timeFrom || '';
+        if (toEl) toEl.value = postojeci.timeTo || '';
+        if (slotsEl) slotsEl.value = Array.isArray(postojeci.slots) ? postojeci.slots.join(', ') : '';
+      } else {
+        if (fromEl) fromEl.value = document.getElementById('calc-start-1')?.value || '08:00';
+        if (toEl) toEl.value = '';
+        if (slotsEl) slotsEl.value = '';
+      }
+      box?.classList.remove('hidden');
+    };
+
+    window.sacuvajPrilagodjenoVremeDatuma = function() {
+      const dt = window.aktivniDatumZaIzmenuVremena;
+      if (!dt) return;
+      const timeFrom = (document.getElementById('edit-single-date-from')?.value || '').trim();
+      const timeTo = (document.getElementById('edit-single-date-to')?.value || '').trim();
+      const rawSlots = (document.getElementById('edit-single-date-slots')?.value || '').trim();
+      const slots = rawSlots
+        ? rawSlots.split(',').map(s => s.trim()).filter(Boolean)
+        : (timeFrom ? [timeFrom] : []);
+
+      window.prilagodjenaVremenaPoDatumu[dt] = { timeFrom, timeTo, slots };
+      document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
+      window.iscrtajPojedinacneDatume();
+      showNotification("Vreme za izabrani datum je sačuvano.", "success");
+    };
+
+    window.obrisiPrilagodjenoVremeDatuma = function() {
+      const dt = window.aktivniDatumZaIzmenuVremena;
+      if (!dt) return;
+      delete window.prilagodjenaVremenaPoDatumu[dt];
+      document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
+      window.iscrtajPojedinacneDatume();
     };
 
     window.uskladiBrojTerminaIGratis = function() {
@@ -3267,6 +3374,8 @@
       window.proveriPrikazPlacanja(0);
       window.osveziPrikazDiplomeSefa();
       window.izabraniPojedinacniDatumi = [];
+      window.prilagodjenaVremenaPoDatumu = {};
+      document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
       window.iscrtajPojedinacneDatume();
       if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = 'period_total';
       window.promeniRezimDatumaPonude('period_total');
@@ -3338,6 +3447,8 @@
       const schedMode = ev.scheduleMode || 'period_total';
       if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = schedMode;
       window.izabraniPojedinacniDatumi = Array.isArray(ev.specificDates) ? [...ev.specificDates] : [];
+      window.prilagodjenaVremenaPoDatumu = (ev.customDateSchedules && typeof ev.customDateSchedules === 'object') ? { ...ev.customDateSchedules } : {};
+      document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
       window.iscrtajPojedinacneDatume();
       window.promeniRezimDatumaPonude(schedMode);
       if (document.getElementById('event-service-max-qty')) document.getElementById('event-service-max-qty').value = String(ev.serviceMaxQty || 1);
@@ -3568,6 +3679,7 @@
         instructorEmail: hasInstructorContact ? (document.getElementById('event-instructor-email')?.value.trim() || '') : '',
         scheduleMode,
         specificDates: sviIzabraniDatumi,
+        customDateSchedules: scheduleMode === 'single_dates' ? window.prilagodjenaVremenaPoDatumu : {},
         serviceMaxQty: parseInt(document.getElementById('event-service-max-qty')?.value || '1', 10),
         servicePromoMode: document.getElementById('event-service-promo-mode')?.value || 'standard',
         startDate: startDate,
@@ -4213,6 +4325,9 @@
       }
 
       window.automatskiOcistiIstekleKarte();
+      if (typeof window.proveriIstekleNeplaceneRezervacije === 'function') {
+        window.proveriIstekleNeplaceneRezervacije();
+      }
 
       // 5. Prijave i uplate
       const prijaveBody = document.getElementById('admin-prijave-table-body');
@@ -4264,6 +4379,95 @@
       }
     }
     window.renderUI = renderUI;
+
+    window.poslednjiBrojIsteklihPrijava = 0;
+
+    window.proveriIstekleNeplaceneRezervacije = function() {
+      const banner = document.getElementById('admin-expired-unpaid-banner');
+      const countEl = document.getElementById('admin-expired-unpaid-count');
+      const listEl = document.getElementById('admin-expired-unpaid-list');
+      if (!banner || !listEl) return;
+
+      const sadaMs = Date.now();
+      const satVremenaMs = 60 * 60 * 1000;
+
+      const istekle = (state.bookings || []).filter(b => {
+        const jePlaceno = b.isPaid === true || b.paymentType === 'clanarina_pokriveno' || Number(b.totalPrice || 0) === 0;
+        if (jePlaceno || b.status === 'otkazano') return false;
+        const vremePrijave = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        if (!vremePrijave) return false;
+        return (sadaMs - vremePrijave) >= satVremenaMs;
+      });
+
+      if (istekle.length === 0) {
+        banner.classList.add('hidden');
+        window.poslednjiBrojIsteklihPrijava = 0;
+        return;
+      }
+
+      if (istekle.length > window.poslednjiBrojIsteklihPrijava && typeof window.pustiZvukObavestenja === 'function') {
+        window.pustiZvukObavestenja();
+      }
+      window.poslednjiBrojIsteklihPrijava = istekle.length;
+
+      banner.classList.remove('hidden');
+      if (countEl) countEl.innerText = `${istekle.length}`;
+
+      listEl.innerHTML = istekle.map(b => {
+        const vremePrijave = new Date(b.createdAt).getTime();
+        const kasnjenjeMin = Math.floor((sadaMs - vremePrijave) / 60000);
+        const sati = Math.floor(kasnjenjeMin / 60);
+        const min = kasnjenjeMin % 60;
+        const trajanjeTekst = sati > 0 ? `${sati}h ${min}min` : `${min} min`;
+
+        const punoIme = `${b.firstName || ''} ${b.lastName || ''}`.trim() || 'Polaznik';
+        const nazivPonude = b.eventTitle || 'Program';
+        const datumTermina = b.selectedDate || b.date || '';
+        const satnicaTermina = b.selectedTime ? ` u ${b.selectedTime}` : '';
+        const iznos = Number(b.totalPrice || 0);
+
+        const porukaTekst = `Poštovani/a ${punoIme}, evidentirali smo Vašu prijavu za "${nazivPonude}" (${datumTermina}${satnicaTermina}) u iznosu od ${iznos} din. Kako je prošlo više od sat vremena od rezervacije, molimo Vas da nam potvrdite da li ste izvršili uplatu putem opšte uplatnice ili elektronskog bankarstva kako bismo zadržali Vaš termin zaključanim. Srdačan pozdrav!`;
+        const encodedPoruka = encodeURIComponent(porukaTekst);
+        const encodedSubjekt = encodeURIComponent(`Provera uplate za rezervaciju: ${nazivPonude}`);
+
+        const cistTelefon = String(b.phone || '').replace(/[^0-9]/g, '');
+        const intlTelefon = cistTelefon.startsWith('0') ? `381${cistTelefon.slice(1)}` : cistTelefon;
+
+        const emailDugme = b.email
+          ? `<a href="mailto:${b.email}?subject=${encodedSubjekt}&body=${encodedPoruka}" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black transition">✉️ Pošalji Email</a>`
+          : '';
+        const viberDugme = intlTelefon
+          ? `<a href="viber://chat?number=%2B${intlTelefon}&text=${encodedPoruka}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black transition">💬 Viber poruka</a>`
+          : '';
+        const waDugme = intlTelefon
+          ? `<a href="https://wa.me/${intlTelefon}?text=${encodedPoruka}" target="_blank" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black transition">📱 WhatsApp</a>`
+          : '';
+
+        return `
+          <div class="bg-white border border-rose-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-black text-slate-900">${punoIme}</span>
+                <span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md text-[10px] font-black">Čeka uplatu: ${trajanjeTekst}</span>
+                <span class="text-xs font-black text-indigo-900">${iznos} din</span>
+              </div>
+              <p class="text-[11px] font-semibold text-slate-600">${nazivPonude} (${datumTermina}${satnicaTermina}) • ${b.email || 'Bez imejla'} ${b.phone ? `• ${b.phone}` : ''}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${emailDugme}
+              ${viberDugme}
+              ${waDugme}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    setInterval(() => {
+      if (typeof window.proveriIstekleNeplaceneRezervacije === 'function') {
+        window.proveriIstekleNeplaceneRezervacije();
+      }
+    }, 60000);
 
     // --- BEKAP I SELEKTIVNO VRAĆANJE OGLASA ---
     window.ucitaniOglasiIzFajla = [];
