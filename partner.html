@@ -429,6 +429,25 @@
           <input type="hidden" id="pevent-schedule-mode" value="period_total" />
 
           <!-- =============================================================== -->
+          <!-- KORAK 1: VRSTA USLUGE I OBLAST U KATALOGU                       -->
+          <!-- =============================================================== -->
+          <div id="wizard-step-1" class="wizard-step space-y-5 step-slide-in">
+            <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 text-xs font-semibold text-indigo-950 leading-relaxed">
+              👋 Izaberite šta nudite korisnicima. Prikazane su samo opcije koje su dodeljene vašem partnerskom nalogu.
+            </div>
+
+            <div class="space-y-2.5">
+              <label class="block text-xs font-black text-slate-700 uppercase tracking-wide">1. Vrsta usluge ili događaja *</label>
+              <div id="wizard-activity-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <div id="wizard-subcategory-section" class="space-y-2.5 pt-2 border-t border-slate-200">
+              <label class="block text-xs font-black text-slate-700 uppercase tracking-wide">Oblast u katalogu *</label>
+              <div id="wizard-subcategory-pills" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
           <!-- KORAK 2: SLIKA (EDITOR + KROP + FILTERI + UNDO) I NAZIV PONUDE  -->
           <!-- =============================================================== -->
           <div id="wizard-step-2" class="wizard-step hidden space-y-4 step-slide-in">
@@ -467,6 +486,9 @@
                   </button>
                   <button type="button" onclick="window.imgEditorReset()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer" title="Vrati originalnu sliku">
                     Reset
+                  </button>
+                  <button type="button" onclick="window.otvoriPregledNaslovne()" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-black cursor-pointer">
+                  👁️ Pregled
                   </button>
                   <button type="button" onclick="document.getElementById('pevent-image-file').click()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition cursor-pointer">
                     📷 Druga
@@ -575,60 +597,6 @@
               </div>
               <textarea id="pevent-description" rows="4" lang="sr" spellcheck="true" onblur="window.proveriPravopisPolja('pevent-description', 'spell-box-desc', false)" placeholder="Opišite kako izgleda termin ili radionica, koliko traje i šta je potrebno poneti..." class="w-full bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-900 focus:outline-none resize-none shadow-2xs"></textarea>
               <div id="spell-box-desc" class="hidden"></div>
-            </div>
-
-            <div class="space-y-2.5">
-              <label class="block text-xs font-black text-slate-700 uppercase tracking-wide">1. Vrsta usluge ili događaja *</label>
-              <div id="wizard-activity-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-            </div>
-
-            <div id="wizard-subcategory-section" class="space-y-2.5 pt-2 border-t border-slate-200">
-              <label class="block text-xs font-black text-slate-700 uppercase tracking-wide">Oblast u katalogu *</label>
-              <div id="wizard-subcategory-pills" class="flex flex-wrap gap-2"></div>
-            </div>
-          </div>
-
-          <!-- =============================================================== -->
-          <!-- KORAK 2: SLIKA (PLAKAT) I NAZIV PONUDE                          -->
-          <!-- =============================================================== -->
-          <div id="wizard-step-2" class="wizard-step hidden space-y-5 step-slide-in">
-            <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 text-xs font-semibold text-indigo-950 leading-relaxed">
-              📸 Kao na Instagramu — izaberite jednu lepu fotografiju sa telefona ili računara i upišite jasan naziv ponude.
-            </div>
-
-            <!-- Veliki okvir za fotografiju -->
-            <div class="space-y-2">
-              <input type="file" id="pevent-image-file" accept="image/*" class="hidden" />
-              <div onclick="document.getElementById('pevent-image-file').click()" class="relative w-full h-56 sm:h-64 rounded-3xl bg-white border-2 border-dashed border-indigo-300 hover:border-indigo-500 overflow-hidden flex flex-col items-center justify-center cursor-pointer shadow-sm group transition">
-                <div id="pevent-image-preview" class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 p-4 text-center">
-                  <span class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl shadow-xs group-hover:scale-105 transition">📷</span>
-                  <span class="text-sm font-black text-slate-800">Dodirnite ovde da dodate sliku</span>
-                  <span class="text-xs font-medium text-slate-500">Fotografija iz galerije telefona ili računara</span>
-                </div>
-                <span class="absolute bottom-3 right-3 bg-slate-900/80 text-white text-[11px] font-black px-3 py-1.5 rounded-xl backdrop-blur-sm">
-                  Promeni sliku
-                </span>
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              <label for="pevent-title" class="block text-xs font-black text-slate-800 uppercase tracking-wide">Naziv vaše ponude *</label>
-              <input id="pevent-title" type="text" placeholder="npr. Preventivni pregled posture za decu" class="w-full bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-3.5 text-base font-bold text-slate-950 focus:outline-none shadow-2xs transition" />
-              <p class="text-[11px] text-slate-500 font-medium">Kratak i jasan naslov koji roditelji odmah razumeju.</p>
-            </div>
-          </div>
-
-          <!-- =============================================================== -->
-          <!-- KORAK 3: OPIS, LINK I STORY SLAJDOVI (OPCIONO)                  -->
-          <!-- =============================================================== -->
-          <div id="wizard-step-3" class="wizard-step hidden space-y-5 step-slide-in">
-            <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 text-xs font-semibold text-indigo-950 leading-relaxed">
-              ✍️ U par rečenica napišite šta korisnik dobija i kome je usluga namenjena.
-            </div>
-
-            <div class="space-y-1.5">
-              <label for="pevent-description" class="block text-xs font-black text-slate-800 uppercase tracking-wide">Opis ponude *</label>
-              <textarea id="pevent-description" rows="4" placeholder="Opišite kako izgleda termin ili radionica, koliko traje i šta je potrebno poneti..." class="w-full bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-900 focus:outline-none resize-none shadow-2xs"></textarea>
             </div>
 
             <!-- Digitalni link (samo za Online / PDF) -->
@@ -906,7 +874,7 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-3 gap-1.5">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Početak (sati):</label>
                   <select id="pperiod-start-time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2.5 text-xs font-black text-slate-800"></select>
@@ -1042,6 +1010,53 @@
 
       <button type="button" onclick="document.getElementById('modal-pwa-install').classList.add('hidden')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-black transition cursor-pointer">
         Zatvori
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PREGLED KARTICE NA NASLOVNOJ STRANICI -->
+  <div id="modal-homepage-preview" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+    <div class="w-full max-w-sm space-y-3">
+      <div class="flex items-center justify-between text-white px-1">
+        <span class="text-xs font-black uppercase tracking-wider text-amber-300">Ovako se vidi na naslovnoj stranici</span>
+        <button type="button" onclick="document.getElementById('modal-homepage-preview').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-600 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <!-- Verna kopija kartice iz index.html -->
+      <div class="bg-white border-2 border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col">
+        <div class="relative h-52 w-full overflow-hidden shrink-0 bg-slate-800">
+          <img id="homepage-preview-img" src="" alt="Pregled" class="w-full h-full object-cover object-[50%_20%] block" />
+
+          <div class="absolute top-3 left-3 z-20 pointer-events-none">
+            <div class="bg-emerald-600 border-2 border-white text-white px-3.5 py-1.5 rounded-2xl shadow-xl font-black text-xs flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-white"></span>
+              <span>AKTIVNO</span>
+            </div>
+          </div>
+
+          <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5 pointer-events-none">
+            <div class="w-10 h-10 rounded-2xl bg-white border-2 border-slate-200 text-slate-900 shadow-lg flex items-center justify-center text-base">🤝</div>
+            <div class="w-10 h-9 rounded-2xl bg-white/95 border-2 border-slate-200 text-indigo-700 shadow-lg flex items-center justify-center text-sm font-black">⬇</div>
+          </div>
+        </div>
+
+        <div class="relative bg-white border-t border-slate-950 px-4 pt-4 pb-4 space-y-3">
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2">
+            <span class="inline-block text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-slate-950 text-white">Otvoreno za sve • Članovi</span>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-xs font-black bg-slate-800 text-white px-2 py-0.5 rounded-lg">#01</span>
+            <h4 id="homepage-preview-title" class="text-lg font-black text-slate-950 leading-tight line-clamp-2">Naziv vaše ponude</h4>
+          </div>
+          <div class="border-2 border-indigo-400/80 rounded-full p-1 grid grid-cols-2 items-center gap-1">
+            <div class="text-center text-xs font-black text-slate-900">Slobodno: <span class="text-emerald-600">10</span></div>
+            <div class="py-2 rounded-full text-xs font-black text-center bg-indigo-600 text-white">@Booking</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="document.getElementById('modal-homepage-preview').classList.add('hidden')" class="w-full py-3 bg-white hover:bg-slate-100 text-slate-900 rounded-2xl text-sm font-black shadow-lg cursor-pointer">
+        Vrati se na podešavanje slike
       </button>
     </div>
   </div>
@@ -1198,6 +1213,1067 @@
     }
 
     // =========================================================================
+    // PRIJAVA, SESIJA PARTNERA I REALTIME BAZA (FIRESTORE)
+    // =========================================================================
+    function aktivirajSesijuPartnera(partnerObj) {
+      state.activePartner = partnerObj;
+      safeStorage.setItem('edubooker_active_partner_id', partnerObj.id);
+      document.getElementById('partner-login-screen')?.classList.add('hidden');
+      document.getElementById('partner-workspace')?.classList.remove('hidden');
+      const nameEl = document.getElementById('header-partner-name');
+      const subEl = document.getElementById('header-partner-subtitle');
+      if (nameEl) nameEl.innerText = partnerObj.name;
+      if (subEl) subEl.innerText = partnerObj.email ? `Nalog: ${partnerObj.email}` : `Partnerski kod: ${partnerObj.accessCode || partnerObj.id}`;
+      renderPartnerUI();
+    }
+
+    function proveriAutorizacijuEmaila(email) {
+      const cistEmail = (email || '').toLowerCase().trim();
+      if (!cistEmail) return;
+
+      const pronadjenPartner = state.categories.find(c => c.email && c.email.toLowerCase().trim() === cistEmail);
+      if (pronadjenPartner) {
+        aktivirajSesijuPartnera(pronadjenPartner);
+        return;
+      }
+
+      if (SUPER_ADMIN_EMAILS.includes(cistEmail)) {
+        const picker = document.getElementById('super-admin-partner-picker');
+        const sel = document.getElementById('super-admin-partner-select');
+        if (picker && sel && state.categories.length > 0) {
+          sel.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+          picker.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const errEl = document.getElementById('partner-login-error');
+      if (errEl) {
+        errEl.innerText = `Google nalog (${cistEmail}) nije povezan ni sa jednim partnerom. Obratite se administratoru @Booker mreže da upiše vaš email.`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    window.udjiKaoIzabraniPartner = function() {
+      const sel = document.getElementById('super-admin-partner-select');
+      const izabrani = state.categories.find(c => c.id === sel?.value);
+      if (izabrani) aktivirajSesijuPartnera(izabrani);
+    };
+
+    document.getElementById('btn-partner-google-login')?.addEventListener('click', async () => {
+      document.getElementById('partner-login-error')?.classList.add('hidden');
+      try {
+        const res = await signInWithPopup(auth, googleProvider);
+        state.googleUser = res.user;
+        proveriAutorizacijuEmaila(res.user.email);
+      } catch (err) {
+        showNotification("Prijava preko Google naloga nije uspela.", "warning");
+      }
+    });
+
+    document.getElementById('form-partner-code-login')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('partner-login-error');
+      errEl?.classList.add('hidden');
+      const unetiKod = (document.getElementById('partner-access-code-input')?.value || '').trim().toUpperCase();
+      if (!unetiKod) return;
+
+      const pronadjen = state.categories.find(c => (c.accessCode && c.accessCode.toUpperCase() === unetiKod));
+      if (pronadjen) {
+        aktivirajSesijuPartnera(pronadjen);
+      } else if (errEl) {
+        errEl.innerText = "Nevažeći partnerski kod. Proverite kod koji vam je dodelio administrator.";
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-partner-logout')?.addEventListener('click', async () => {
+      state.activePartner = null;
+      safeStorage.setItem('edubooker_active_partner_id', '');
+      if (state.googleUser) {
+        await signOut(auth).catch(() => {});
+        state.googleUser = null;
+      }
+      document.getElementById('partner-workspace')?.classList.add('hidden');
+      document.getElementById('partner-login-screen')?.classList.remove('hidden');
+    });
+
+    let bazaPokrenuta = false;
+    function pokreniBazu() {
+      if (bazaPokrenuta) return;
+      bazaPokrenuta = true;
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'categories'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.categories = list;
+
+        const sacuvanPartnerId = safeStorage.getItem('edubooker_active_partner_id');
+        if (!state.activePartner && sacuvanPartnerId) {
+          const p = list.find(x => x.id === sacuvanPartnerId);
+          if (p) aktivirajSesijuPartnera(p);
+        } else if (state.googleUser && !state.activePartner) {
+          proveriAutorizacijuEmaila(state.googleUser.email);
+        } else if (state.activePartner) {
+          const azuriran = list.find(x => x.id === state.activePartner.id);
+          if (azuriran) state.activePartner = azuriran;
+        }
+        renderPartnerUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'events'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.events = list;
+        renderPartnerUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'bookings'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.bookings = list;
+        renderPartnerUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'members'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ card: d.id, ...d.data() }));
+        state.membersList = list;
+        renderPartnerUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'scans'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ scanId: d.id, ...d.data() }));
+        list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        state.scanLogs = list;
+        renderPartnerUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'user_subscriptions'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.userSubscriptions = list;
+      });
+    }
+
+    window.switchPartnerTab = function(tab) {
+      state.currentTab = tab;
+      document.querySelectorAll('.ptab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`ptab-${tab}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.pnav-btn').forEach(b => {
+        b.className = "pnav-btn flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer";
+      });
+      const activeBtn = document.getElementById(`pnav-${tab}`);
+      if (activeBtn) {
+        activeBtn.className = "pnav-btn active flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs sm:text-sm font-black bg-indigo-600 text-white shadow-md transition cursor-pointer";
+      }
+
+      if (tab !== 'scanner' && window.html5QrCode?.isScanning) {
+        window.zaustaviQRProveru();
+      }
+      renderPartnerUI();
+    };
+
+    // =========================================================================
+    // PRORAČUN SLOBODNIH MESTA I RASPOREDA TERMINA (USKLAĐENO SA INDEX/ADMIN)
+    // =========================================================================
+    window.izracunajSlobodnaMestaPartner = function(evt) {
+      if (!evt) return 0;
+      const mode = evt.scheduleMode || 'period_total';
+      const aktivne = (state.bookings || []).filter(b => b.eventId === evt.id && b.status !== 'otkazano');
+      const mapaCustom = evt.customDateSchedules || evt.specificDateSchedules || evt.dateSchedules || null;
+
+      const uzmiKapacitetZaDan = (dt) => {
+        const danObj = mapaCustom ? mapaCustom[dt] : null;
+        if (danObj && Array.isArray(danObj.slotObjects) && danObj.slotObjects.length > 0) {
+          const otvoreniBroj = danObj.slotObjects.filter(s => s && s.status === 'open').length;
+          if (otvoreniBroj === 0) return 0;
+          if (mode === 'period_total' || danObj.slotObjects.length > 1 || evt.activityType === 'individualno') {
+            return otvoreniBroj;
+          }
+          return Number(evt.totalSeats || 1);
+        }
+        if (danObj && Array.isArray(danObj.slots)) {
+          if (danObj.slots.length === 0) return 0;
+          if (mode === 'period_total' || danObj.slots.length > 1 || evt.activityType === 'individualno') {
+            return danObj.slots.length;
+          }
+          return Number(evt.totalSeats || 1);
+        }
+        return Number(evt.totalSeats || 0);
+      };
+
+      const sviKonkretniDatumi = Array.from(new Set([
+        ...(Array.isArray(evt.specificDates) ? evt.specificDates : []),
+        ...(mapaCustom ? Object.keys(mapaCustom) : [])
+      ].filter(Boolean))).sort();
+
+      if (sviKonkretniDatumi.length > 0) {
+        const danasIso = new Date().toISOString().split('T')[0];
+        const buduciDatumi = sviKonkretniDatumi.filter(d => d >= danasIso);
+        if (buduciDatumi.length === 0) return 0;
+        return buduciDatumi.reduce((ukupno, dt) => {
+          const zauzetoDan = aktivne
+            .filter(b => (b.selectedDate || b.eventDate) === dt)
+            .reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+          return ukupno + Math.max(0, uzmiKapacitetZaDan(dt) - zauzetoDan);
+        }, 0);
+      }
+
+      const zauzetoUkupno = aktivne.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+      return Math.max(0, Number(evt.totalSeats || 0) - zauzetoUkupno);
+    };
+
+    window.vremeUMinute24hPartner = function(str) {
+      if (!str || !str.includes(':')) return 0;
+      const [h, m] = str.split(':').map(Number);
+      return (h * 60) + (m || 0);
+    };
+
+    window.minuteUVreme24hPartner = function(min) {
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    };
+
+    window.nazivDanaSrpskiPartner = function(isoDatum) {
+      if (!isoDatum || !isoDatum.includes('-')) return '';
+      const [y, m, d] = isoDatum.split('-').map(Number);
+      const dani = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'];
+      const dtObj = new Date(y, m - 1, d);
+      return isNaN(dtObj.getTime()) ? '' : dani[dtObj.getDay()];
+    };
+
+    window.popuni24hOpcijeVremenaPartner = function(selectEl, minMinuta, maxMinuta, izabrano) {
+      if (!selectEl) return;
+      let prepodne = '';
+      let poslepodne = '';
+      for (let m = minMinuta; m <= maxMinuta; m += 15) {
+        const val = window.minuteUVreme24hPartner(m);
+        const sel = val === izabrano ? 'selected' : '';
+        const opt = `<option value="${val}" ${sel}>${val}h</option>`;
+        if (m < 720) prepodne += opt;
+        else poslepodne += opt;
+      }
+      selectEl.innerHTML =
+        (prepodne ? `<optgroup label="Prepodne (00:00 - 11:45)">${prepodne}</optgroup>` : '') +
+        (poslepodne ? `<optgroup label="Poslepodne (12:00 - 24:00)">${poslepodne}</optgroup>` : '');
+    };
+
+    window.partnerPojedinacniDatumi = [];
+    window.partnerPrilagodjenaVremena = {};
+    window.partnerAktivniDatum = null;
+    window.partnerPeriodRaspored = {};
+    window.tempPartnerStoryImages = { 1: '', 2: '', 3: '' };
+
+    window.osveziOgranicenjaKalendaraPartner = function() {
+      const danasIso = new Date().toISOString().split('T')[0];
+      const startEl = document.getElementById('pevent-start-date');
+      const endEl = document.getElementById('pevent-end-date');
+      const extraEl = document.getElementById('pevent-extra-date-picker');
+      const mode = document.getElementById('pevent-schedule-mode')?.value || 'period_total';
+
+      if (startEl) {
+        startEl.min = danasIso;
+        if (startEl.value && startEl.value < danasIso) startEl.value = danasIso;
+        if (mode === 'single_dates') window.iscrtajPojedinacneDatumePartner();
+      }
+      if (extraEl) extraEl.min = danasIso;
+      if (endEl) {
+        const minKraj = (startEl && startEl.value && startEl.value >= danasIso) ? startEl.value : danasIso;
+        endEl.min = minKraj;
+        if (mode === 'single_dates' && startEl && startEl.value) {
+          endEl.value = startEl.value;
+        } else if (endEl.value && endEl.value < minKraj) {
+          endEl.value = minKraj;
+        }
+      }
+    };
+
+    window.promeniRezimDatumaPartner = function(mode) {
+      const hiddenMode = document.getElementById('pevent-schedule-mode');
+      if (hiddenMode) hiddenMode.value = mode;
+
+      const btnPeriod = document.getElementById('btn-mode-period-total');
+      const btnSingle = document.getElementById('btn-mode-single-dates');
+      const endCol = document.getElementById('pwrapper-end-date-col');
+      const specWrap = document.getElementById('pwrapper-specific-dates');
+      const periodCalcWrap = document.getElementById('pbox-period-total-calculator');
+
+      if (btnPeriod && btnSingle) {
+        if (mode === 'single_dates') {
+          btnSingle.className = "text-left p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer";
+          btnPeriod.className = "text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 transition cursor-pointer";
+        } else {
+          btnPeriod.className = "text-left p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer";
+          btnSingle.className = "text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 transition cursor-pointer";
+        }
+      }
+
+      if (mode === 'single_dates') {
+        endCol?.classList.add('hidden');
+        periodCalcWrap?.classList.add('hidden');
+        specWrap?.classList.remove('hidden');
+        window.iscrtajPojedinacneDatumePartner();
+      } else {
+        endCol?.classList.remove('hidden');
+        specWrap?.classList.add('hidden');
+        periodCalcWrap?.classList.remove('hidden');
+
+        const glavniSeatsEl = document.getElementById('pevent-seats');
+        const periodSeatsEl = document.getElementById('pperiod-total-seats-input');
+        if (glavniSeatsEl && periodSeatsEl) {
+          periodSeatsEl.value = glavniSeatsEl.value || '7';
+        }
+
+        const sacuvaniDani = Object.keys(window.partnerPeriodRaspored || {}).sort();
+        if (sacuvaniDani.length > 0) {
+          const daniSet = new Set(sacuvaniDani.map(iso => {
+            const [y, m, d] = iso.split('-').map(Number);
+            return String(new Date(y, m - 1, d).getDay());
+          }));
+          document.querySelectorAll('.pperiod-day-cb').forEach(cb => {
+            cb.checked = daniSet.has(cb.value);
+          });
+          window.osveziStatusSvihDanaPeriodaPartner();
+        }
+        const prviDanPodaci = sacuvaniDani.length > 0 ? window.partnerPeriodRaspored[sacuvaniDani[0]] : null;
+        if (prviDanPodaci) {
+          const durEl = document.getElementById('pperiod-treatment-duration');
+          const pauseEl = document.getElementById('pperiod-treatment-pause');
+          if (durEl && prviDanPodaci.durationMin) durEl.value = String(prviDanPodaci.durationMin);
+          if (pauseEl && prviDanPodaci.pauseMin !== undefined) pauseEl.value = String(prviDanPodaci.pauseMin);
+        }
+
+        const pocetniSat = (prviDanPodaci && prviDanPodaci.timeFrom) ? prviDanPodaci.timeFrom : (document.getElementById('pperiod-start-time')?.value || '17:00');
+        window.popuni24hOpcijeVremenaPartner(document.getElementById('pperiod-start-time'), 0, 1425, pocetniSat);
+        window.iscrtajPeriodTerminePartner();
+      }
+      window.osveziOgranicenjaKalendaraPartner();
+    };
+
+    window.dodajPojedinacniDatumPartner = function() {
+      const danasIso = new Date().toISOString().split('T')[0];
+      const picker = document.getElementById('pevent-extra-date-picker');
+      const val = picker?.value || '';
+      if (!val || val < danasIso) {
+        showNotification("Izaberite današnji ili budući datum.", "warning");
+        return;
+      }
+      const startVal = document.getElementById('pevent-start-date')?.value || '';
+      if (val !== startVal && !window.partnerPojedinacniDatumi.includes(val)) {
+        window.partnerPojedinacniDatumi.push(val);
+        window.partnerPojedinacniDatumi.sort();
+      }
+      if (picker) picker.value = '';
+      window.iscrtajPojedinacneDatumePartner();
+    };
+
+    window.ukloniPojedinacniDatumPartner = function(dt) {
+      window.partnerPojedinacniDatumi = window.partnerPojedinacniDatumi.filter(x => x !== dt);
+      delete window.partnerPrilagodjenaVremena[dt];
+      if (window.partnerAktivniDatum === dt) {
+        document.getElementById('pbox-edit-single-date-time')?.classList.add('hidden');
+        window.partnerAktivniDatum = null;
+      }
+      window.iscrtajPojedinacneDatumePartner();
+    };
+
+    window.iscrtajPojedinacneDatumePartner = function() {
+      const listEl = document.getElementById('pevent-specific-dates-list');
+      if (!listEl) return;
+      const startVal = document.getElementById('pevent-start-date')?.value || '';
+      const sviDatumi = Array.from(new Set([startVal, ...window.partnerPojedinacniDatumi].filter(Boolean))).sort();
+
+      if (sviDatumi.length === 0) {
+        listEl.innerHTML = `<span class="text-xs text-slate-400 font-semibold">Prvo izaberite početni datum iznad.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = sviDatumi.map(dt => {
+        const [y, m, d] = dt.split('-');
+        const custom = window.partnerPrilagodjenaVremena[dt];
+        let oznakaVremena = '';
+        if (custom) {
+          const otvoreni = Array.isArray(custom.slotObjects)
+            ? custom.slotObjects.filter(s => s.status === 'open').map(s => s.time)
+            : (custom.slots || []);
+          const tekstOtvorenih = otvoreni.length ? otvoreni.join(', ') : `${custom.timeFrom || ''}-${custom.timeTo || ''}`;
+          oznakaVremena = ` ⏰ ${tekstOtvorenih}`;
+        }
+        const jeStart = dt === startVal;
+        const dugmeObrisi = jeStart
+          ? ''
+          : `<button type="button" onclick="event.stopPropagation(); window.ukloniPojedinacniDatumPartner('${dt}')" class="text-rose-600 hover:text-rose-800 ml-1 cursor-pointer">✕</button>`;
+
+        return `<span onclick="window.otvoriIzmenuVremenaDatumaPartner('${dt}')" title="Kliknite za podešavanje termina za ovaj dan" class="inline-flex items-center gap-1 ${custom ? 'bg-amber-100 border border-amber-300 text-amber-950' : 'bg-indigo-100 text-indigo-950'} px-2.5 py-1.5 rounded-xl text-xs font-black cursor-pointer hover:opacity-85 transition">📅 ${d}.${m}.${y}.${oznakaVremena}${dugmeObrisi}</span>`;
+      }).join('');
+    };
+
+    window.iscrtajInlineBedzeveDatumaPartner = function(dt) {
+      const wrap = document.getElementById('psingle-date-inline-badges');
+      if (!wrap || !dt) return;
+      const podaci = window.partnerPrilagodjenaVremena[dt];
+      const lista = Array.isArray(podaci?.slotObjects) ? podaci.slotObjects : [];
+      if (lista.length === 0) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = lista.map((s, idx) => {
+        const st = s.status || 'open';
+        const stil = st === 'open'
+          ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+          : (st === 'reserve' ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-500');
+        const oznaka = st === 'open' ? '🟢 Otvoren' : (st === 'reserve' ? '⭐ Rezervni' : '🔒 Zaključan');
+        return `
+          <button type="button" onclick="window.promeniStatusPojedinacnogSlotaPartner('${dt}', ${idx})" class="px-3 py-1.5 rounded-xl border-2 text-xs font-black flex flex-col items-center leading-tight cursor-pointer transition ${stil}">
+            <span>${s.time}h</span>
+            <span class="text-[10px] mt-0.5">${oznaka}</span>
+          </button>
+        `;
+      }).join('');
+    };
+
+    window.promeniStatusPojedinacnogSlotaPartner = function(dt, idx) {
+      const podaci = window.partnerPrilagodjenaVremena[dt];
+      if (!podaci || !Array.isArray(podaci.slotObjects) || !podaci.slotObjects[idx]) return;
+      const redosled = ['open', 'locked', 'reserve'];
+      const trenutni = podaci.slotObjects[idx].status || 'open';
+      podaci.slotObjects[idx].status = redosled[(redosled.indexOf(trenutni) + 1) % redosled.length];
+      podaci.slots = podaci.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+      window.iscrtajInlineBedzeveDatumaPartner(dt);
+      window.iscrtajPojedinacneDatumePartner();
+    };
+
+    window.izracunajTermineZaAktivniDatumPartner = function() {
+      const dt = window.partnerAktivniDatum;
+      const fromEl = document.getElementById('pedit-single-date-from');
+      const toEl = document.getElementById('pedit-single-date-to');
+      const durEl = document.getElementById('pedit-single-date-duration');
+      const pauseEl = document.getElementById('pedit-single-date-pause');
+      const totalMinBadge = document.getElementById('pedit-single-date-total-min');
+      const summaryEl = document.getElementById('psingle-date-calc-summary');
+      if (!dt || !fromEl || !toEl || !durEl || !pauseEl) return;
+
+      const startMin = window.vremeUMinute24hPartner(fromEl.value || '09:00');
+      const endMin = window.vremeUMinute24hPartner(toEl.value || '10:00');
+      const ukupnoMin = Math.max(0, endMin - startMin);
+      if (totalMinBadge) totalMinBadge.innerText = `Ukupno: ${ukupnoMin} min`;
+
+      const trajanje = parseInt(durEl.value, 10);
+      const pauza = Math.max(0, parseInt(pauseEl.value, 10) || 0);
+
+      if (!trajanje || trajanje < 5 || trajanje > ukupnoMin) {
+        if (summaryEl) {
+          summaryEl.innerText = ukupnoMin < 5
+            ? 'Izaberite vreme završetka posle vremena početka.'
+            : `Unesite dužinu termina između 5 i ${ukupnoMin} min.`;
+        }
+        return;
+      }
+
+      const vremena = [];
+      let trenutni = startMin;
+      while (trenutni + trajanje <= endMin && vremena.length < 48) {
+        vremena.push(window.minuteUVreme24hPartner(trenutni));
+        trenutni += trajanje + pauza;
+      }
+
+      const postojeci = window.partnerPrilagodjenaVremena[dt] || {};
+      const stariStatusi = new Map(
+        Array.isArray(postojeci.slotObjects)
+          ? postojeci.slotObjects.map(s => [String(s.time).replace(/h$/i, '').trim(), s.status || 'open'])
+          : []
+      );
+
+      const noviObjekti = vremena.map(t => ({
+        time: t,
+        status: stariStatusi.get(t) || 'open'
+      }));
+
+      const otvoreniSamo = noviObjekti.filter(s => s.status === 'open').map(s => s.time);
+      window.partnerPrilagodjenaVremena[dt] = {
+        timeFrom: fromEl.value,
+        timeTo: toEl.value,
+        durationMin: trajanje,
+        pauseMin: pauza,
+        slots: otvoreniSamo,
+        slotObjects: noviObjekti
+      };
+
+      const broj = vremena.length;
+      const opisPauze = pauza > 0 ? ` + ${pauza} min pauze` : ' (bez pauze)';
+      if (summaryEl) {
+        summaryEl.innerText = `Za ${ukupnoMin} min rada (${trajanje} min${opisPauze}) dobijate: ${broj} ${broj === 1 ? 'termin' : 'termina'}`;
+      }
+
+      window.iscrtajInlineBedzeveDatumaPartner(dt);
+      window.iscrtajPojedinacneDatumePartner();
+    };
+
+    window.uskladiVremePojedinacnogDatumaPartner = function(promenjenPocetak) {
+      const fromEl = document.getElementById('pedit-single-date-from');
+      const toEl = document.getElementById('pedit-single-date-to');
+      if (!fromEl || !toEl) return;
+
+      const startMin = window.vremeUMinute24hPartner(fromEl.value || '09:00');
+      let endMin = window.vremeUMinute24hPartner(toEl.value || '10:00');
+      if (promenjenPocetak || endMin <= startMin) {
+        endMin = Math.min(1440, startMin + 60);
+      }
+
+      window.popuni24hOpcijeVremenaPartner(toEl, Math.min(1440, startMin + 15), 1440, window.minuteUVreme24hPartner(endMin));
+      window.izracunajTermineZaAktivniDatumPartner();
+    };
+
+    window.otvoriIzmenuVremenaDatumaPartner = function(dt) {
+      window.partnerAktivniDatum = dt;
+      const [y, m, d] = dt.split('-');
+      const box = document.getElementById('pbox-edit-single-date-time');
+      const titleEl = document.getElementById('pedit-single-date-title');
+      const fromEl = document.getElementById('pedit-single-date-from');
+      const toEl = document.getElementById('pedit-single-date-to');
+      const durEl = document.getElementById('pedit-single-date-duration');
+      const pauseEl = document.getElementById('pedit-single-date-pause');
+      const totalMinBadge = document.getElementById('pedit-single-date-total-min');
+      const summaryEl = document.getElementById('psingle-date-calc-summary');
+
+      const danUNedelji = window.nazivDanaSrpskiPartner(dt);
+      if (titleEl) titleEl.innerText = `${danUNedelji ? danUNedelji + ', ' : ''}${d}.${m}.${y}.`;
+
+      const postojeci = window.partnerPrilagodjenaVremena[dt];
+      const podrazumevaniPocetak = (postojeci && postojeci.timeFrom) ? postojeci.timeFrom : '09:00';
+      const startMin = window.vremeUMinute24hPartner(podrazumevaniPocetak);
+      const podrazumevaniKraj = (postojeci && postojeci.timeTo && window.vremeUMinute24hPartner(postojeci.timeTo) > startMin)
+        ? postojeci.timeTo
+        : window.minuteUVreme24hPartner(Math.min(1440, startMin + 60));
+
+      window.popuni24hOpcijeVremenaPartner(fromEl, 0, 1425, podrazumevaniPocetak);
+      window.popuni24hOpcijeVremenaPartner(toEl, Math.min(1440, startMin + 15), 1440, podrazumevaniKraj);
+
+      const endMin = window.vremeUMinute24hPartner(podrazumevaniKraj);
+      const ukupnoMin = Math.max(0, endMin - startMin);
+      if (totalMinBadge) totalMinBadge.innerText = `Ukupno: ${ukupnoMin} min`;
+
+      const sacuvanoTrajanje = (postojeci && postojeci.durationMin) ? postojeci.durationMin : 30;
+      const sacuvanaPauza = (postojeci && postojeci.pauseMin !== undefined) ? postojeci.pauseMin : 0;
+      if (durEl) durEl.value = String(sacuvanoTrajanje);
+      if (pauseEl) pauseEl.value = String(sacuvanaPauza);
+
+      let objektiZaDan = [];
+      if (postojeci && Array.isArray(postojeci.slotObjects) && postojeci.slotObjects.length > 0) {
+        objektiZaDan = postojeci.slotObjects.map(s => ({
+          time: String(s.time).replace(/h$/i, '').trim(),
+          status: String(s.status || 'open')
+        }));
+      } else if (postojeci && Array.isArray(postojeci.slots) && postojeci.slots.length > 0) {
+        objektiZaDan = postojeci.slots.map(t => ({
+          time: String(t).replace(/h$/i, '').trim(),
+          status: 'open'
+        }));
+      }
+
+      if (objektiZaDan.length > 0) {
+        window.partnerPrilagodjenaVremena[dt] = {
+          timeFrom: podrazumevaniPocetak,
+          timeTo: podrazumevaniKraj,
+          durationMin: sacuvanoTrajanje,
+          pauseMin: sacuvanaPauza,
+          slots: objektiZaDan.filter(s => s.status === 'open').map(s => s.time),
+          slotObjects: objektiZaDan
+        };
+        const broj = objektiZaDan.length;
+        const opisPauze = sacuvanaPauza > 0 ? ` + ${sacuvanaPauza} min pauze` : ' (bez pauze)';
+        if (summaryEl) {
+          summaryEl.innerText = `Za ${ukupnoMin} min rada (${sacuvanoTrajanje} min${opisPauze}) dobijate: ${broj} ${broj === 1 ? 'termin' : 'termina'}`;
+        }
+        window.iscrtajInlineBedzeveDatumaPartner(dt);
+      } else {
+        window.izracunajTermineZaAktivniDatumPartner();
+      }
+
+      box?.classList.remove('hidden');
+    };
+
+    window.sacuvajPrilagodjenoVremeDatumaPartner = function() {
+      const dt = window.partnerAktivniDatum;
+      if (!dt) return;
+      document.getElementById('pbox-edit-single-date-time')?.classList.add('hidden');
+      window.iscrtajPojedinacneDatumePartner();
+      showNotification("Termini za izabrani datum su potvrđeni.", "success");
+    };
+
+    window.obrisiPrilagodjenoVremeDatumaPartner = function() {
+      const dt = window.partnerAktivniDatum;
+      if (!dt) return;
+      delete window.partnerPrilagodjenaVremena[dt];
+      document.getElementById('pbox-edit-single-date-time')?.classList.add('hidden');
+      window.iscrtajPojedinacneDatumePartner();
+    };
+
+    window.oznaciSveDaneUNedeljiPeriodaPartner = function(cekirano) {
+      document.querySelectorAll('.pperiod-day-cb').forEach(cb => {
+        cb.checked = cekirano;
+      });
+    };
+
+    window.osveziStatusSvihDanaPeriodaPartner = function() {
+      const sviCb = Array.from(document.querySelectorAll('.pperiod-day-cb'));
+      const allCb = document.getElementById('pperiod-day-all');
+      if (allCb && sviCb.length > 0) {
+        allCb.checked = sviCb.every(cb => cb.checked);
+      }
+    };
+
+    window.izracunajTermineZaPeriodPartner = function(tihiRezim = false) {
+      const startDate = document.getElementById('pevent-start-date')?.value || '';
+      const endDate = document.getElementById('pevent-end-date')?.value || '';
+      const ukupnoMesta = Math.max(1, parseInt(document.getElementById('pperiod-total-seats-input')?.value || document.getElementById('pevent-seats')?.value || '1', 10));
+      const seatsEl = document.getElementById('pevent-seats');
+      if (seatsEl) seatsEl.value = String(ukupnoMesta);
+
+      const stikliraniDani = new Set(
+        Array.from(document.querySelectorAll('.pperiod-day-cb:checked')).map(cb => cb.value)
+      );
+      const pocetakSati = document.getElementById('pperiod-start-time')?.value || '17:00';
+      const trajanjeMin = parseInt(document.getElementById('pperiod-treatment-duration')?.value || '30', 10);
+      const pauzaMin = Math.max(0, parseInt(document.getElementById('pperiod-treatment-pause')?.value || '0', 10) || 0);
+
+      if (!startDate || !endDate || endDate < startDate) {
+        if (!tihiRezim) showNotification("Izaberite ispravan početni i krajnji datum perioda.", "warning");
+        return false;
+      }
+      if (stikliraniDani.size === 0) {
+        if (!tihiRezim) showNotification("Štiklirajte bar jedan dan u nedelji.", "warning");
+        return false;
+      }
+      if (!trajanjeMin || trajanjeMin < 5) {
+        if (!tihiRezim) showNotification("Unesite trajanje tretmana u minutima (minimum 5 min).", "warning");
+        return false;
+      }
+
+      const [sy, sm, sd] = startDate.split('-').map(Number);
+      const [ey, em, ed] = endDate.split('-').map(Number);
+      const dOd = new Date(sy, sm - 1, sd);
+      const dDo = new Date(ey, em - 1, ed);
+
+      const odgovarajuciDatumi = [];
+      for (let cur = new Date(dOd); cur <= dDo; cur.setDate(cur.getDate() + 1)) {
+        if (stikliraniDani.has(String(cur.getDay()))) {
+          const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+          odgovarajuciDatumi.push(iso);
+        }
+      }
+
+      if (odgovarajuciDatumi.length === 0) {
+        if (!tihiRezim) showNotification("U izabranom periodu nema nijednog štikliranog dana u nedelji.", "warning");
+        return false;
+      }
+
+      const brojPoDanu = new Map(odgovarajuciDatumi.map(dt => [dt, 0]));
+      for (let i = 0; i < ukupnoMesta; i++) {
+        const dt = odgovarajuciDatumi[i % odgovarajuciDatumi.length];
+        brojPoDanu.set(dt, brojPoDanu.get(dt) + 1);
+      }
+
+      const startMin = window.vremeUMinute24hPartner(pocetakSati);
+      const noviRaspored = {};
+
+      odgovarajuciDatumi.forEach(dt => {
+        const komada = brojPoDanu.get(dt) || 0;
+        if (komada <= 0) return;
+        const slotObjects = [];
+        for (let k = 0; k < komada; k++) {
+          const tMin = startMin + k * (trajanjeMin + pauzaMin);
+          if (tMin + trajanjeMin <= 1440) {
+            slotObjects.push({ time: window.minuteUVreme24hPartner(tMin), status: 'open' });
+          }
+        }
+        if (slotObjects.length > 0) {
+          const poslednjiMin = window.vremeUMinute24hPartner(slotObjects[slotObjects.length - 1].time) + trajanjeMin;
+          noviRaspored[dt] = {
+            timeFrom: pocetakSati,
+            timeTo: window.minuteUVreme24hPartner(Math.min(1440, poslednjiMin)),
+            durationMin: trajanjeMin,
+            pauseMin: pauzaMin,
+            slots: slotObjects.map(s => s.time),
+            slotObjects
+          };
+        }
+      });
+
+      window.partnerPeriodRaspored = noviRaspored;
+      window.iscrtajPeriodTerminePartner();
+      if (!tihiRezim) {
+        showNotification(`Izračunato ${ukupnoMesta} termina raspoređenih na ${Object.keys(noviRaspored).length} dana!`, "success");
+      }
+      return true;
+    };
+
+    window.promeniStatusPeriodSlotaPartner = function(dt, idx) {
+      const podaci = window.partnerPeriodRaspored[dt];
+      if (!podaci || !Array.isArray(podaci.slotObjects) || !podaci.slotObjects[idx]) return;
+      const redosled = ['open', 'locked', 'reserve'];
+      const trenutni = podaci.slotObjects[idx].status || 'open';
+      podaci.slotObjects[idx].status = redosled[(redosled.indexOf(trenutni) + 1) % redosled.length];
+      podaci.slots = podaci.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+      window.iscrtajPeriodTerminePartner();
+    };
+
+    window.iscrtajPeriodTerminePartner = function() {
+      const cont = document.getElementById('pperiod-generated-slots-container');
+      if (!cont) return;
+      const datumi = Object.keys(window.partnerPeriodRaspored || {}).sort();
+      if (datumi.length === 0) {
+        cont.innerHTML = '';
+        return;
+      }
+
+      let ukupnoOtvoreno = 0;
+      const karticeHtml = datumi.map(dt => {
+        const [y, m, d] = dt.split('-');
+        const danNaziv = window.nazivDanaSrpskiPartner(dt);
+        const lista = window.partnerPeriodRaspored[dt]?.slotObjects || [];
+        ukupnoOtvoreno += lista.filter(s => s.status === 'open').length;
+
+        const dugmad = lista.map((s, idx) => {
+          const st = s.status || 'open';
+          const stil = st === 'open'
+            ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+            : (st === 'reserve' ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-500');
+          const oznaka = st === 'open' ? '🟢 Otvoren' : (st === 'reserve' ? '⭐ Rezervni' : '🔒 Zaključan');
+          return `
+            <button type="button" onclick="window.promeniStatusPeriodSlotaPartner('${dt}', ${idx})" class="px-2.5 py-1.5 rounded-xl border-2 text-xs font-black flex flex-col items-center leading-tight cursor-pointer transition ${stil}">
+              <span>${s.time}h</span>
+              <span class="text-[9px] mt-0.5">${oznaka}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-xs font-black text-indigo-950">📅 ${danNaziv}, ${d}.${m}.${y}.</div>
+            <div class="flex flex-wrap gap-1.5">${dugmad}</div>
+          </div>
+        `;
+      }).join('');
+
+      cont.innerHTML = `
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] font-black text-indigo-950">Izračunati termini (kliknite za Zaključan ili Rezervni):</span>
+          <span class="text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">Otvoreno: ${ukupnoOtvoreno}</span>
+        </div>
+        <div class="space-y-2 max-h-56 overflow-y-auto pr-1">${karticeHtml}</div>
+      `;
+    };
+
+    // =========================================================================
+    // INSTAGRAM-STIL ČAROBNJAK (7 KORAKA: NAVIGACIJA, VALIDACIJA I PREGLED)
+    // =========================================================================
+    window.iscrtajKarticeKoraka1 = function(zeljeniTip = null, zeljenaOblast = null) {
+      const partner = state.activePartner || {};
+      const dozvoljeniTipoviIds = (Array.isArray(partner.allowedActivityTypes) && partner.allowedActivityTypes.length > 0)
+        ? partner.allowedActivityTypes
+        : SVI_TIPOVI_PARTNER.map(t => t.id);
+      const dozvoljeneOblastiIds = (Array.isArray(partner.allowedSubCategories) && partner.allowedSubCategories.length > 0)
+        ? partner.allowedSubCategories
+        : SVE_OBLASTI_PARTNER.map(o => o.id);
+
+      const opcijeTipova = SVI_TIPOVI_PARTNER.filter(t => dozvoljeniTipoviIds.includes(t.id));
+      const opcijeOblasti = SVE_OBLASTI_PARTNER.filter(o => dozvoljeneOblastiIds.includes(o.id));
+
+      const tipInput = document.getElementById('pevent-activity-type');
+      const oblastInput = document.getElementById('pevent-sub-category');
+
+      const izabraniTip = (zeljeniTip && dozvoljeniTipoviIds.includes(zeljeniTip))
+        ? zeljeniTip
+        : (opcijeTipova[0]?.id || 'individualno');
+      const izabranaOblast = (zeljenaOblast && dozvoljeneOblastiIds.includes(zeljenaOblast))
+        ? zeljenaOblast
+        : (opcijeOblasti[0]?.id || 'medicinski_stit');
+
+      if (tipInput) tipInput.value = izabraniTip;
+      if (oblastInput) oblastInput.value = izabranaOblast;
+
+      const actContainer = document.getElementById('wizard-activity-cards');
+      if (actContainer) {
+        actContainer.innerHTML = opcijeTipova.map(t => {
+          const aktivan = t.id === izabraniTip;
+          return `
+            <button type="button" onclick="window.izaberiTipPonudeWizard('${t.id}')" class="text-left p-4 rounded-2xl border-2 transition cursor-pointer ${aktivan ? 'border-indigo-600 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-300'}">
+              <div class="flex items-center gap-2.5">
+                <span class="w-10 h-10 rounded-xl ${aktivan ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} flex items-center justify-center text-xl shrink-0">${t.icon}</span>
+                <span class="text-sm font-black ${aktivan ? 'text-indigo-950' : 'text-slate-900'} leading-tight">${t.title}</span>
+              </div>
+              <p class="text-[11px] font-semibold text-slate-600 mt-2 leading-snug">${t.desc}</p>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const subSec = document.getElementById('wizard-subcategory-section');
+      const subPills = document.getElementById('wizard-subcategory-pills');
+      if (subPills) {
+        subPills.innerHTML = opcijeOblasti.map(o => {
+          const aktivan = o.id === izabranaOblast;
+          return `
+            <button type="button" onclick="window.izaberiOblastPonudeWizard('${o.id}')" class="px-3.5 py-2.5 rounded-2xl border-2 text-xs font-black flex items-center gap-1.5 transition cursor-pointer ${aktivan ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-400'}">
+              <span>${o.icon}</span> <span>${o.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+      if (subSec) subSec.classList.toggle('hidden', opcijeOblasti.length === 0);
+
+      const dBox = document.getElementById('pevent-digital-box');
+      if (dBox) {
+        const trebaLink = izabraniTip === 'online' || izabraniTip === 'digitalni_resurs';
+        dBox.classList.toggle('hidden', !trebaLink);
+      }
+    };
+
+    window.izaberiTipPonudeWizard = function(tipId) {
+      const mapaOblasti = {
+        individualno: 'medicinski_stit',
+        radionica: 'edukacija',
+        online: 'online_susret',
+        digitalni_resurs: 'digitalne_sveske'
+      };
+      const partner = state.activePartner || {};
+      const dozvoljeneOblasti = (Array.isArray(partner.allowedSubCategories) && partner.allowedSubCategories.length > 0)
+        ? partner.allowedSubCategories
+        : SVE_OBLASTI_PARTNER.map(o => o.id);
+      const trenutnaOblast = document.getElementById('pevent-sub-category')?.value || dozvoljeneOblasti[0];
+      const novaOblast = (mapaOblasti[tipId] && dozvoljeneOblasti.includes(mapaOblasti[tipId]))
+        ? mapaOblasti[tipId]
+        : trenutnaOblast;
+      window.iscrtajKarticeKoraka1(tipId, novaOblast);
+    };
+
+    window.izaberiOblastPonudeWizard = function(oblastId) {
+      const trenutniTip = document.getElementById('pevent-activity-type')?.value || 'individualno';
+      window.iscrtajKarticeKoraka1(trenutniTip, oblastId);
+    };
+
+    window.osveziPrikazRacunaWizard = function() {
+      const price = parseFloat(document.getElementById('pevent-price')?.value || '0') || 0;
+      const mPriceRaw = document.getElementById('pevent-member-price')?.value;
+      const mPrice = mPriceRaw !== '' ? (parseFloat(mPriceRaw) || 0) : 0;
+      const bankSec = document.getElementById('wizard-bank-section');
+      if (bankSec) {
+        bankSec.classList.toggle('opacity-60', price <= 0 && mPrice <= 0);
+      }
+    };
+
+    window.zatvoriWizardPonude = function() {
+      document.getElementById('modal-partner-event')?.classList.add('hidden');
+    };
+
+    window.prikaziKorakWizarda = function(korak) {
+      state.wizardStep = Math.max(1, Math.min(state.wizardTotalSteps, korak));
+      const meta = WIZARD_STEP_META[state.wizardStep - 1] || { title: '', short: '' };
+
+      // 1. Instagram Story gornje trake napretka
+      const barsEl = document.getElementById('wizard-progress-bars');
+      if (barsEl) {
+        barsEl.innerHTML = WIZARD_STEP_META.map((m, idx) => {
+          const br = idx + 1;
+          const klasa = br <= state.wizardStep ? 'bg-indigo-600' : 'bg-slate-200';
+          const klikabilno = state.editingEventId || br < state.wizardStep;
+          return `<button type="button" ${klikabilno ? `onclick="window.prikaziKorakWizarda(${br})"` : ''} title="${br}. ${m.short}" class="flex-1 h-1.5 rounded-full transition-all ${klasa} ${klikabilno ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}"></button>`;
+        }).join('');
+      }
+
+      // 2. Naslov koraka
+      const badgeEl = document.getElementById('wizard-step-badge');
+      const headEl = document.getElementById('wizard-step-heading');
+      if (badgeEl) badgeEl.innerText = `Korak ${state.wizardStep} od ${state.wizardTotalSteps} • ${meta.short}`;
+      if (headEl) headEl.innerText = meta.title;
+
+      // 3. Prikaz aktivnog koraka
+      document.querySelectorAll('.wizard-step').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`wizard-step-${state.wizardStep}`)?.classList.remove('hidden');
+
+      // 4. Dugmad Nazad / Dalje / Objavi
+      const btnTopBack = document.getElementById('wizard-btn-top-back');
+      const btnPrev = document.getElementById('wizard-btn-prev');
+      const btnNext = document.getElementById('wizard-btn-next');
+      const btnPub = document.getElementById('wizard-btn-publish');
+
+      const jePrvi = state.wizardStep === 1;
+      const jePoslednji = state.wizardStep === state.wizardTotalSteps;
+
+      if (btnTopBack) btnTopBack.classList.toggle('invisible', jePrvi);
+      if (btnPrev) btnPrev.classList.toggle('hidden', jePrvi);
+      if (btnNext) btnNext.classList.toggle('hidden', jePoslednji);
+      if (btnPub) {
+        btnPub.classList.toggle('hidden', !jePoslednji);
+        btnPub.innerText = state.editingEventId ? '💾 SAČUVAJ IZMENE' : '🚀 OBJAVI PONUDU';
+      }
+
+      if (state.wizardStep === 5) window.osveziPrikazRacunaWizard();
+      if (state.wizardStep === 6) {
+        const startEl = document.getElementById('pevent-start-date');
+        const endEl = document.getElementById('pevent-end-date');
+        if (startEl && !startEl.value) {
+          const danas = new Date();
+          startEl.value = danas.toISOString().split('T')[0];
+          if (endEl && !endEl.value) {
+            const za14 = new Date(danas.getTime() + 14 * 86400000);
+            endEl.value = za14.toISOString().split('T')[0];
+          }
+          window.osveziOgranicenjaKalendaraPartner();
+        }
+      }
+      if (state.wizardStep === 7) window.iscrtajFinalniPregledKartice();
+
+      const scrollArea = document.getElementById('wizard-scroll-area');
+      if (scrollArea) scrollArea.scrollTop = 0;
+    };
+
+    window.validirajKorakWizarda = function(korak) {
+      if (korak === 2) {
+        const title = (document.getElementById('pevent-title')?.value || '').trim();
+        if (!title) {
+          showNotification("Upišite naziv vaše ponude pre prelaska na sledeći korak.", "warning");
+          document.getElementById('pevent-title')?.focus();
+          return false;
+        }
+      } else if (korak === 3) {
+        const desc = (document.getElementById('pevent-description')?.value || '').trim();
+        if (!desc) {
+          showNotification("Napišite kratak opis ponude.", "warning");
+          document.getElementById('pevent-description')?.focus();
+          return false;
+        }
+        const tip = document.getElementById('pevent-activity-type')?.value;
+        const url = (document.getElementById('pevent-digital-url')?.value || '').trim();
+        if ((tip === 'online' || tip === 'digitalni_resurs') && !url) {
+          showNotification("Unesite link za Online susret ili PDF materijal.", "warning");
+          document.getElementById('pevent-digital-url')?.focus();
+          return false;
+        }
+      } else if (korak === 4) {
+        const priceVal = document.getElementById('pevent-price')?.value;
+        if (priceVal === '' || isNaN(parseFloat(priceVal))) {
+          showNotification("Unesite redovnu cenu u dinarima (ili 0 ako je besplatno).", "warning");
+          document.getElementById('pevent-price')?.focus();
+          return false;
+        }
+      } else if (korak === 5) {
+        const loc = (document.getElementById('pevent-location')?.value || '').trim();
+        if (!loc) {
+          showNotification("Unesite adresu ili mesto održavanja.", "warning");
+          document.getElementById('pevent-location')?.focus();
+          return false;
+        }
+      } else if (korak === 6) {
+        const startDate = document.getElementById('pevent-start-date')?.value || '';
+        const mode = document.getElementById('pevent-schedule-mode')?.value || 'period_total';
+        const endDate = document.getElementById('pevent-end-date')?.value || '';
+        if (!startDate) {
+          showNotification("Izaberite početni datum ponude.", "warning");
+          return false;
+        }
+        if (mode === 'period_total') {
+          if (!endDate || endDate < startDate) {
+            showNotification("Izaberite krajnji datum perioda (posle početnog).", "warning");
+            return false;
+          }
+          if (Object.keys(window.partnerPeriodRaspored || {}).length === 0) {
+            const ok = window.izracunajTermineZaPeriodPartner(true);
+            if (!ok) {
+              showNotification("Proverite dane u nedelji i kliknite na dugme 'Izračunaj termine'.", "warning");
+              return false;
+            }
+          }
+        }
+      }
+      return true;
+    };
+
+    window.wizardSledeciKorak = function() {
+      if (!window.validirajKorakWizarda(state.wizardStep)) return;
+      if (state.wizardStep < state.wizardTotalSteps) {
+        window.prikaziKorakWizarda(state.wizardStep + 1);
+      }
+    };
+
+    window.wizardPrethodniKorak = function() {
+      if (state.wizardStep > 1) {
+        window.prikaziKorakWizarda(state.wizardStep - 1);
+      }
+    };
+
+    window.iscrtajFinalniPregledKartice = function() {
+      const slot = document.getElementById('wizard-live-preview-card');
+      if (!slot) return;
+
+      const title = (document.getElementById('pevent-title')?.value || 'Bez naziva').trim();
+      const desc = (document.getElementById('pevent-description')?.value || '').trim();
+      const loc = (document.getElementById('pevent-location')?.value || '').trim();
+      const price = parseFloat(document.getElementById('pevent-price')?.value || '0') || 0;
+      const mPriceRaw = document.getElementById('pevent-member-price')?.value;
+      const memberPrice = mPriceRaw !== '' ? parseFloat(mPriceRaw) : null;
+      const promo = document.getElementById('pevent-promo-1plus1')?.checked === true;
+      const mode = document.getElementById('pevent-schedule-mode')?.value || 'period_total';
+      const startDate = document.getElementById('pevent-start-date')?.value || '';
+      const endDate = mode === 'single_dates' ? startDate : (document.getElementById('pevent-end-date')?.value || startDate);
+      const raspored = mode === 'single_dates' ? window.partnerPrilagodjenaVremena : window.partnerPeriodRaspored;
+      const brojDana = Object.keys(raspored || {}).length;
+      const otvoreniTermini = Object.values(raspored || {}).reduce((acc, d) => acc + (Array.isArray(d.slots) ? d.slots.length : 0), 0);
+      const seatsText = otvoreniTermini > 0
+        ? `${otvoreniTermini} otvorenih termina (${brojDana} ${brojDana === 1 ? 'dan' : 'dana'})`
+        : `${document.getElementById('pevent-seats')?.value || 10} mesta`;
+
+      slot.innerHTML = `
+        <div class="h-44 bg-slate-900 relative overflow-hidden">
+          ${state.tempImageBase64
+            ? `<img src="${state.tempImageBase64}" class="w-full h-full object-cover" />`
+            : `<div class="w-full h-full flex items-center justify-center text-5xl text-white/60">🎯</div>`}
+          <span class="absolute top-3 left-3 bg-emerald-600 text-white text-[11px] font-black px-3 py-1 rounded-xl shadow-md">🟢 SPREMNO ZA OBJAVU</span>
+          ${promo ? `<span class="absolute top-3 right-3 bg-amber-400 text-amber-950 text-[11px] font-black px-2.5 py-1 rounded-xl shadow-md">🎁 1+1 GRATIS</span>` : ''}
+        </div>
+        <div class="p-4 space-y-2.5">
+          <h4 class="text-lg font-black text-slate-950 leading-tight">${title}</h4>
+          <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${desc}</p>
+          <div class="text-xs font-bold text-slate-700 space-y-1 pt-2 border-t border-slate-100">
+            <p>📍 ${loc}</p>
+            <p>📅 ${startDate}${endDate && endDate !== startDate ? ` do ${endDate}` : ''} • 🕒 ${seatsText}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-black">
+            <span class="bg-indigo-50 text-indigo-800 px-3 py-1 rounded-xl border border-indigo-200">Redovno: ${price} din</span>
+            ${memberPrice !== null ? `<span class="bg-emerald-50 text-emerald-800 px-3 py-1 rounded-xl border border-emerald-200">Za članove: ${memberPrice} din</span>` : ''}
+          </div>
+        </div>
+      `;
+
+      // Provera broja pretplatnika za obaveštavanje
+      const notifyBox = document.getElementById('wizard-notify-subscribers-box');
+      const notifyTitle = document.getElementById('wizard-notify-subscribers-title');
+      if (notifyBox && state.activePartner) {
+        const jeNova = !state.editingEventId;
+        const pretplaceni = (state.userSubscriptions || []).filter(s =>
+          s.email && (
+            (jeNova && s.notifyNew && s.partnerId === state.activePartner.id) ||
+            (!jeNova && s.notifyUpdates && s.eventId === state.editingEventId)
+          )
+        );
+        const jedinstveni = Array.from(new Set(pretplaceni.map(s => s.email)));
+        if (jedinstveni.length > 0) {
+          notifyBox.classList.remove('hidden');
+          if (notifyTitle) {
+            notifyTitle.innerText = `🔔 Pošalji email obaveštenje (${jedinstveni.length} ${jedinstveni.length === 1 ? 'pratilac' : 'pratilaca'})`;
+          }
+        } else {
+          notifyBox.classList.add('hidden');
+        }
+      }
+    };
+
+    // =========================================================================
     // SLIKE (INTERAKTIVNI EDITOR SA KROPOM, FILTERIMA I UNDO/REDO), STORY I WIZARD
     // =========================================================================
     const imgEditor = {
@@ -1344,6 +2420,8 @@
         }
       }
     }
+
+
 
     function openImageInEditor(dataUrl) {
       if (!dataUrl) {
@@ -1500,6 +2578,30 @@
       reader.readAsDataURL(file);
       e.target.value = '';
     });
+
+    window.otvoriPregledNaslovne = function() {
+      const previewImg = document.getElementById('homepage-preview-img');
+      const previewTitle = document.getElementById('homepage-preview-title');
+      const naslov = (document.getElementById('pevent-title')?.value || '').trim() || 'Naziv vaše ponude';
+
+      const canvas = document.getElementById('pimage-editor-canvas');
+      let srcSlike = state.tempImageBase64 || '';
+      if (canvas && canvas.width > 0) {
+        try {
+          srcSlike = canvas.toDataURL('image/jpeg', 0.8);
+          state.tempImageBase64 = srcSlike;
+        } catch (e) {}
+      }
+
+      if (!srcSlike) {
+        showNotification("Prvo izaberite fotografiju da biste videli pregled.", "warning");
+        return;
+      }
+
+      if (previewImg) previewImg.src = srcSlike;
+      if (previewTitle) previewTitle.innerText = naslov;
+      document.getElementById('modal-homepage-preview')?.classList.remove('hidden');
+    };
 
     // =========================================================================
     // PAMETNI SPELL CHECKER ZA SRPSKI JEZIK + UNDO ZA TEKST
