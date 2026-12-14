@@ -2510,8 +2510,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (!wrapperTime || !containerTime || !hiddenTimeInput) return;
 
         const izabraniDanProvera = (dateChoiceInput && dateChoiceInput.value) ? dateChoiceInput.value : (event.startDate || event.date);
-        const customDanObj = (event.scheduleMode === 'single_dates' && event.customDateSchedules && izabraniDanProvera)
-          ? event.customDateSchedules[izabraniDanProvera]
+        const mapaCustomDatuma = event.customDateSchedules || event.specificDateSchedules || event.dateSchedules || null;
+        const customDanObj = (event.scheduleMode === 'single_dates' && mapaCustomDatuma && izabraniDanProvera)
+          ? mapaCustomDatuma[izabraniDanProvera]
           : null;
 
         let opstiSlotObjects = [];
@@ -2532,19 +2533,29 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const ocistiSat = (t) => String(t || '').replace(/h$/i, '').trim();
 
         let slotovi = [];
-        if (customDanObj && Array.isArray(customDanObj.slotObjects) && customDanObj.slotObjects.length > 0) {
-          slotovi = customDanObj.slotObjects
-            .filter(s => s && s.status === 'open')
-            .map(s => ocistiSat(s.time))
-            .filter(Boolean);
-        } else if (customDanObj && Array.isArray(customDanObj.slots) && customDanObj.slots.length > 0) {
-          slotovi = customDanObj.slots
-            .map(ocistiSat)
-            .filter((t, idx) => {
-              if (!t || zatvoreniOpsti.has(t)) return false;
-              if (opstiSlotObjects[idx] && opstiSlotObjects[idx].status !== 'open') return false;
-              return true;
-            });
+        if (customDanObj) {
+          const rucniSlotoviDana = Array.isArray(customDanObj.slots)
+            ? customDanObj.slots.map(ocistiSat).filter(Boolean)
+            : [];
+          const objektiDana = Array.isArray(customDanObj.slotObjects)
+            ? customDanObj.slotObjects.filter(s => s && s.time)
+            : [];
+
+          const objektiSePoklapajuSaDanom = objektiDana.length > 0 && (
+            rucniSlotoviDana.length === 0 ||
+            objektiDana.some(s => rucniSlotoviDana.includes(ocistiSat(s.time)))
+          );
+
+          if (objektiSePoklapajuSaDanom) {
+            slotovi = objektiDana
+              .filter(s => s.status === 'open')
+              .map(s => ocistiSat(s.time))
+              .filter(Boolean);
+          } else if (rucniSlotoviDana.length > 0) {
+            slotovi = rucniSlotoviDana;
+          } else if (customDanObj.timeFrom) {
+            slotovi = [ocistiSat(customDanObj.timeFrom)];
+          }
         } else if (opstiSlotObjects.length > 0) {
           slotovi = opstiSlotObjects
             .filter(s => s && s.status === 'open')
@@ -2561,7 +2572,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         if (slotovi.length === 0 || tipAktivnosti === 'teren' || tipAktivnosti === 'digitalni_resurs') {
           wrapperTime.classList.add('hidden');
-          hiddenTimeInput.value = slotovi[0] || (event.time || '').trim();
+          const rezervnoVremeDana = customDanObj
+            ? (ocistiSat(customDanObj.timeFrom) || (Array.isArray(customDanObj.slots) && customDanObj.slots[0] ? ocistiSat(customDanObj.slots[0]) : ''))
+            : (event.time || '').trim();
+          hiddenTimeInput.value = slotovi[0] || rezervnoVremeDana;
+          if (typeof window.azurirajPrikazCeneRezervacije === 'function') {
+            window.azurirajPrikazCeneRezervacije();
+          }
           return;
         }
         if (slotovi.length === 0) {
@@ -3542,9 +3559,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       const wrapperTime = document.getElementById('wrapper-booking-time-choice');
       const hiddenTimeInput = document.getElementById('booking-selected-time');
-      const koristiSatnicuDogadjaj = event.useTimeSchedule !== false && !!(event.time && event.time.trim() !== '');
+      const mapaCustomSubmit = event.customDateSchedules || event.specificDateSchedules || event.dateSchedules || null;
+      const customDanSubmit = (event.scheduleMode === 'single_dates' && mapaCustomSubmit && tacanDatumTermina)
+        ? mapaCustomSubmit[tacanDatumTermina]
+        : null;
+      const vremeIzCustomDana = customDanSubmit
+        ? ((Array.isArray(customDanSubmit.slots) && customDanSubmit.slots[0]) ? customDanSubmit.slots[0] : (customDanSubmit.timeFrom || ''))
+        : '';
+      const koristiSatnicuDogadjaj = event.useTimeSchedule !== false && Boolean((hiddenTimeInput && hiddenTimeInput.value.trim()) || vremeIzCustomDana || (event.time && event.time.trim() !== ''));
       const izabranoVreme = koristiSatnicuDogadjaj 
-        ? ((hiddenTimeInput && hiddenTimeInput.value) ? hiddenTimeInput.value.trim() : (event.time || '')) 
+        ? ((hiddenTimeInput && hiddenTimeInput.value.trim()) ? hiddenTimeInput.value.trim() : (vremeIzCustomDana || event.time || '')) 
         : '';
 
       if ((wrapperTime && !wrapperTime.classList.contains('hidden')) || event.activityType === 'individualno') {
