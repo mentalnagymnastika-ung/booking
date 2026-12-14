@@ -1899,12 +1899,9 @@
 
       box.classList.remove('hidden');
       box.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <label for="booking-antispam-input" class="text-xs font-black text-indigo-950 uppercase tracking-wide">
-            🛡️ Bezbednosna provera: Koliko je ${a} + ${b}? *
-          </label>
-          <span class="text-[10px] font-bold text-slate-500">Zaštita od botova</span>
-        </div>
+        <label for="booking-antispam-input" class="block text-xs font-black text-indigo-950 uppercase tracking-wide">
+          🛡️ Bezbednosna provera: Koliko je ${a} + ${b}? *
+        </label>
         <input id="booking-antispam-input" type="number" inputmode="numeric" placeholder="Upišite zbir brojeva" class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-900 focus:outline-none focus:border-indigo-600" />
         <input id="booking-honeypot-website" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
       `;
@@ -2490,12 +2487,19 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           : null;
 
         let slotovi = [];
+        const opstiSlotObjects = Array.isArray(event.timeSlots) ? event.timeSlots : [];
+        const zatvoreniOpsti = new Set(
+          opstiSlotObjects.filter(s => s && s.status && s.status !== 'open').map(s => String(s.time).trim())
+        );
+
         if (customDanObj) {
           if (Array.isArray(customDanObj.slotObjects) && customDanObj.slotObjects.length > 0) {
-            slotovi = customDanObj.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+            slotovi = customDanObj.slotObjects.filter(s => s.status === 'open').map(s => String(s.time).trim());
           } else if (Array.isArray(customDanObj.slots) && customDanObj.slots.length > 0) {
-            slotovi = customDanObj.slots;
+            slotovi = customDanObj.slots.map(s => String(s).trim()).filter(t => !zatvoreniOpsti.has(t));
           }
+        } else if (opstiSlotObjects.length > 0) {
+          slotovi = opstiSlotObjects.filter(s => s && s.status === 'open').map(s => String(s.time).trim());
         } else {
           const sirovoVreme = (event.time || '').trim();
           slotovi = sirovoVreme ? sirovoVreme.split(/[,;]+/).map(s => s.trim()).filter(Boolean) : [];
@@ -2959,16 +2963,32 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const memberStepEl = document.getElementById('booking-step-member-view');
-      if (memberStepEl) memberStepEl.classList.remove('hidden');
-      if (regularFields) regularFields.classList.add('hidden');
-
       const plusAddMemberBtn = document.querySelector('#membership-input-row button[onclick*="prebaciNaModalUclanjenja"]');
       const domenPrograma = event.accessTarget || 'svi';
       const dozvoljeniZaModal = window.uzmiDozvoljeneNivoePonude(event);
       const jeIskljucivoClanskiIliProjektni = !dozvoljeniZaModal.dozvoljenoBezKartice;
+      const jeOtvorenaJavnaPonuda = dozvoljeniZaModal.dozvoljenoBezKartice && !jeSamoZaClanove && event.paymentType !== 'clanarina';
+
+      if (jeOtvorenaJavnaPonuda) {
+        if (memberStepEl) memberStepEl.classList.add('hidden');
+        if (regularFields) regularFields.classList.remove('hidden');
+        const btnBackToCard = regularFields ? regularFields.querySelector('button[onclick*="vratiNaUnosClanskeKartice"]') : null;
+        if (btnBackToCard) btnBackToCard.classList.add('hidden');
+        if (typeof window.osveziAntiSpamPolje === 'function') {
+          window.osveziAntiSpamPolje(true);
+        }
+      } else {
+        if (memberStepEl) memberStepEl.classList.remove('hidden');
+        if (regularFields) regularFields.classList.add('hidden');
+        const btnBackToCard = regularFields ? regularFields.querySelector('button[onclick*="vratiNaUnosClanskeKartice"]') : null;
+        if (btnBackToCard) btnBackToCard.classList.remove('hidden');
+        if (typeof window.osveziAntiSpamPolje === 'function') {
+          window.osveziAntiSpamPolje(false);
+        }
+      }
 
       if (toggleNonMemberBtn) {
-        if (jeIskljucivoClanskiIliProjektni) {
+        if (jeIskljucivoClanskiIliProjektni || jeOtvorenaJavnaPonuda) {
           toggleNonMemberBtn.classList.add('hidden');
         } else {
           toggleNonMemberBtn.classList.remove('hidden');
@@ -2980,7 +3000,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
       }
       if (plusAddMemberBtn) {
-        plusAddMemberBtn.classList.toggle('hidden', jeIskljucivoClanskiIliProjektni);
+        plusAddMemberBtn.classList.toggle('hidden', jeIskljucivoClanskiIliProjektni || jeOtvorenaJavnaPonuda);
       }
 
       window.azurirajPrikazCeneRezervacije();
@@ -3543,8 +3563,26 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const bonusMode = event.projectBonusMode || (domenDogadjaja === 'svi' ? 'all' : 'none');
       const bonusLimit = Number(event.projectBonusLimit || 10);
 
+      const normalizujZaProveruClana = (str) => (str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/č/g, 'c').replace(/ć/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'dj');
+
+      const punoImeKandidata = normalizujZaProveruClana(`${finalFirstName} ${finalLastName}`);
+      const emailKandidata = (finalEmail && finalEmail !== 'Nije uneto') ? finalEmail.toLowerCase().trim() : '';
+
+      const vecPostojeciClanUBazi = !aktivniClan
+        ? (state.membersList || []).find(m => {
+            if (!m || !m.card) return false;
+            const istiEmail = emailKandidata && m.email && m.email.toLowerCase().trim() === emailKandidata;
+            const istoIme = punoImeKandidata.length >= 4 && normalizujZaProveruClana(`${m.firstName || ''} ${m.lastName || ''}`) === punoImeKandidata;
+            return istiEmail || istoIme;
+          })
+        : null;
+
       let dodelitiProjektniBonus = false;
-      if (!aktivniClan && jePartnerskiIliOstalo) {
+      if (!aktivniClan && !vecPostojeciClanUBazi && jePartnerskiIliOstalo) {
         if (bonusMode === 'all') {
           dodelitiProjektniBonus = true;
         } else if (bonusMode === 'limited') {
@@ -3557,9 +3595,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
       }
 
+      if (vecPostojeciClanUBazi) {
+        showNotification(`Radujemo se što se kao naš član prijavljujete! Kako već imate članski broj (${vecPostojeciClanUBazi.card}), pogledajte u delu Klub Članova da li ova ponuda postoji sa članskim popustom.`, "info");
+      }
+
       const clanskiStatus = aktivniClan
         ? 'Redovan član'
-        : (dodelitiProjektniBonus ? 'Projektni član (osnovni nivo)' : 'Korisnik usluge');
+        : (vecPostojeciClanUBazi
+          ? `Postojeći član (${vecPostojeciClanUBazi.card})`
+          : (dodelitiProjektniBonus ? 'Projektni član (osnovni nivo)' : 'Korisnik usluge'));
 
       if (aktivniClan) {
         finalFirstName = state.activeMembership.firstName;
