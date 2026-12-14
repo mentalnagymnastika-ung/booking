@@ -1363,20 +1363,62 @@
               <select id="event-schedule-mode" onchange="window.promeniRezimDatumaPonude(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-black text-indigo-950">
                 <option value="single_dates">1. Pojedinačni dan ili izabrani datumi (npr. 4. i 25. decembar)</option>
                 <option value="period_total" selected>2. Ukupan fond mesta za ceo period (Od datuma do datuma)</option>
-                <option value="period_daily">3. Ponavljanje po danu u periodu (isti broj mesta svakog dana)</option>
               </select>
-              <p id="schedule-mode-description" class="text-[11px] font-bold text-slate-600 mt-1">Uneseni broj mesta važi ukupno za ceo period od početnog do krajnjeg datuma.</p>
+              <p id="schedule-mode-description" class="text-[11px] font-bold text-slate-600 mt-1">Odredite period od datuma do datuma, ukupan broj mesta, dan u nedelji i trajanje tretmana.</p>
             </div>
 
             <div id="wrapper-period-dates" class="grid grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-bold text-slate-700 mb-1.5">Datum početka *</label>
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">1. Od kog datuma *</label>
                 <input id="event-start-date" type="date" required onchange="window.osveziOgranicenjaKalendaraAdmin()" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm sm:text-base font-bold" />
               </div>
               <div id="wrapper-end-date-col">
-                <label class="block text-sm font-bold text-slate-700 mb-1.5">Datum završetka *</label>
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">Do kog datuma *</label>
                 <input id="event-end-date" type="date" required onchange="window.osveziOgranicenjaKalendaraAdmin()" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm sm:text-base font-bold" />
               </div>
+            </div>
+
+            <div id="box-period-total-calculator" class="bg-white border-2 border-indigo-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">2. Koliko mesta otvarate u ovom periodu?</label>
+                  <input id="period-total-seats-input" type="number" min="1" max="500" value="7" oninput="document.getElementById('event-total-seats').value = this.value; window.uskladiBrojTerminaIGratis();" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-indigo-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">3. Koji dan u nedelji?</label>
+                  <select id="period-day-of-week" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-800">
+                    <option value="1">Ponedeljak</option>
+                    <option value="2">Utorak</option>
+                    <option value="3">Sreda</option>
+                    <option value="4" selected>Četvrtak</option>
+                    <option value="5">Petak</option>
+                    <option value="6">Subota</option>
+                    <option value="0">Nedelja</option>
+                    <option value="all">Svaki dan u periodu</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Početak rada (sati):</label>
+                  <select id="period-start-time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-black text-slate-800"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">4. Trajanje tretmana (min):</label>
+                  <input id="period-treatment-duration" type="number" min="5" max="480" value="30" placeholder="npr. 30" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Pauza između (min):</label>
+                  <input id="period-treatment-pause" type="number" min="0" max="120" value="0" placeholder="0 = bez pauze" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800" />
+                </div>
+              </div>
+
+              <button type="button" onclick="window.izracunajTermineZaPeriod()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition cursor-pointer">
+                ⚡ Izračunaj termine za izabrani period
+              </button>
+
+              <div id="period-generated-slots-container" class="space-y-2"></div>
             </div>
 
             <div id="wrapper-specific-dates" class="hidden space-y-2 pt-2 border-t border-slate-200">
@@ -1427,98 +1469,8 @@
             </div>
           </div>
 
-          <div id="box-event-time-wrapper" class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 space-y-4">
-            <label class="flex items-center justify-between cursor-pointer select-none">
-              <span class="block text-xs font-black text-indigo-950 uppercase tracking-wide">Uključi kalkulator satnice i zakazivanje po terminima</span>
-              <input type="checkbox" id="toggle-time-calculator" onchange="window.promeniVidljivostKalkulatoraSatnice(this.checked)" class="w-5 h-5 rounded border-indigo-300 text-indigo-600" />
-            </label>
-
-            <div id="time-calculator-body" class="hidden space-y-4 pt-3 border-t border-indigo-100">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Planirano ukupno vreme rada:</label>
-                  <select id="slot-total-shift-duration" onchange="window.osveziKalkulatorSatnice()" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-black">
-                    <option value="60">1 sat (60 min)</option>
-                    <option value="90">1.5 sat (90 min)</option>
-                    <option value="120" selected>2 sata (120 min)</option>
-                    <option value="150">2.5 sata (150 min)</option>
-                    <option value="180">3 sata (180 min)</option>
-                    <option value="240">4 sata (240 min)</option>
-                    <option value="300">5 sati (300 min)</option>
-                    <option value="360">6 sati (360 min)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Raspored rada u toku dana:</label>
-                  <select id="slot-blocks-count-select" onchange="window.promeniBrojBlokovaSatnice(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-black">
-                    <option value="1" selected>1 blok u toku dana</option>
-                    <option value="2">2 bloka u toku dana</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="space-y-2">
-                <div class="bg-white p-3 rounded-xl border border-indigo-100 flex items-center justify-between gap-2 text-xs">
-                  <span class="font-black text-indigo-950">1. Blok rada:</span>
-                  <div class="flex items-center gap-2">
-                    <span class="text-slate-500 font-bold">Od:</span>
-                    <select id="slot-b1-start" onchange="window.osveziKalkulatorSatnice()" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold"></select>
-                    <span id="slot-b1-end-display" class="font-black text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg">Do 20:00h</span>
-                  </div>
-                </div>
-                <div id="wrapper-slot-block-2" class="hidden bg-white p-3 rounded-xl border border-indigo-100 items-center justify-between gap-2 text-xs">
-                  <span class="font-black text-indigo-950">2. Blok rada:</span>
-                  <div class="flex items-center gap-2">
-                    <span class="text-slate-500 font-bold">Od:</span>
-                    <select id="slot-b2-start" onchange="window.osveziKalkulatorSatnice()" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold"></select>
-                    <span id="slot-b2-end-display" class="font-black text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg">Do 18:00h</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Trajanje termina:</label>
-                  <select id="slot-duration-select" onchange="window.osveziKalkulatorSatnice()" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black">
-                    <option value="10">10 minuta</option>
-                    <option value="15">15 minuta</option>
-                    <option value="20">20 minuta</option>
-                    <option value="25">25 minuta</option>
-                    <option value="30" selected>30 minuta</option>
-                    <option value="40">40 minuta</option>
-                    <option value="50">50 minuta</option>
-                    <option value="60">60 minuta (1 sat)</option>
-                    <option value="90">90 minuta (1.5 sat)</option>
-                    <option value="120">120 minuta (2 sata)</option>
-                    <option value="all">Grupni termin</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Pauza između termina:</label>
-                  <select id="slot-break-select" onchange="window.osveziKalkulatorSatnice()" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black">
-                    <option value="0">0 minuta</option>
-                    <option value="5" selected>5 minuta</option>
-                    <option value="10">10 minuta</option>
-                  </select>
-                </div>
-              </div>
-
-              <button type="button" onclick="window.generisiTermineSatnice()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-sm transition cursor-pointer">
-                ⚡ Izračunaj raspored termina
-              </button>
-
-              <div id="wrapper-generated-slots" class="hidden pt-3 border-t border-indigo-100 space-y-2.5">
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-black text-slate-800">Kliknite na termin za promenu statusa:</span>
-                  <span id="slots-count-summary" class="font-bold text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-200">0 termina</span>
-                </div>
-                <div id="admin-slots-badges-container" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto no-scrollbar p-1.5 bg-white rounded-xl border border-indigo-100"></div>
-              </div>
-            </div>
-
-            <input type="hidden" id="event-time" value="" />
-            <input type="hidden" id="event-time-slots-json" value="" />
-          </div>
+          <input type="hidden" id="event-time" value="" />
+          <input type="hidden" id="event-time-slots-json" value="" />
           
           <div class="pt-4 flex flex-col gap-3 border-t border-slate-200">
             <button type="submit" class="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white text-xl font-black rounded-xl shadow-lg transition cursor-pointer">SAČUVAJ PROGRAM</button>
@@ -2642,124 +2594,146 @@
       reader.readAsDataURL(file);
     });
 
-    function minUKoristanFormat(minuti) {
-      const h = Math.floor(minuti / 60);
-      const m = minuti % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    }
-
-    function formatUMinute(vremeStr) {
-      if (!vremeStr || !vremeStr.includes(':')) return 0;
-      const [h, m] = vremeStr.split(':').map(Number);
-      return (h * 60) + (m || 0);
-    }
-
-    function napuniPocetnaVremena() {
-      const selektori = ['slot-b1-start', 'slot-b2-start'];
-      let opcijeHtml = '';
-      for (let min = 7 * 60; min <= 22 * 60; min += 15) {
-        const vremeIspis = minUKoristanFormat(min);
-        opcijeHtml += `<option value="${vremeIspis}">${vremeIspis}</option>`;
-      }
-      selektori.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && el.innerHTML.trim() === '') {
-          el.innerHTML = opcijeHtml;
-        }
-      });
-      if (document.getElementById('slot-b1-start') && !document.getElementById('slot-b1-start').value) {
-        document.getElementById('slot-b1-start').value = '18:00';
-      }
-      if (document.getElementById('slot-b2-start') && !document.getElementById('slot-b2-start').value) {
-        document.getElementById('slot-b2-start').value = '14:00';
-      }
-    }
-
-    window.trenutniGenerisaniSlotovi = [];
+    window.periodGenerisaniRaspored = {};
 
     window.promeniRezimBojaKalendara = function(r) {
       document.getElementById('custom-calendar-colors-box')?.classList.toggle('hidden', r !== 'custom');
     };
+
     window.promeniVidljivostSekcijePredavaca = function(u) {
       const cb = document.getElementById('toggle-instructor-section');
       if (cb) cb.checked = u;
       document.getElementById('instructor-fields-body')?.classList.toggle('hidden', !u);
     };
-    window.promeniVidljivostKalkulatoraSatnice = function(u) {
-      const cb = document.getElementById('toggle-time-calculator');
-      if (cb) cb.checked = u;
-      const body = document.getElementById('time-calculator-body');
-      if (body) {
-        if (u) {
-          body.classList.remove('hidden');
-          napuniPocetnaVremena();
-          window.osveziKalkulatorSatnice();
-        } else {
-          body.classList.add('hidden');
-          window.trenutniGenerisaniSlotovi = [];
-          document.getElementById('wrapper-generated-slots')?.classList.add('hidden');
-          if (document.getElementById('event-time')) document.getElementById('event-time').value = '';
-          if (document.getElementById('event-time-slots-json')) document.getElementById('event-time-slots-json').value = '';
+
+    window.izracunajTermineZaPeriod = function() {
+      const startDate = document.getElementById('event-start-date')?.value || '';
+      const endDate = document.getElementById('event-end-date')?.value || '';
+      const ukupnoMesta = Math.max(1, parseInt(document.getElementById('event-total-seats')?.value || '1', 10));
+      const izabraniDan = document.getElementById('period-day-of-week')?.value || '4';
+      const pocetakSati = document.getElementById('period-start-time')?.value || '17:00';
+      const trajanjeMin = parseInt(document.getElementById('period-treatment-duration')?.value || '30', 10);
+      const pauzaMin = Math.max(0, parseInt(document.getElementById('period-treatment-pause')?.value || '0', 10) || 0);
+
+      if (!startDate || !endDate || endDate < startDate) {
+        showNotification("Izaberite ispravan početni i krajnji datum perioda.", "warning");
+        return;
+      }
+      if (!trajanjeMin || trajanjeMin < 5) {
+        showNotification("Unesite trajanje tretmana u minutima (minimum 5 min).", "warning");
+        return;
+      }
+
+      const [sy, sm, sd] = startDate.split('-').map(Number);
+      const [ey, em, ed] = endDate.split('-').map(Number);
+      const dOd = new Date(sy, sm - 1, sd);
+      const dDo = new Date(ey, em - 1, ed);
+
+      const odgovarajuciDatumi = [];
+      for (let cur = new Date(dOd); cur <= dDo; cur.setDate(cur.getDate() + 1)) {
+        if (izabraniDan === 'all' || String(cur.getDay()) === String(izabraniDan)) {
+          const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+          odgovarajuciDatumi.push(iso);
         }
       }
-    };
 
-    window.resetujKalkulatorNaPodrazumevano = function() {
-      napuniPocetnaVremena();
-      window.trenutniGenerisaniSlotovi = [];
-      if (document.getElementById('slot-total-shift-duration')) document.getElementById('slot-total-shift-duration').value = '120';
-      if (document.getElementById('slot-blocks-count-select')) document.getElementById('slot-blocks-count-select').value = '1';
-      if (document.getElementById('slot-b1-start')) document.getElementById('slot-b1-start').value = '18:00';
-      if (document.getElementById('slot-b2-start')) document.getElementById('slot-b2-start').value = '14:00';
-      if (document.getElementById('slot-duration-select')) document.getElementById('slot-duration-select').value = '30';
-      if (document.getElementById('slot-break-select')) document.getElementById('slot-break-select').value = '5';
-      const wrapB2 = document.getElementById('wrapper-slot-block-2');
-      if (wrapB2) { wrapB2.classList.add('hidden'); wrapB2.classList.remove('flex'); }
-      document.getElementById('wrapper-generated-slots')?.classList.add('hidden');
-      if (document.getElementById('admin-slots-badges-container')) document.getElementById('admin-slots-badges-container').innerHTML = '';
-      if (document.getElementById('event-time')) document.getElementById('event-time').value = '';
-      if (document.getElementById('event-time-slots-json')) document.getElementById('event-time-slots-json').value = '';
-      window.osveziKalkulatorSatnice();
-    };
-
-    window.promeniBrojBlokovaSatnice = function(val) {
-      const wrapB2 = document.getElementById('wrapper-slot-block-2');
-      if (wrapB2) {
-        if (val === '2') { wrapB2.classList.remove('hidden'); wrapB2.classList.add('flex'); }
-        else { wrapB2.classList.add('hidden'); wrapB2.classList.remove('flex'); }
+      if (odgovarajuciDatumi.length === 0) {
+        showNotification("U izabranom periodu nema nijednog takvog dana u nedelji.", "warning");
+        return;
       }
-      window.osveziKalkulatorSatnice();
-    };
 
-    window.osveziKalkulatorSatnice = function() {
-      napuniPocetnaVremena();
-      const ukupnoRadnoMinuta = parseInt(document.getElementById('slot-total-shift-duration')?.value, 10) || 120;
-      const b1StartMin = formatUMinute(document.getElementById('slot-b1-start')?.value || '18:00');
-      const b1EndDisplay = document.getElementById('slot-b1-end-display');
-      if (b1EndDisplay) b1EndDisplay.innerText = `Do ${minUKoristanFormat(b1StartMin + ukupnoRadnoMinuta)}h`;
+      const brojPoDanu = new Map(odgovarajuciDatumi.map(dt => [dt, 0]));
+      for (let i = 0; i < ukupnoMesta; i++) {
+        const dt = odgovarajuciDatumi[i % odgovarajuciDatumi.length];
+        brojPoDanu.set(dt, brojPoDanu.get(dt) + 1);
+      }
 
-      const b2StartMin = formatUMinute(document.getElementById('slot-b2-start')?.value || '14:00');
-      const b2EndDisplay = document.getElementById('slot-b2-end-display');
-      if (b2EndDisplay) b2EndDisplay.innerText = `Do ${minUKoristanFormat(b2StartMin + ukupnoRadnoMinuta)}h`;
+      const startMin = window.vremeUMinute24h(pocetakSati);
+      const noviRaspored = {};
 
-      const durationSelect = document.getElementById('slot-duration-select');
-      if (durationSelect) {
-        Array.from(durationSelect.options).forEach(opt => {
-          if (opt.value === 'all') return;
-          const minVal = parseInt(opt.value, 10);
-          if (minVal > ukupnoRadnoMinuta) {
-            opt.disabled = true;
-            opt.text = `${minVal} min (veće od radnog vremena)`;
-          } else {
-            opt.disabled = false;
-            opt.text = minVal >= 60 ? `${minVal} minuta (${minVal / 60}h)` : `${minVal} minuta`;
+      odgovarajuciDatumi.forEach(dt => {
+        const komada = brojPoDanu.get(dt) || 0;
+        if (komada <= 0) return;
+        const slotObjects = [];
+        for (let k = 0; k < komada; k++) {
+          const tMin = startMin + k * (trajanjeMin + pauzaMin);
+          if (tMin + trajanjeMin <= 1440) {
+            slotObjects.push({ time: window.minuteUVreme24h(tMin), status: 'open' });
           }
-        });
-        if (durationSelect.selectedOptions[0]?.disabled) {
-          const prvaMoguca = Array.from(durationSelect.options).find(o => !o.disabled);
-          if (prvaMoguca) durationSelect.value = prvaMoguca.value;
         }
+        if (slotObjects.length > 0) {
+          const poslednjiMin = window.vremeUMinute24h(slotObjects[slotObjects.length - 1].time) + trajanjeMin;
+          noviRaspored[dt] = {
+            timeFrom: pocetakSati,
+            timeTo: window.minuteUVreme24h(Math.min(1440, poslednjiMin)),
+            durationMin: trajanjeMin,
+            pauseMin: pauzaMin,
+            slots: slotObjects.map(s => s.time),
+            slotObjects
+          };
+        }
+      });
+
+      window.periodGenerisaniRaspored = noviRaspored;
+      window.iscrtajPeriodTermine();
+      showNotification(`Izračunato ${ukupnoMesta} termina raspoređenih na ${Object.keys(noviRaspored).length} dana!`, "success");
+    };
+
+    window.promeniStatusPeriodSlota = function(dt, idx) {
+      const podaci = window.periodGenerisaniRaspored[dt];
+      if (!podaci || !Array.isArray(podaci.slotObjects) || !podaci.slotObjects[idx]) return;
+      const redosled = ['open', 'locked', 'reserve'];
+      const trenutni = podaci.slotObjects[idx].status || 'open';
+      podaci.slotObjects[idx].status = redosled[(redosled.indexOf(trenutni) + 1) % redosled.length];
+      podaci.slots = podaci.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+      window.iscrtajPeriodTermine();
+    };
+
+    window.iscrtajPeriodTermine = function() {
+      const cont = document.getElementById('period-generated-slots-container');
+      if (!cont) return;
+      const datumi = Object.keys(window.periodGenerisaniRaspored || {}).sort();
+      if (datumi.length === 0) {
+        cont.innerHTML = '';
+        return;
       }
+
+      let ukupnoOtvoreno = 0;
+      const karticeHtml = datumi.map(dt => {
+        const [y, m, d] = dt.split('-');
+        const danNaziv = window.nazivDanaSrpski(dt);
+        const lista = window.periodGenerisaniRaspored[dt]?.slotObjects || [];
+        ukupnoOtvoreno += lista.filter(s => s.status === 'open').length;
+
+        const dugmad = lista.map((s, idx) => {
+          const st = s.status || 'open';
+          const stil = st === 'open'
+            ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+            : (st === 'reserve' ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-500');
+          const oznaka = st === 'open' ? '🟢 Otvoren' : (st === 'reserve' ? '⭐ Rezervni' : '🔒 Zaključan');
+          return `
+            <button type="button" onclick="window.promeniStatusPeriodSlota('${dt}', ${idx})" class="px-2.5 py-1.5 rounded-xl border-2 text-xs font-black flex flex-col items-center leading-tight cursor-pointer transition ${stil}">
+              <span>${s.time}h</span>
+              <span class="text-[9px] mt-0.5">${oznaka}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-xs font-black text-indigo-950">📅 ${danNaziv}, ${d}.${m}.${y}.</div>
+            <div class="flex flex-wrap gap-1.5">${dugmad}</div>
+          </div>
+        `;
+      }).join('');
+
+      cont.innerHTML = `
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] font-black text-indigo-950">Izračunati termini (kliknite za Zaključan ili Rezervni):</span>
+          <span class="text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">Otvoreno: ${ukupnoOtvoreno}</span>
+        </div>
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">${karticeHtml}</div>
+      `;
     };
 
     window.izabraniPojedinacniDatumi = [];
@@ -2794,20 +2768,38 @@
       const descEl = document.getElementById('schedule-mode-description');
       const endCol = document.getElementById('wrapper-end-date-col');
       const specWrap = document.getElementById('wrapper-specific-dates');
+      const periodCalcWrap = document.getElementById('box-period-total-calculator');
 
       if (mode === 'single_dates') {
-        if (descEl) descEl.innerText = 'Izaberite konkretan datum (ili dodajte više pojedinačnih datuma). Klikom na datum određujete njegovo vreme, a blok rada se automatski usklađuje.';
+        if (descEl) descEl.innerText = 'Izaberite konkretne datume. Klikom na datum određujete vreme početka, završetka, dužinu termina i pauzu.';
         endCol?.classList.add('hidden');
+        periodCalcWrap?.classList.add('hidden');
         specWrap?.classList.remove('hidden');
         window.iscrtajPojedinacneDatume();
-      } else if (mode === 'period_daily') {
-        if (descEl) descEl.innerText = 'Uneseni broj mesta otvara se svakog pojedinačnog dana u izabranom periodu.';
-        endCol?.classList.remove('hidden');
-        specWrap?.classList.add('hidden');
       } else {
-        if (descEl) descEl.innerText = 'Uneseni broj mesta važi ukupno za ceo period od početnog do krajnjeg datuma.';
+        if (descEl) descEl.innerText = 'Odredite period od datuma do datuma, ukupan broj mesta, dan u nedelji i trajanje tretmana.';
         endCol?.classList.remove('hidden');
         specWrap?.classList.add('hidden');
+        periodCalcWrap?.classList.remove('hidden');
+
+        const glavniSeatsEl = document.getElementById('event-total-seats');
+        const periodSeatsEl = document.getElementById('period-total-seats-input');
+        if (glavniSeatsEl && periodSeatsEl) {
+          periodSeatsEl.value = glavniSeatsEl.value || '7';
+        }
+
+        const sacuvaniDani = Object.keys(window.periodGenerisaniRaspored || {}).sort();
+        const prviDanPodaci = sacuvaniDani.length > 0 ? window.periodGenerisaniRaspored[sacuvaniDani[0]] : null;
+        if (prviDanPodaci) {
+          const durEl = document.getElementById('period-treatment-duration');
+          const pauseEl = document.getElementById('period-treatment-pause');
+          if (durEl && prviDanPodaci.durationMin) durEl.value = String(prviDanPodaci.durationMin);
+          if (pauseEl && prviDanPodaci.pauseMin !== undefined) pauseEl.value = String(prviDanPodaci.pauseMin);
+        }
+
+        const pocetniSat = (prviDanPodaci && prviDanPodaci.timeFrom) ? prviDanPodaci.timeFrom : (document.getElementById('period-start-time')?.value || '17:00');
+        window.popuni24hOpcijeVremena(document.getElementById('period-start-time'), 0, 1425, pocetniSat);
+        window.iscrtajPeriodTermine();
       }
       window.osveziOgranicenjaKalendaraAdmin();
     };
@@ -2914,44 +2906,7 @@ window.prilagodjenaVremenaPoDatumu = {};
       window.iscrtajPojedinacneDatume();
     };
 
-    window.sinhronizujSlotoveZaAktivniDatum = function() {
-      const mode = document.getElementById('event-schedule-mode')?.value;
-      const dt = window.aktivniDatumZaIzmenuVremena;
-      if (mode !== 'single_dates' || !dt) return;
-
-      const jsonEl = document.getElementById('event-time-slots-json');
-      if (!jsonEl || !jsonEl.value) return;
-      try {
-        const parsed = JSON.parse(jsonEl.value);
-        if (!Array.isArray(parsed)) return;
-        const izolovanaKopija = parsed.map(s => ({
-          time: String(s.time).replace(/h$/i, '').trim(),
-          status: String(s.status || 'open')
-        }));
-        const postojeci = window.prilagodjenaVremenaPoDatumu[dt] || {};
-        const otvoreniSamo = izolovanaKopija.filter(s => s.status === 'open').map(s => s.time);
-        window.prilagodjenaVremenaPoDatumu[dt] = {
-          timeFrom: postojeci.timeFrom || document.getElementById('edit-single-date-from')?.value || '',
-          timeTo: postojeci.timeTo || document.getElementById('edit-single-date-to')?.value || '',
-          slots: [...otvoreniSamo],
-          slotObjects: izolovanaKopija
-        };
-        const slotsEl = document.getElementById('edit-single-date-slots');
-        if (slotsEl) slotsEl.value = izolovanaKopija.map(s => s.time).join(', ');
-        window.iscrtajInlineBedzeveDatuma(dt);
-        window.iscrtajPojedinacneDatume();
-      } catch (e) {}
-    };
-
-    document.addEventListener('click', (e) => {
-      const kliknutiBtn = e.target && e.target.closest('button');
-      const jeDugmeIzracunaj = kliknutiBtn && kliknutiBtn.getAttribute('onclick') === 'window.generisiTermineSatnice()';
-      if ((e.target && e.target.closest('#admin-slots-badges-container')) || jeDugmeIzracunaj) {
-        setTimeout(() => {
-          window.sinhronizujSlotoveZaAktivniDatum();
-        }, 40);
-      }
-    });
+    // Svaki datum i svaki period čuvaju svoje termine nezavisno
 
 window.vremeUMinute24h = function(str) {
       if (!str || !str.includes(':')) return 0;
@@ -2981,46 +2936,7 @@ window.vremeUMinute24h = function(str) {
         (poslepodne ? `<optgroup label="Poslepodne (12:00 - 24:00)">${poslepodne}</optgroup>` : '');
     };
 
-    window.uskladiBlokRadaSaIzabranimVremenom = function(timeFrom, timeTo) {
-      const startMin = window.vremeUMinute24h(timeFrom);
-      const endMin = window.vremeUMinute24h(timeTo);
-      const trajanjeMin = Math.max(30, endMin - startMin);
-
-      const calcCb = document.getElementById('toggle-time-calculator');
-      if (calcCb && !calcCb.checked) {
-        calcCb.checked = true;
-        if (typeof window.promeniVidljivostKalkulatoraSatnice === 'function') {
-          window.promeniVidljivostKalkulatoraSatnice(true);
-        }
-      }
-
-      const b1StartEl = document.getElementById('slot-b1-start');
-      if (b1StartEl) {
-        if (!Array.from(b1StartEl.options).some(o => o.value === timeFrom)) {
-          const opt = document.createElement('option');
-          opt.value = timeFrom;
-          opt.text = `${timeFrom}h`;
-          b1StartEl.appendChild(opt);
-        }
-        b1StartEl.value = timeFrom;
-      }
-
-      const shiftSel = document.getElementById('slot-total-shift-duration');
-      if (shiftSel) {
-        const vrednostTekst = String(trajanjeMin);
-        if (!Array.from(shiftSel.options).some(o => o.value === vrednostTekst)) {
-          const opt = document.createElement('option');
-          opt.value = vrednostTekst;
-          opt.text = `${(trajanjeMin / 60).toFixed(1).replace('.0', '')} sata (${trajanjeMin} min)`;
-          shiftSel.appendChild(opt);
-        }
-        shiftSel.value = vrednostTekst;
-      }
-
-      if (typeof window.osveziKalkulatorSatnice === 'function') {
-        window.osveziKalkulatorSatnice();
-      }
-    };
+    // Blok rada je integrisan direktno u izabrani datum i period
 
     window.nazivDanaSrpski = function(isoDatum) {
       if (!isoDatum || !isoDatum.includes('-')) return '';
@@ -3303,105 +3219,7 @@ window.vremeUMinute24h = function(str) {
       }
     };
 
-    window.generisiTermineSatnice = function() {
-      window.osveziKalkulatorSatnice();
-      const ukupnoRadnoMinuta = parseInt(document.getElementById('slot-total-shift-duration')?.value, 10) || 120;
-      const trajanjeIzbor = document.getElementById('slot-duration-select')?.value || '30';
-      const pauzaIzbor = parseInt(document.getElementById('slot-break-select')?.value, 10) || 0;
-      const brojBlokova = document.getElementById('slot-blocks-count-select')?.value || '1';
-
-      const jeGrupniTermin = trajanjeIzbor === 'all';
-      const trajanjeTermina = jeGrupniTermin ? ukupnoRadnoMinuta : parseInt(trajanjeIzbor, 10);
-      const pauza = jeGrupniTermin ? 0 : pauzaIzbor;
-      const korak = trajanjeTermina + pauza;
-
-      const blokovi = [];
-      const b1S = formatUMinute(document.getElementById('slot-b1-start')?.value || '18:00');
-      blokovi.push({ start: b1S, end: b1S + ukupnoRadnoMinuta });
-
-      if (brojBlokova === '2') {
-        const b2S = formatUMinute(document.getElementById('slot-b2-start')?.value || '14:00');
-        blokovi.push({ start: b2S, end: b2S + ukupnoRadnoMinuta });
-      }
-
-      const noviSlotovi = [];
-      blokovi.forEach(blok => {
-        let cur = blok.start;
-        while (cur + trajanjeTermina <= blok.end) {
-          noviSlotovi.push({ time: minUKoristanFormat(cur), duration: trajanjeTermina, status: 'otvoren' });
-          cur += korak;
-        }
-      });
-
-      if (noviSlotovi.length === 0) {
-        showNotification("Nije moguće izračunati termine sa zadatim parametrima", "warning");
-        return;
-      }
-
-      window.trenutniGenerisaniSlotovi = noviSlotovi;
-      window.osveziPrikazGenerisanihSlotova();
-      showNotification(`Izračunato ${noviSlotovi.length} termina!`, "success");
-    };
-
-    window.promeniStatusSlota = function(index) {
-      const slot = window.trenutniGenerisaniSlotovi[index];
-      if (!slot) return;
-      if (slot.status === 'otvoren') slot.status = 'zakljucan';
-      else if (slot.status === 'zakljucan') slot.status = 'rezervni';
-      else slot.status = 'otvoren';
-      window.osveziPrikazGenerisanihSlotova();
-    };
-
-    window.osveziPrikazGenerisanihSlotova = function() {
-      const wrap = document.getElementById('wrapper-generated-slots');
-      const container = document.getElementById('admin-slots-badges-container');
-      const countEl = document.getElementById('slots-count-summary');
-      if (!wrap || !container) return;
-
-      wrap.classList.remove('hidden');
-      const otvoreni = window.trenutniGenerisaniSlotovi.filter(s => s.status === 'otvoren');
-      const zakljucani = window.trenutniGenerisaniSlotovi.filter(s => s.status === 'zakljucan');
-      const rezervni = window.trenutniGenerisaniSlotovi.filter(s => s.status === 'rezervni');
-
-      if (countEl) countEl.innerText = `${otvoreni.length} otvoreno, ${zakljucani.length} zaključano, ${rezervni.length} rezerva`;
-
-      container.innerHTML = window.trenutniGenerisaniSlotovi.map((s, idx) => {
-        let stil = 'bg-emerald-50 border-emerald-300 text-emerald-950';
-        let ikona = '🟢';
-        let tekstStanja = 'Otvoren';
-        if (s.status === 'zakljucan') { stil = 'bg-slate-100 border-slate-300 text-slate-500 opacity-75'; ikona = '🔒'; tekstStanja = 'Zaključan'; }
-        else if (s.status === 'rezervni') { stil = 'bg-amber-50 border-amber-300 text-amber-950 font-black'; ikona = '⭐'; tekstStanja = 'Rezervni'; }
-
-        return `
-          <button type="button" onclick="window.promeniStatusSlota(${idx})" class="p-2 rounded-xl border-2 ${stil} flex flex-col items-center justify-center transition cursor-pointer select-none shadow-2xs">
-            <span class="text-xs font-black">${s.time}h</span>
-            <span class="text-[9px] font-bold mt-0.5 flex items-center gap-1"><span>${ikona}</span> ${tekstStanja}</span>
-          </button>
-        `;
-      }).join('');
-
-      document.getElementById('event-time').value = otvoreni.map(s => s.time).join(', ');
-      document.getElementById('event-time-slots-json').value = JSON.stringify(window.trenutniGenerisaniSlotovi);
-
-      const seatsInput = document.getElementById('event-total-seats');
-      if (seatsInput && otvoreni.length > 0) {
-        const rezimDatuma = document.getElementById('event-schedule-mode')?.value || 'period_total';
-        const trenutniUnosMesta = parseInt(seatsInput.value, 10) || 0;
-        if (rezimDatuma === 'period_total') {
-          if (trenutniUnosMesta > otvoreni.length) {
-            seatsInput.value = otvoreni.length;
-            showNotification(`U zadatom radnom vremenu fizički može da stane najviše ${otvoreni.length} termina, pa je broj mesta automatski korigovan.`, "warning");
-          } else if (trenutniUnosMesta <= 0) {
-            seatsInput.value = otvoreni.length;
-          }
-        } else {
-          if (trenutniUnosMesta <= 0 || trenutniUnosMesta > otvoreni.length) {
-            seatsInput.value = otvoreni.length;
-          }
-        }
-        window.uskladiBrojTerminaIGratis();
-      }
-    };
+    // Stari opšti kalkulator je zamenjen pojedinačnim i periodičnim rasporedom po danima
 
     const OSNOVNI_MODELI_AKTIVNOSTI = [
       { id: 'radionica', label: '1. Prisustvo na lokaciji (Radionica, predavanje)' },
@@ -3651,8 +3469,6 @@ window.vremeUMinute24h = function(str) {
     };
 
     window.prilagodiFormuObuke = function(tip) {
-      napuniPocetnaVremena();
-      window.osveziKalkulatorSatnice();
 
       const mapaKategorijaPoModelu = {
         radionica: 'edukacija',
@@ -3728,7 +3544,7 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('box-event-time-wrapper')?.classList.toggle('hidden', sakrijKontaktISatnicu);
 
       if (tip === 'individualno') {
-        window.promeniVidljivostKalkulatoraSatnice(true);
+        window.popuni24hOpcijeVremena(document.getElementById('period-start-time'), 0, 1425, document.getElementById('period-start-time')?.value || '17:00');
       }
     };
     window.proveriPrikazPlacanja = function(v) {
@@ -3749,15 +3565,15 @@ window.vremeUMinute24h = function(str) {
       window.prilagodiDomenPonude('clanovi');
       window.promeniRezimProjektneKvote('none');
       document.getElementById('event-image-preview').innerHTML = "🖼️";
-      window.resetujKalkulatorNaPodrazumevano();
       window.promeniVidljivostSekcijePredavaca(false);
-      window.promeniVidljivostKalkulatoraSatnice(false);
       window.proveriPrikazPlacanja(0);
       window.osveziPrikazDiplomeSefa();
       window.izabraniPojedinacniDatumi = [];
       window.prilagodjenaVremenaPoDatumu = {};
+      window.periodGenerisaniRaspored = {};
       document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
       window.iscrtajPojedinacneDatume();
+      window.iscrtajPeriodTermine();
       if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = 'period_total';
       window.promeniRezimDatumaPonude('period_total');
       if (document.getElementById('event-service-max-qty')) document.getElementById('event-service-max-qty').value = '1';
@@ -3825,12 +3641,15 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('event-location').value = ev.location || '';
       document.getElementById('event-start-date').value = ev.startDate || ev.date || '';
       document.getElementById('event-end-date').value = ev.endDate || '';
-      const schedMode = ev.scheduleMode || 'period_total';
+      const schedMode = (ev.scheduleMode === 'single_dates') ? 'single_dates' : 'period_total';
       if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = schedMode;
       window.izabraniPojedinacniDatumi = Array.isArray(ev.specificDates) ? [...ev.specificDates] : [];
-      window.prilagodjenaVremenaPoDatumu = (ev.customDateSchedules && typeof ev.customDateSchedules === 'object') ? { ...ev.customDateSchedules } : {};
+      const sacuvaniRaspored = (ev.customDateSchedules && typeof ev.customDateSchedules === 'object') ? JSON.parse(JSON.stringify(ev.customDateSchedules)) : {};
+      window.prilagodjenaVremenaPoDatumu = schedMode === 'single_dates' ? sacuvaniRaspored : {};
+      window.periodGenerisaniRaspored = schedMode === 'period_total' ? sacuvaniRaspored : {};
       document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
       window.iscrtajPojedinacneDatume();
+      window.iscrtajPeriodTermine();
       window.promeniRezimDatumaPonude(schedMode);
       if (document.getElementById('event-service-max-qty')) document.getElementById('event-service-max-qty').value = String(ev.serviceMaxQty || 1);
       if (document.getElementById('event-service-promo-mode')) document.getElementById('event-service-promo-mode').value = ev.servicePromoMode || 'standard';
@@ -3884,31 +3703,6 @@ window.vremeUMinute24h = function(str) {
       if (imaKontakt) {
         document.getElementById('event-instructor-phone').value = ev.instructorPhone || '';
         document.getElementById('event-instructor-email').value = ev.instructorEmail || '';
-      }
-
-      window.resetujKalkulatorNaPodrazumevano();
-      const koristiSatnicu = ev.useTimeSchedule !== undefined ? ev.useTimeSchedule : !!(ev.timeSlotsJson || (ev.time && ev.time.trim() !== ''));
-      window.promeniVidljivostKalkulatoraSatnice(koristiSatnicu);
-      if (koristiSatnicu) {
-        if (ev.calcConfig) {
-          document.getElementById('slot-total-shift-duration').value = ev.calcConfig.shiftDuration || '120';
-          document.getElementById('slot-blocks-count-select').value = ev.calcConfig.blocksCount || '1';
-          window.promeniBrojBlokovaSatnice(ev.calcConfig.blocksCount || '1');
-          document.getElementById('slot-b1-start').value = ev.calcConfig.b1Start || '18:00';
-          document.getElementById('slot-b2-start').value = ev.calcConfig.b2Start || '14:00';
-          document.getElementById('slot-duration-select').value = ev.calcConfig.slotDuration || '30';
-          document.getElementById('slot-break-select').value = ev.calcConfig.breakTime || '5';
-        }
-        window.osveziKalkulatorSatnice();
-        if (ev.timeSlotsJson) {
-          try {
-            window.trenutniGenerisaniSlotovi = JSON.parse(ev.timeSlotsJson);
-            window.osveziPrikazGenerisanihSlotova();
-          } catch (e) {}
-        } else if (ev.time) {
-          window.trenutniGenerisaniSlotovi = ev.time.split(',').map(t => ({ time: t.trim(), duration: 30, status: 'otvoren' }));
-          window.osveziPrikazGenerisanihSlotova();
-        }
       }
 
       document.getElementById('modal-event').classList.remove('hidden');
@@ -3975,9 +3769,13 @@ window.vremeUMinute24h = function(str) {
       const scheduleMode = document.getElementById('event-schedule-mode')?.value || 'period_total';
       const endDate = scheduleMode === 'single_dates' ? startDate : document.getElementById('event-end-date').value;
       const memberPriceVal = document.getElementById('event-member-price').value;
+      const periodDatumi = Object.keys(window.periodGenerisaniRaspored || {}).sort();
       const sviIzabraniDatumi = scheduleMode === 'single_dates'
         ? Array.from(new Set([startDate, ...window.izabraniPojedinacniDatumi].filter(Boolean))).sort()
-        : [];
+        : periodDatumi;
+      const aktivniCustomRaspored = scheduleMode === 'single_dates'
+        ? window.prilagodjenaVremenaPoDatumu
+        : window.periodGenerisaniRaspored;
 
       const izabraniModel = document.getElementById('event-activity-type').value;
       const jeKucniSefModel = izabraniModel === 'kucni_sef';
@@ -3987,17 +3785,13 @@ window.vremeUMinute24h = function(str) {
       const hasVideoAddon = document.getElementById('toggle-addon-video')?.checked === true;
 
       const hasInstructorContact = document.getElementById('toggle-instructor-section')?.checked === true;
-      const useTimeSchedule = document.getElementById('toggle-time-calculator')?.checked === true;
-      const time = useTimeSchedule ? (document.getElementById('event-time')?.value.trim() || '') : '';
-      const timeSlotsJson = useTimeSchedule ? (document.getElementById('event-time-slots-json')?.value || '') : '';
-      const calcConfig = useTimeSchedule ? {
-        shiftDuration: document.getElementById('slot-total-shift-duration')?.value || '120',
-        blocksCount: document.getElementById('slot-blocks-count-select')?.value || '1',
-        b1Start: document.getElementById('slot-b1-start')?.value || '18:00',
-        b2Start: document.getElementById('slot-b2-start')?.value || '14:00',
-        slotDuration: document.getElementById('slot-duration-select')?.value || '30',
-        breakTime: document.getElementById('slot-break-select')?.value || '5'
-      } : null;
+      const sviOtvoreniTermini = Array.from(new Set(
+        Object.values(aktivniCustomRaspored || {}).flatMap(d => Array.isArray(d.slots) ? d.slots : [])
+      )).sort();
+      const useTimeSchedule = sviOtvoreniTermini.length > 0;
+      const time = sviOtvoreniTermini.join(', ');
+      const timeSlotsJson = '';
+      const calcConfig = null;
 
       const eventData = {
         ...postojeci,
@@ -4060,7 +3854,7 @@ window.vremeUMinute24h = function(str) {
         instructorEmail: hasInstructorContact ? (document.getElementById('event-instructor-email')?.value.trim() || '') : '',
         scheduleMode,
         specificDates: sviIzabraniDatumi,
-        customDateSchedules: scheduleMode === 'single_dates' ? window.prilagodjenaVremenaPoDatumu : {},
+        customDateSchedules: aktivniCustomRaspored,
         serviceMaxQty: parseInt(document.getElementById('event-service-max-qty')?.value || '1', 10),
         servicePromoMode: document.getElementById('event-service-promo-mode')?.value || 'standard',
         startDate: startDate,
