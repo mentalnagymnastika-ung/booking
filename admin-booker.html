@@ -1406,9 +1406,10 @@
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Termini za ovaj dan (upišite zarezom, npr. 15:00, 15:30):</label>
                   <input id="edit-single-date-slots" type="text" oninput="window.osveziBedzeveIzUnosaDatuma()" placeholder="npr. 15:00, 15:30" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" />
                 </div>
+                <div id="single-date-inline-badges" class="flex flex-wrap gap-2 pt-0.5"></div>
                 <div class="flex items-center justify-between gap-2 pt-1">
                   <button type="button" onclick="window.obrisiPrilagodjenoVremeDatuma()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-black cursor-pointer">Vrati na opšte vreme</button>
-                  <button type="button" onclick="window.sacuvajPrilagodjenoVremeDatuma()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black cursor-pointer">Sačuvaj i uskladi blok rada</button>
+                  <button type="button" onclick="window.sacuvajPrilagodjenoVremeDatuma()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black cursor-pointer">Potvrdi izmene za ovaj datum</button>
                 </div>
               </div>
             </div>
@@ -2859,6 +2860,48 @@ window.prilagodjenaVremenaPoDatumu = {};
       }).join('');
     };
 
+    window.iscrtajInlineBedzeveDatuma = function(dt) {
+      const wrap = document.getElementById('single-date-inline-badges');
+      if (!wrap || !dt) return;
+      const podaci = window.prilagodjenaVremenaPoDatumu[dt];
+      const lista = Array.isArray(podaci?.slotObjects) ? podaci.slotObjects : [];
+      if (lista.length === 0) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = lista.map((s, idx) => {
+        const st = s.status || 'open';
+        const stil = st === 'open'
+          ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+          : (st === 'reserve' ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-500');
+        const oznaka = st === 'open' ? '🟢 Otvoren' : (st === 'reserve' ? '⭐ Rezervni' : '🔒 Zaključan');
+        return `
+          <button type="button" onclick="window.promeniStatusPojedinacnogSlota('${dt}', ${idx})" class="px-3 py-1.5 rounded-xl border-2 text-xs font-black flex flex-col items-center leading-tight cursor-pointer transition ${stil}">
+            <span>${s.time}h</span>
+            <span class="text-[10px] mt-0.5">${oznaka}</span>
+          </button>
+        `;
+      }).join('');
+    };
+
+    window.promeniStatusPojedinacnogSlota = function(dt, idx) {
+      const podaci = window.prilagodjenaVremenaPoDatumu[dt];
+      if (!podaci || !Array.isArray(podaci.slotObjects) || !podaci.slotObjects[idx]) return;
+      const redosled = ['open', 'locked', 'reserve'];
+      const trenutni = podaci.slotObjects[idx].status || 'open';
+      const sledeci = redosled[(redosled.indexOf(trenutni) + 1) % redosled.length];
+      podaci.slotObjects[idx].status = sledeci;
+      podaci.slots = podaci.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+
+      const jsonEl = document.getElementById('event-time-slots-json');
+      if (jsonEl) jsonEl.value = JSON.stringify(podaci.slotObjects);
+      if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
+        window.osveziPrikazGenerisanihSlotova();
+      }
+      window.iscrtajInlineBedzeveDatuma(dt);
+      window.iscrtajPojedinacneDatume();
+    };
+
     window.sinhronizujSlotoveZaAktivniDatum = function() {
       const mode = document.getElementById('event-schedule-mode')?.value;
       const dt = window.aktivniDatumZaIzmenuVremena;
@@ -2869,7 +2912,10 @@ window.prilagodjenaVremenaPoDatumu = {};
       try {
         const parsed = JSON.parse(jsonEl.value);
         if (!Array.isArray(parsed)) return;
-        const izolovanaKopija = parsed.map(s => ({ time: String(s.time), status: String(s.status || 'open') }));
+        const izolovanaKopija = parsed.map(s => ({
+          time: String(s.time).replace(/h$/i, '').trim(),
+          status: String(s.status || 'open')
+        }));
         const postojeci = window.prilagodjenaVremenaPoDatumu[dt] || {};
         const otvoreniSamo = izolovanaKopija.filter(s => s.status === 'open').map(s => s.time);
         window.prilagodjenaVremenaPoDatumu[dt] = {
@@ -2879,7 +2925,8 @@ window.prilagodjenaVremenaPoDatumu = {};
           slotObjects: izolovanaKopija
         };
         const slotsEl = document.getElementById('edit-single-date-slots');
-        if (slotsEl) slotsEl.value = otvoreniSamo.join(', ');
+        if (slotsEl) slotsEl.value = izolovanaKopija.map(s => s.time).join(', ');
+        window.iscrtajInlineBedzeveDatuma(dt);
         window.iscrtajPojedinacneDatume();
       } catch (e) {}
     };
@@ -2986,26 +3033,29 @@ window.vremeUMinute24h = function(str) {
       const uneti = rawSlots
         ? rawSlots.split(',').map(s => s.replace(/h$/i, '').trim()).filter(Boolean)
         : [];
-      const jsonEl = document.getElementById('event-time-slots-json');
-      let stariObjekti = [];
-      try {
-        stariObjekti = jsonEl && jsonEl.value ? JSON.parse(jsonEl.value) : [];
-      } catch (e) {}
+      const postojeci = window.prilagodjenaVremenaPoDatumu[dt] || {};
+      const stariObjekti = Array.isArray(postojeci.slotObjects) ? postojeci.slotObjects : [];
       const mapaStatusa = new Map(
-        Array.isArray(stariObjekti) ? stariObjekti.map(s => [String(s.time).replace(/h$/i, '').trim(), s.status || 'open']) : []
+        stariObjekti.map(s => [String(s.time).replace(/h$/i, '').trim(), s.status || 'open'])
       );
       const noviObjekti = uneti.map(t => ({
         time: t,
         status: mapaStatusa.get(t) || 'open'
       }));
+      const timeFrom = (document.getElementById('edit-single-date-from')?.value || postojeci.timeFrom || '').trim();
+      const timeTo = (document.getElementById('edit-single-date-to')?.value || postojeci.timeTo || '').trim();
+
+      window.prilagodjenaVremenaPoDatumu[dt] = {
+        timeFrom,
+        timeTo,
+        slots: noviObjekti.filter(s => s.status === 'open').map(s => s.time),
+        slotObjects: noviObjekti
+      };
+
+      const jsonEl = document.getElementById('event-time-slots-json');
       if (jsonEl) jsonEl.value = JSON.stringify(noviObjekti);
-      if (noviObjekti.length > 0) {
-        document.getElementById('wrapper-generated-slots')?.classList.remove('hidden');
-      }
-      if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
-        window.osveziPrikazGenerisanihSlotova();
-      }
-      window.sinhronizujSlotoveZaAktivniDatum();
+      window.iscrtajInlineBedzeveDatuma(dt);
+      window.iscrtajPojedinacneDatume();
     };
 
     window.otvoriIzmenuVremenaDatuma = function(dt) {
@@ -3028,7 +3078,6 @@ window.vremeUMinute24h = function(str) {
 
       window.popuni24hOpcijeVremena(fromEl, 0, 1425, podrazumevaniPocetak);
       window.popuni24hOpcijeVremena(toEl, Math.min(1440, startMin + 15), 1440, podrazumevaniKraj);
-      window.uskladiBlokRadaSaIzabranimVremenom(podrazumevaniPocetak, podrazumevaniKraj);
 
       let objektiZaDan = [];
       if (postojeci && Array.isArray(postojeci.slotObjects) && postojeci.slotObjects.length > 0) {
@@ -3041,22 +3090,20 @@ window.vremeUMinute24h = function(str) {
           time: String(t).replace(/h$/i, '').trim(),
           status: 'open'
         }));
+      } else {
+        objektiZaDan = [{ time: podrazumevaniPocetak, status: 'open' }];
       }
 
-      if (objektiZaDan.length > 0) {
-        if (slotsEl) slotsEl.value = objektiZaDan.map(s => s.time).join(', ');
-        if (jsonEl) jsonEl.value = JSON.stringify(objektiZaDan);
-        document.getElementById('wrapper-generated-slots')?.classList.remove('hidden');
-        if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
-          window.osveziPrikazGenerisanihSlotova();
-        }
-      } else {
-        if (slotsEl) slotsEl.value = '';
-        if (jsonEl) jsonEl.value = '[]';
-        const badgeContainer = document.getElementById('admin-slots-badges-container');
-        if (badgeContainer) badgeContainer.innerHTML = '';
-        document.getElementById('wrapper-generated-slots')?.classList.add('hidden');
-      }
+      window.prilagodjenaVremenaPoDatumu[dt] = {
+        timeFrom: podrazumevaniPocetak,
+        timeTo: podrazumevaniKraj,
+        slots: objektiZaDan.filter(s => s.status === 'open').map(s => s.time),
+        slotObjects: objektiZaDan
+      };
+
+      if (slotsEl) slotsEl.value = objektiZaDan.map(s => s.time).join(', ');
+      if (jsonEl) jsonEl.value = JSON.stringify(objektiZaDan);
+      window.iscrtajInlineBedzeveDatuma(dt);
       box?.classList.remove('hidden');
     };
 
@@ -3070,19 +3117,11 @@ window.vremeUMinute24h = function(str) {
         ? rawSlots.split(',').map(s => s.replace(/h$/i, '').trim()).filter(Boolean)
         : [];
 
-      const jsonEl = document.getElementById('event-time-slots-json');
-      let trenutniSlotovi = [];
-      try {
-        trenutniSlotovi = jsonEl && jsonEl.value ? JSON.parse(jsonEl.value) : [];
-      } catch (e) {}
-
+      const postojeci = window.prilagodjenaVremenaPoDatumu[dt] || {};
+      const stariObjekti = Array.isArray(postojeci.slotObjects) ? postojeci.slotObjects : [];
       const mapaStatusa = new Map(
-        Array.isArray(trenutniSlotovi)
-          ? trenutniSlotovi.map(s => [String(s.time).replace(/h$/i, '').trim(), String(s.status || 'open')])
-          : []
+        stariObjekti.map(s => [String(s.time).replace(/h$/i, '').trim(), String(s.status || 'open')])
       );
-
-      window.uskladiBlokRadaSaIzabranimVremenom(timeFrom, timeTo);
 
       let noviSlotObjects = [];
       if (unetiTermini.length > 0) {
@@ -3090,21 +3129,10 @@ window.vremeUMinute24h = function(str) {
           time: t,
           status: mapaStatusa.get(t) || 'open'
         }));
-      } else if (Array.isArray(trenutniSlotovi) && trenutniSlotovi.length > 0) {
-        noviSlotObjects = trenutniSlotovi.map(s => ({
-          time: String(s.time).replace(/h$/i, '').trim(),
-          status: String(s.status || 'open')
-        }));
+      } else if (stariObjekti.length > 0) {
+        noviSlotObjects = stariObjekti;
       } else if (timeFrom) {
         noviSlotObjects = [{ time: timeFrom, status: 'open' }];
-      }
-
-      if (jsonEl) jsonEl.value = JSON.stringify(noviSlotObjects);
-      if (noviSlotObjects.length > 0) {
-        document.getElementById('wrapper-generated-slots')?.classList.remove('hidden');
-      }
-      if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
-        window.osveziPrikazGenerisanihSlotova();
       }
 
       const otvoreniSamo = noviSlotObjects.filter(s => s.status === 'open').map(s => s.time);
@@ -3117,7 +3145,7 @@ window.vremeUMinute24h = function(str) {
 
       document.getElementById('box-edit-single-date-time')?.classList.add('hidden');
       window.iscrtajPojedinacneDatume();
-      showNotification("Vreme i statusi termina za izabrani datum su sačuvani.", "success");
+      showNotification("Izmene za izabrani datum su potvrđene.", "success");
     };
 
     window.obrisiPrilagodjenoVremeDatuma = function() {
