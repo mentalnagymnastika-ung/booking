@@ -328,6 +328,60 @@
                   </div>
                 </div>
               </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Dozvoljene oblasti u katalogu *</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-bold text-slate-800">
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="medicinski_stit" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Medicinski štit</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="aktivan_odmor" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Aktivan odmor</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="online_susret" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>OnLine</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="digitalne_sveske" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Radne sveske i PDF</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="edukacija" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Edukacija i predavanja</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="mentalni_razvoj" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Mentalni razvoj društva</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none sm:col-span-2">
+                    <input type="checkbox" value="socijalizacija" checked class="cat-allow-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Socijalizacija</span>
+                  </label>
+                </div>
+
+                <p class="text-xs font-black text-indigo-950 uppercase tracking-wide pt-2 border-t border-slate-200">Dozvoljeni tipovi obuka i usluga *</p>
+                <div class="grid grid-cols-1 gap-1.5 text-xs font-bold text-slate-800">
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="individualno" checked class="cat-allow-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Usluga, pregled ili konsultacije (Termini)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="radionica" checked class="cat-allow-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Prisustvo na lokaciji (Radionica, predavanje)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="online" checked class="cat-allow-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Online susret uživo (Google Meet, Zoom)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" value="digitalni_resurs" checked class="cat-allow-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Digitalni resurs (PDF materijal)</span>
+                  </label>
+                </div>
+              </div>
+
               <button type="submit" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-md transition cursor-pointer">➕ Sačuvaj Partnera</button>
             </form>
           </div>
@@ -1506,6 +1560,96 @@
     </div>
   </div>
 
+  <!-- MODAL: IZMENA OVLAŠĆENJA I OBLASTI PARTNERA -->
+  <div id="modal-edit-partner" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <h3 class="text-lg sm:text-xl font-black text-slate-900">Izmeni partnera i dozvoljene oblasti</h3>
+        <button type="button" onclick="document.getElementById('modal-edit-partner').classList.add('hidden')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600 cursor-pointer">✕</button>
+      </div>
+      <form id="form-edit-partner-modal" class="overflow-y-auto no-scrollbar space-y-3.5 py-3 pr-1">
+        <input type="hidden" id="edit-cat-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Naziv partnera ili ustanove *</label>
+          <input id="edit-cat-name" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Google Email partnera</label>
+            <input id="edit-cat-email" type="email" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pristupni kod</label>
+            <input id="edit-cat-code" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono font-black uppercase text-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Limit aktivnih ponuda u katalogu *</label>
+          <input id="edit-cat-max-offers" type="number" min="1" max="50" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-indigo-700" />
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Dozvoljene oblasti u katalogu *</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-bold text-slate-800">
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="medicinski_stit" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Medicinski štit</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="aktivan_odmor" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Aktivan odmor</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="online_susret" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>OnLine</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="digitalne_sveske" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Radne sveske i PDF</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="edukacija" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Edukacija i predavanja</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="mentalni_razvoj" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Mentalni razvoj društva</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none sm:col-span-2">
+              <input type="checkbox" value="socijalizacija" class="edit-cat-subcat w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Socijalizacija</span>
+            </label>
+          </div>
+
+          <p class="text-xs font-black text-indigo-950 uppercase tracking-wide pt-2 border-t border-slate-200">Dozvoljeni tipovi obuka i usluga *</p>
+          <div class="grid grid-cols-1 gap-1.5 text-xs font-bold text-slate-800">
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="individualno" class="edit-cat-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Usluga, pregled ili konsultacije (Termini)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="radionica" class="edit-cat-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Prisustvo na lokaciji (Radionica, predavanje)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="online" class="edit-cat-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Online susret uživo (Google Meet, Zoom)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white px-2.5 py-2 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input type="checkbox" value="digitalni_resurs" class="edit-cat-acttype w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              <span>Digitalni resurs (PDF materijal)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="submit" class="flex-1 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-md cursor-pointer">Sačuvaj izmene</button>
+          <button type="button" onclick="document.getElementById('modal-edit-partner').classList.add('hidden')" class="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold cursor-pointer">Otkaži</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -1791,10 +1935,20 @@
       document.getElementById('cat-code-input').value = `${prefiks}-${broj}`;
     };
 
+    const SVE_OBLASTI_KATALOGA_IDS = ['medicinski_stit', 'aktivan_odmor', 'online_susret', 'digitalne_sveske', 'edukacija', 'mentalni_razvoj', 'socijalizacija'];
+    const SVI_TIPOVI_OBUKA_IDS = ['individualno', 'radionica', 'online', 'digitalni_resurs'];
+
     document.getElementById('form-create-category').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('cat-name-input').value.trim();
       if (!name) return;
+
+      const allowedSubCategories = Array.from(document.querySelectorAll('.cat-allow-subcat:checked')).map(cb => cb.value);
+      const allowedActivityTypes = Array.from(document.querySelectorAll('.cat-allow-acttype:checked')).map(cb => cb.value);
+      if (allowedSubCategories.length === 0 || allowedActivityTypes.length === 0) {
+        showNotification("Štiklirajte bar jednu oblast kataloga i jedan tip obuke ili usluge.", "warning");
+        return;
+      }
 
       const email = document.getElementById('cat-email-input').value.trim().toLowerCase();
       let accessCode = document.getElementById('cat-code-input').value.trim().toUpperCase();
@@ -1805,10 +1959,11 @@
       const icon = document.getElementById('cat-icon-select').value;
       const id = name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + String(Date.now()).slice(-4);
 
-      const noviPartner = { id, name, email, accessCode, maxOffers, icon };
+      const noviPartner = { id, name, email, accessCode, maxOffers, icon, allowedSubCategories, allowedActivityTypes };
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', id), noviPartner);
 
       document.getElementById('form-create-category').reset();
+      document.querySelectorAll('.cat-allow-subcat, .cat-allow-acttype').forEach(cb => { cb.checked = true; });
       if (document.getElementById('cat-max-offers-input')) document.getElementById('cat-max-offers-input').value = '1';
       const btnCustom = document.getElementById('btn-custom-logo-opt');
       if (btnCustom) btnCustom.innerHTML = '<span>+ Logo</span>';
@@ -1816,31 +1971,62 @@
       showNotification(`Partner "${name}" je sačuvan (Limit: ${maxOffers} ponuda, Kod: ${accessCode})!`, "success");
     });
 
-    window.editCategory = async function(catId) {
+    window.editCategory = function(catId) {
       const cat = state.categories.find(c => c.id === catId);
       if (!cat) return;
 
-      const noviNaziv = prompt("Naziv partnera ili ustanove:", cat.name);
-      if (noviNaziv === null || !noviNaziv.trim()) return;
+      document.getElementById('edit-cat-id').value = cat.id;
+      document.getElementById('edit-cat-name').value = cat.name || '';
+      document.getElementById('edit-cat-email').value = cat.email || '';
+      document.getElementById('edit-cat-code').value = cat.accessCode || '';
+      document.getElementById('edit-cat-max-offers').value = String(cat.maxOffers || 1);
 
-      const noviEmail = prompt("Google Email partnera za prijavu u partner.html:", cat.email || '');
-      if (noviEmail === null) return;
+      const dozvoljeneOblasti = Array.isArray(cat.allowedSubCategories) && cat.allowedSubCategories.length > 0
+        ? new Set(cat.allowedSubCategories)
+        : new Set(SVE_OBLASTI_KATALOGA_IDS);
+      document.querySelectorAll('.edit-cat-subcat').forEach(cb => {
+        cb.checked = dozvoljeneOblasti.has(cb.value);
+      });
 
-      const noviKod = prompt("Partnerski pristupni kod (npr. ORD-101):", cat.accessCode || '');
-      if (noviKod === null) return;
+      const dozvoljeniTipovi = Array.isArray(cat.allowedActivityTypes) && cat.allowedActivityTypes.length > 0
+        ? new Set(cat.allowedActivityTypes)
+        : new Set(SVI_TIPOVI_OBUKA_IDS);
+      document.querySelectorAll('.edit-cat-acttype').forEach(cb => {
+        cb.checked = dozvoljeniTipovi.has(cb.value);
+      });
 
-      const noviLimitStr = prompt("Maksimalan broj aktivnih ponuda u katalogu (podrazumevano 1):", String(cat.maxOffers || 1));
-      if (noviLimitStr === null) return;
-      const noviLimit = Math.max(1, parseInt(noviLimitStr, 10) || 1);
+      document.getElementById('modal-edit-partner').classList.remove('hidden');
+    };
+
+    document.getElementById('form-edit-partner-modal').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const catId = document.getElementById('edit-cat-id').value;
+      const noviNaziv = document.getElementById('edit-cat-name').value.trim();
+      if (!catId || !noviNaziv) return;
+
+      const allowedSubCategories = Array.from(document.querySelectorAll('.edit-cat-subcat:checked')).map(cb => cb.value);
+      const allowedActivityTypes = Array.from(document.querySelectorAll('.edit-cat-acttype:checked')).map(cb => cb.value);
+      if (allowedSubCategories.length === 0 || allowedActivityTypes.length === 0) {
+        showNotification("Štiklirajte bar jednu oblast kataloga i jedan tip obuke ili usluge.", "warning");
+        return;
+      }
+
+      const noviEmail = document.getElementById('edit-cat-email').value.trim().toLowerCase();
+      const noviKod = document.getElementById('edit-cat-code').value.trim().toUpperCase();
+      const noviLimit = Math.max(1, parseInt(document.getElementById('edit-cat-max-offers').value || '1', 10));
 
       await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), {
-        name: noviNaziv.trim(),
-        email: noviEmail.trim().toLowerCase(),
-        accessCode: noviKod.trim().toUpperCase(),
-        maxOffers: noviLimit
+        name: noviNaziv,
+        email: noviEmail,
+        accessCode: noviKod,
+        maxOffers: noviLimit,
+        allowedSubCategories,
+        allowedActivityTypes
       });
-      showNotification(`Partner ažuriran (Limit aktivnih ponuda: ${noviLimit})!`, "success");
-    };
+
+      document.getElementById('modal-edit-partner').classList.add('hidden');
+      showNotification(`Ovlašćenja za partnera "${noviNaziv}" su sačuvana!`, "success");
+    });
 
     window.deleteCategory = async function(catId) {
       if (!confirm("Da li ste sigurni da želite da obrišete ovog partnera?")) return;
@@ -4167,6 +4353,14 @@ window.vremeUMinute24h = function(str) {
                   <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                     <span class="text-xs font-mono font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">🔑 ${cat.accessCode || 'Nema koda'}</span>
                     <span class="text-xs font-black text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">📌 Ponude: ${aktivnihPonuda}/${limitPonuda}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1 pt-1">
+                    ${(Array.isArray(cat.allowedSubCategories) && cat.allowedSubCategories.length > 0 && cat.allowedSubCategories.length < SVE_OBLASTI_KATALOGA_IDS.length)
+                      ? cat.allowedSubCategories.map(subId => {
+                          const naz = KATEGORIJE_AKTIVNOSTI.find(k => k.id === subId)?.name || subId;
+                          return `<span class="text-[10px] font-black text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">🏷️ ${naz}</span>`;
+                        }).join('')
+                      : `<span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">🌐 Sve oblasti kataloga</span>`}
                   </div>
                 </div>
               </div>
