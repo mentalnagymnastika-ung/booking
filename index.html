@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="sr">
 <head>
   <meta charset="UTF-8">
@@ -1831,6 +1830,125 @@
       };
     };
 
+    window.izracunajSlobodnaMestaPonude = function(evt, izabraniDatumIso = '') {
+      if (!evt) return 0;
+      const mode = evt.scheduleMode || 'period_total';
+      const aktivne = (state.bookings || []).filter(b => b.eventId === evt.id && b.status !== 'otkazano');
+
+      if ((mode === 'single_dates' || mode === 'period_daily') && izabraniDatumIso) {
+        const zauzetoZaDan = aktivne
+          .filter(b => (b.selectedDate || b.eventDate) === izabraniDatumIso)
+          .reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+        return Math.max(0, Number(evt.totalSeats || 0) - zauzetoZaDan);
+      }
+
+      if (mode === 'single_dates' && Array.isArray(evt.specificDates) && evt.specificDates.length > 0) {
+        const danasIso = new Date().toISOString().split('T')[0];
+        const buduciDatumi = evt.specificDates.filter(d => d >= danasIso);
+        if (buduciDatumi.length === 0) return 0;
+        return buduciDatumi.reduce((ukupno, dt) => {
+          const zauzetoDan = aktivne
+            .filter(b => (b.selectedDate || b.eventDate) === dt)
+            .reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+          return ukupno + Math.max(0, Number(evt.totalSeats || 0) - zauzetoDan);
+        }, 0);
+      }
+
+      if (mode === 'period_daily' && evt.startDate && evt.endDate) {
+        const danasIso = new Date().toISOString().split('T')[0];
+        const pocetak = evt.startDate > danasIso ? evt.startDate : danasIso;
+        if (pocetak > evt.endDate) return 0;
+        const razlikaDana = Math.max(1, Math.round((new Date(evt.endDate).getTime() - new Date(pocetak).getTime()) / 86400000) + 1);
+        const zauzetoPeriod = aktivne
+          .filter(b => (b.selectedDate || b.eventDate) >= pocetak)
+          .reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+        return Math.max(0, (Number(evt.totalSeats || 0) * razlikaDana) - zauzetoPeriod);
+      }
+
+      const zauzetoUkupno = aktivne.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
+      return Math.max(0, Number(evt.totalSeats || 0) - zauzetoUkupno);
+    };
+
+    window.antiSpamOdgovor = 0;
+
+    window.osveziAntiSpamPolje = function(prikazi) {
+      const regFields = document.getElementById('regular-user-fields');
+      if (!regFields) return;
+
+      let box = document.getElementById('booking-antispam-box');
+      if (!prikazi) {
+        if (box) box.classList.add('hidden');
+        return;
+      }
+
+      const a = Math.floor(2 + Math.random() * 7);
+      const b = Math.floor(1 + Math.random() * 6);
+      window.antiSpamOdgovor = a + b;
+
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'booking-antispam-box';
+        box.className = 'bg-slate-50 border-2 border-indigo-200 rounded-2xl p-3.5 space-y-2 mt-3';
+        const submitBtn = regFields.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.parentNode === regFields) {
+          regFields.insertBefore(box, submitBtn);
+        } else {
+          regFields.appendChild(box);
+        }
+      }
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <label for="booking-antispam-input" class="text-xs font-black text-indigo-950 uppercase tracking-wide">
+            🛡️ Bezbednosna provera: Koliko je ${a} + ${b}? *
+          </label>
+          <span class="text-[10px] font-bold text-slate-500">Zaštita od botova</span>
+        </div>
+        <input id="booking-antispam-input" type="number" inputmode="numeric" placeholder="Upišite zbir brojeva" class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-900 focus:outline-none focus:border-indigo-600" />
+        <input id="booking-honeypot-website" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+      `;
+    };
+
+    window.proveriAntiSpamZastitu = function(ime, prezime, email) {
+      const honeypot = document.getElementById('booking-honeypot-website');
+      if (honeypot && honeypot.value.trim() !== '') {
+        return { ok: false, poruka: "Prijava nije prošla bezbednosnu proveru." };
+      }
+
+      const odgovorInput = document.getElementById('booking-antispam-input');
+      if (odgovorInput && !odgovorInput.closest('.hidden')) {
+        const unetiBroj = parseInt(odgovorInput.value, 10);
+        if (isNaN(unetiBroj) || unetiBroj !== window.antiSpamOdgovor) {
+          window.osveziAntiSpamPolje(true);
+          return { ok: false, poruka: "Netačan odgovor na bezbednosno pitanje. Pokušajte ponovo." };
+        }
+      }
+
+      const cistoIme = `${ime || ''} ${prezime || ''}`.trim();
+      if (cistoIme.length < 3 || /[0-9]/.test(cistoIme) || /(.)\1{3,}/i.test(cistoIme)) {
+        return { ok: false, poruka: "Molimo unesite ispravno ime i prezime bez brojeva i ponavljanja slova." };
+      }
+
+      if (email && email !== 'Nije uneto') {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+        const zabranjeniDomeni = ['tempmail', '10minutemail', 'guerrillamail', 'mailinator', 'yopmail', 'trashmail', 'throwaway', 'fakeinbox'];
+        const domen = email.split('@')[1] || '';
+        if (!emailRegex.test(email) || zabranjeniDomeni.some(z => domen.includes(z))) {
+          return { ok: false, poruka: "Molimo unesite validnu ličnu ili poslovnu email adresu." };
+        }
+      }
+
+      const sada = Date.now();
+      const istorijaKlikova = JSON.parse(safeStorage.getItem('edubooker_direct_submits') || '[]')
+        .filter(ts => (sada - ts) < 10 * 60 * 1000);
+      if (istorijaKlikova.length >= 2) {
+        return { ok: false, poruka: "Dostigli ste ograničenje od 2 direktne prijave u 10 minuta. Pokušajte kasnije." };
+      }
+
+      return { ok: true };
+    };
+
     window.openInfoModal = function(eventId) {
       const event = state.events.find(e => e.id === eventId);
       if (!event) return;
@@ -2203,6 +2321,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (memberStep) memberStep.classList.add('hidden');
       if (regularFields) regularFields.classList.remove('hidden');
 
+      if (typeof window.osveziAntiSpamPolje === 'function') {
+        window.osveziAntiSpamPolje(true);
+      }
       window.azurirajPrikazCeneRezervacije();
       const fName = document.getElementById('booking-firstname');
       if (fName) setTimeout(() => fName.focus(), 80);
@@ -2214,6 +2335,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       if (regularFields) regularFields.classList.add('hidden');
       if (memberStep) memberStep.classList.remove('hidden');
+      if (typeof window.osveziAntiSpamPolje === 'function') {
+        window.osveziAntiSpamPolje(false);
+      }
 
       window.azurirajPrikazCeneRezervacije();
       const memberInput = document.getElementById('booking-member-code');
@@ -2289,15 +2413,59 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const dateChoiceWrapper = document.getElementById('wrapper-booking-date-choice');
       const dateChoiceInput = document.getElementById('booking-selected-date');
       const tipZaDatum = event.activityType || (event.vaultPassword ? 'kucni_sef' : (event.trailCode ? 'teren' : (event.digitalUrl ? 'digitalni_resurs' : 'radionica')));
-      const prikaziIzborDana = tipZaDatum !== 'digitalni_resurs' && tipZaDatum !== 'kucni_sef' && (tipZaDatum === 'individualno' || (event.startDate && event.endDate && event.startDate !== event.endDate));
+      const rezimDatuma = event.scheduleMode || 'period_total';
+      const danasnjiDan = new Date().toISOString().split('T')[0];
+      const buduciPojedinacni = (rezimDatuma === 'single_dates' && Array.isArray(event.specificDates))
+        ? event.specificDates.filter(d => d >= danasnjiDan).sort()
+        : [];
+
+      const prikaziIzborDana = tipZaDatum !== 'digitalni_resurs' && tipZaDatum !== 'kucni_sef' && (
+        tipZaDatum === 'individualno' ||
+        buduciPojedinacni.length > 1 ||
+        (event.startDate && event.endDate && event.startDate !== event.endDate)
+      );
+
+      let specificPillsBox = document.getElementById('booking-specific-dates-pills');
+      if (specificPillsBox) specificPillsBox.remove();
 
       if (dateChoiceInput) {
-        const danasnjiDan = new Date().toISOString().split('T')[0];
-        const pocetniDan = (event.startDate && event.startDate > danasnjiDan) ? event.startDate : danasnjiDan;
-        dateChoiceInput.min = pocetniDan;
-        dateChoiceInput.max = event.endDate || event.startDate || pocetniDan;
-        dateChoiceInput.value = pocetniDan;
+        if (buduciPojedinacni.length > 0) {
+          dateChoiceInput.min = buduciPojedinacni[0];
+          dateChoiceInput.max = buduciPojedinacni[buduciPojedinacni.length - 1];
+          dateChoiceInput.value = buduciPojedinacni[0];
+          dateChoiceInput.classList.add('hidden');
+
+          specificPillsBox = document.createElement('div');
+          specificPillsBox.id = 'booking-specific-dates-pills';
+          specificPillsBox.className = 'flex flex-wrap gap-2 mt-1.5';
+          specificPillsBox.innerHTML = buduciPojedinacni.map((dt, idx) => {
+            const [y, m, d] = dt.split('-');
+            const aktivan = idx === 0;
+            return `<button type="button" data-dt="${dt}" onclick="window.izaberiPojedinacniDatumKorisnik('${dt}')" class="booking-dt-pill px-3.5 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${aktivan ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-400'}">📅 ${d}.${m}.${y}.</button>`;
+          }).join('');
+          dateChoiceInput.insertAdjacentElement('afterend', specificPillsBox);
+        } else {
+          dateChoiceInput.classList.remove('hidden');
+          const pocetniDan = (event.startDate && event.startDate > danasnjiDan) ? event.startDate : danasnjiDan;
+          dateChoiceInput.min = pocetniDan;
+          dateChoiceInput.max = event.endDate || event.startDate || pocetniDan;
+          dateChoiceInput.value = pocetniDan;
+        }
       }
+
+      window.izaberiPojedinacniDatumKorisnik = function(dt) {
+        if (dateChoiceInput) dateChoiceInput.value = dt;
+        document.querySelectorAll('.booking-dt-pill').forEach(btn => {
+          const jeTaj = btn.getAttribute('data-dt') === dt;
+          btn.className = `booking-dt-pill px-3.5 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${jeTaj ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-400'}`;
+        });
+        const preostaloZaDan = window.izracunajSlobodnaMestaPonude(event, dt);
+        const seatsLabel = document.getElementById('modal-booking-seats');
+        if (seatsLabel) seatsLabel.innerText = `Još ${preostaloZaDan}`;
+        if (typeof window.azurirajPrikazTerminaSatnice === 'function') {
+          window.azurirajPrikazTerminaSatnice();
+        }
+      };
 
       if (dateChoiceWrapper) {
         if (prikaziIzborDana) {
@@ -2316,16 +2484,30 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const hiddenTimeInput = document.getElementById('booking-selected-time');
         if (!wrapperTime || !containerTime || !hiddenTimeInput) return;
 
-        const sirovoVreme = (event.time || '').trim();
-        const tipAktivnosti = event.activityType || (event.trailCode ? 'teren' : 'radionica');
+        const izabraniDanProvera = (dateChoiceInput && dateChoiceInput.value) ? dateChoiceInput.value : (event.startDate || event.date);
+        const customDanObj = (event.scheduleMode === 'single_dates' && event.customDateSchedules && izabraniDanProvera)
+          ? event.customDateSchedules[izabraniDanProvera]
+          : null;
 
-        if (!sirovoVreme || tipAktivnosti === 'teren' || tipAktivnosti === 'digitalni_resurs') {
-          wrapperTime.classList.add('hidden');
-          hiddenTimeInput.value = sirovoVreme;
-          return;
+        let slotovi = [];
+        if (customDanObj) {
+          if (Array.isArray(customDanObj.slotObjects) && customDanObj.slotObjects.length > 0) {
+            slotovi = customDanObj.slotObjects.filter(s => s.status === 'open').map(s => s.time);
+          } else if (Array.isArray(customDanObj.slots) && customDanObj.slots.length > 0) {
+            slotovi = customDanObj.slots;
+          }
+        } else {
+          const sirovoVreme = (event.time || '').trim();
+          slotovi = sirovoVreme ? sirovoVreme.split(/[,;]+/).map(s => s.trim()).filter(Boolean) : [];
         }
 
-        const slotovi = sirovoVreme.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+        const tipAktivnosti = event.activityType || (event.trailCode ? 'teren' : 'radionica');
+
+        if (slotovi.length === 0 || tipAktivnosti === 'teren' || tipAktivnosti === 'digitalni_resurs') {
+          wrapperTime.classList.add('hidden');
+          hiddenTimeInput.value = slotovi[0] || (event.time || '').trim();
+          return;
+        }
         if (slotovi.length === 0) {
           wrapperTime.classList.add('hidden');
           hiddenTimeInput.value = '';
@@ -2593,7 +2775,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const jePromo1plus1 = event.hasPromo1plus1 === true;
         const jeDigitalni = event.activityType === 'digitalni_resurs';
         const jeUsluga = event.activityType === 'individualno';
+        const maxTerminaKonfig = event.serviceMaxQty ? Number(event.serviceMaxQty) : (jeUsluga ? 1 : 2);
         const rezimUsluge = event.servicePromoMode || (jePromo1plus1 ? 'second_free' : 'standard');
+        const je2Plus1Gratis = !jeUsluga && !jeDigitalni && maxTerminaKonfig === 2 && (rezimUsluge === 'second_free' || jePromo1plus1);
 
         const doplataZaDrugi = (jeDigitalni && event.pdfSecondPrice !== null && event.pdfSecondPrice !== undefined)
           ? Number(event.pdfSecondPrice)
@@ -2602,7 +2786,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         let clanskiTotal = clanskaCenaPoKarti;
         let redovniTotal = redovnaCenaPoKarti;
 
-        if (jeUsluga) {
+        if (je2Plus1Gratis) {
+          clanskiTotal = clanskaCenaPoKarti * qty;
+          redovniTotal = redovnaCenaPoKarti * qty;
+        } else if (jeUsluga) {
           if (rezimUsluge === 'first_free') {
             clanskiTotal = (qty === 1) ? 0 : clanskaCenaPoKarti;
             redovniTotal = (qty === 1) ? 0 : redovnaCenaPoKarti;
@@ -2659,6 +2846,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (priceCalc) {
             if (jeDigitalni) {
               priceCalc.innerText = '';
+            } else if (je2Plus1Gratis && qty === 2) {
+              priceCalc.innerHTML = `<span class="text-emerald-700 font-black">🎁 2 + 1 GRATIS: Plaćate 2 mesta, dolazi ukupno 3 osobe!</span>`;
             } else {
               priceCalc.innerText = qty > 1 ? `Ukupno za 2 osobe (${qty} x ${redovnaCenaPoKarti} din)` : 'Iznos za 1 osobu';
             }
@@ -2896,9 +3085,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (qtySubtextEl) qtySubtextEl.innerHTML = 'Maksimalno 2 po prijavi';
       }
 
-      const dozvoliDvaMesta = !jeDigitalniIliProjektni && (tipAkt === 'radionica' || (tipAkt === 'individualno' && maxTerminaUsluge >= 2));
+      const je2Plus1GratisModal = !jeDigitalniIliProjektni && tipAkt !== 'individualno' && maxTerminaUsluge === 2 && (rezimUsluge === 'second_free' || event.hasPromo1plus1 === true);
+      const minimalnoZaDva = je2Plus1GratisModal ? 3 : 2;
+      const dozvoliDvaMesta = !jeDigitalniIliProjektni && tipAkt !== 'kucni_sef' && maxTerminaUsluge >= 2;
 
-      if (remaining < 2 || !dozvoliDvaMesta) {
+      if (je2Plus1GratisModal && qtySubtextEl) {
+        qtySubtextEl.innerHTML = `<span class="text-emerald-700 font-black">🎁 2 + 1 GRATIS (ukupno 3 mesta)</span>`;
+      }
+
+      if (remaining < minimalnoZaDva || !dozvoliDvaMesta) {
         radio2.disabled = true;
         label2.classList.add('hidden');
         document.querySelector('input[name="booking-quantity"][value="1"]').checked = true;
@@ -3410,12 +3605,38 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         finalEmail = emailValue || 'Nije uneto';
         finalPhone = phoneEl && phoneEl.value.trim() ? phoneEl.value.trim() : 'Nije uneto';
         finalAddress = addressEl && addressEl.value.trim() ? addressEl.value.trim() : 'Nije uneto';
+
+        if (typeof window.proveriAntiSpamZastitu === 'function') {
+          const spamCheck = window.proveriAntiSpamZastitu(finalFirstName, finalLastName, finalEmail);
+          if (!spamCheck.ok) {
+            showNotification(spamCheck.poruka, "warning");
+            return;
+          }
+        }
       }
 
-      const aktivneRezDogadjaja = state.bookings.filter(b => b.eventId === event.id && b.status !== 'otkazano');
-      const zauzetoTrenutno = aktivneRezDogadjaja.reduce((s, b) => s + (b.ticketsCount || 1), 0);
-      const slobodnoTrenutno = Math.max(0, event.totalSeats - zauzetoTrenutno);
-      const stvarniBrojIzdatih = (jeDigitalni && jePromo1plus1) ? Math.min(2, Math.max(1, slobodnoTrenutno)) : qty;
+      const maxTerminaSubmit = event.serviceMaxQty ? Number(event.serviceMaxQty) : (jeUsluga ? 1 : 2);
+      const je2Plus1GratisSubmit = !jeUsluga && !jeDigitalni && maxTerminaSubmit === 2 && (rezimUsluge === 'second_free' || jePromo1plus1);
+      if (je2Plus1GratisSubmit) {
+        totalPrice = pricePerTicket * qty;
+      }
+
+      const slobodnoTrenutno = window.izracunajSlobodnaMestaPonude(event, tacanDatumTermina);
+      const stvarniBrojIzdatih = (je2Plus1GratisSubmit && qty === 2)
+        ? 3
+        : ((jeDigitalni && jePromo1plus1) ? Math.min(2, Math.max(1, slobodnoTrenutno)) : qty);
+
+      if (slobodnoTrenutno < stvarniBrojIzdatih) {
+        showNotification(`Na raspolaganju je još samo ${slobodnoTrenutno} mesta za izabrani termin.`, "warning");
+        return;
+      }
+
+      if (!aktivniClan) {
+        const istorijaKlikova = JSON.parse(safeStorage.getItem('edubooker_direct_submits') || '[]')
+          .filter(ts => (Date.now() - ts) < 10 * 60 * 1000);
+        istorijaKlikova.push(Date.now());
+        safeStorage.setItem('edubooker_direct_submits', JSON.stringify(istorijaKlikova));
+      }
 
       const newBooking = {
         id: bookingId,
@@ -3945,17 +4166,17 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#1e293b';
         ctx.font = 'bold 34px Inter, Segoe UI, sans-serif';
-        ctx.fillText(String(nazivIgre || '').toUpperCase(), 800, 704);
+        ctx.fillText(String(nazivIgre || '').toUpperCase(), 800, 622);
 
         ctx.fillStyle = '#9f1239';
-        ctx.font = '900 52px Georgia, serif';
-        ctx.fillText(String(imePrezime || 'Polaznik'), 800, 792);
+        ctx.font = '900 50px Georgia, serif';
+        ctx.fillText(String(imePrezime || 'Polaznik'), 800, 708);
 
         const danas = new Date();
         const datumTekst = `${String(danas.getDate()).padStart(2, '0')}.${String(danas.getMonth() + 1).padStart(2, '0')}.${danas.getFullYear()}.`;
         ctx.fillStyle = '#64748b';
-        ctx.font = 'bold 22px Inter, Segoe UI, sans-serif';
-        ctx.fillText(`Novi Sad, ${datumTekst}`, 800, 1055);
+        ctx.font = 'bold 20px Inter, Segoe UI, sans-serif';
+        ctx.fillText(`Novi Sad, ${datumTekst}`, 800, 1108);
       };
 
       const preuzmiPng = () => {
@@ -5063,16 +5284,11 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           const prosloMinuta = Math.floor((Date.now() - vremeNastanka) / (1000 * 60));
           const preostaloMinuta = 60 - prosloMinuta;
 
-          if (preostaloMinuta <= 0) {
-            showNotification("Rok od 60 minuta za uplatu je istekao. Rezervacija je poništena i mesto oslobođeno.", "warning");
-            document.getElementById('modal-ticket').classList.add('hidden');
-            ocistiIstekleRezervacije();
-            return;
-          }
-
           if (timerWarnEl && timerCountEl) {
             timerWarnEl.classList.remove('hidden');
-            timerCountEl.innerText = `${preostaloMinuta} min`;
+            timerCountEl.innerText = preostaloMinuta > 0
+              ? `${preostaloMinuta} min`
+              : `Rok od 60 min je istekao (čeka proveru izvoda)`;
           }
         }
         prikaziIpsUplatnicu();
@@ -6066,11 +6282,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const zaUklanjanje = state.bookings.filter(b => {
         const vremeNastanka = b.timestamp ? new Date(b.timestamp).getTime() : sada;
 
-        const jeClanarina = b.activityType === 'uclanjenje' || b.eventId === 'UCLANJENJE_PODMLATKA';
-        const nijePlaceno = !jeClanarina && !b.isPaid && b.paymentType !== 'clanarina_pokriveno' && (b.totalPrice || 0) > 0;
-        if (nijePlaceno && (sada - vremeNastanka >= JEDAN_SAT)) {
-          return true;
-        }
+        // Neplaćene rezervacije ostaju zaključane dok ih administrator ne proveri na bankovnom izvodu
 
         if (sada - vremeNastanka < CETERDESET_OSAM_SATI) return false;
 
@@ -6633,19 +6845,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           window.sessionShuffleOrder[evt.id] = Math.random();
         }
 
-        const eventBookings = state.bookings.filter(b => {
-          if (b.eventId !== evt.id || b.status === 'otkazano') return false;
-          const nijePlaceno = !b.isPaid && b.paymentType !== 'clanarina_pokriveno' && (b.totalPrice || 0) > 0;
-          if (nijePlaceno) {
-            const vremeNastanka = b.timestamp ? new Date(b.timestamp).getTime() : Date.now();
-            const prosloMinuta = Math.floor((Date.now() - vremeNastanka) / (1000 * 60));
-            if (prosloMinuta >= 60) return false;
-          }
-          return true;
-        });
-
-        const bookedCount = eventBookings.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
-        const remaining = Math.max(0, evt.totalSeats - bookedCount);
+        const remaining = window.izracunajSlobodnaMestaPonude(evt);
         const infoVremeRez = formatirajTerminOdbrojavanje(evt.startDate || evt.date, evt.endDate);
         evt._isBookable = evt.isActive && infoVremeRez.jeAktivno && remaining > 0;
       });
@@ -6715,8 +6915,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         eventsGrid.innerHTML = filteredEvents.map(evt => {
           const eventBookings = state.bookings.filter(b => b.eventId === evt.id && b.status !== 'otkazano');
-          const bookedCount = eventBookings.reduce((sum, b) => sum + (b.ticketsCount || 1), 0);
-          const remaining = Math.max(0, evt.totalSeats - bookedCount);
+          const remaining = window.izracunajSlobodnaMestaPonude(evt);
 
           const jeTrajniSadrzaj = evt.activityType === 'digitalni_resurs' || evt.activityType === 'kucni_sef' || evt.activityType === 'projektni_program' || evt.activityType === 'teren';
           const preuzetaKartaKorisnika = eventBookings.find(b => {
