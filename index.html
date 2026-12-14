@@ -2481,6 +2481,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (typeof window.azurirajPrikazTerminaSatnice === 'function') {
           window.azurirajPrikazTerminaSatnice();
         }
+        if (typeof window.azurirajPrikazCeneRezervacije === 'function') {
+          window.azurirajPrikazCeneRezervacije();
+        }
       };
 
       if (buduciPojedinacni.length > 0 && dateChoiceInput && dateChoiceInput.value) {
@@ -2511,23 +2514,47 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           ? event.customDateSchedules[izabraniDanProvera]
           : null;
 
-        let slotovi = [];
-        const opstiSlotObjects = Array.isArray(event.timeSlots) ? event.timeSlots : [];
+        let opstiSlotObjects = [];
+        if (Array.isArray(event.timeSlots)) {
+          opstiSlotObjects = event.timeSlots;
+        } else if (typeof event.timeSlots === 'string' && event.timeSlots.trim().startsWith('[')) {
+          try { opstiSlotObjects = JSON.parse(event.timeSlots); } catch (e) {}
+        } else if (typeof event.timeSlotsJson === 'string' && event.timeSlotsJson.trim().startsWith('[')) {
+          try { opstiSlotObjects = JSON.parse(event.timeSlotsJson); } catch (e) {}
+        }
+
         const zatvoreniOpsti = new Set(
-          opstiSlotObjects.filter(s => s && s.status && s.status !== 'open').map(s => String(s.time).trim())
+          opstiSlotObjects
+            .filter(s => s && s.status && s.status !== 'open')
+            .map(s => String(s.time).replace(/h$/i, '').trim())
         );
 
-        if (customDanObj) {
-          if (Array.isArray(customDanObj.slotObjects) && customDanObj.slotObjects.length > 0) {
-            slotovi = customDanObj.slotObjects.filter(s => s.status === 'open').map(s => String(s.time).trim());
-          } else if (Array.isArray(customDanObj.slots) && customDanObj.slots.length > 0) {
-            slotovi = customDanObj.slots.map(s => String(s).trim()).filter(t => !zatvoreniOpsti.has(t));
-          }
+        const ocistiSat = (t) => String(t || '').replace(/h$/i, '').trim();
+
+        let slotovi = [];
+        if (customDanObj && Array.isArray(customDanObj.slotObjects) && customDanObj.slotObjects.length > 0) {
+          slotovi = customDanObj.slotObjects
+            .filter(s => s && s.status === 'open')
+            .map(s => ocistiSat(s.time))
+            .filter(Boolean);
+        } else if (customDanObj && Array.isArray(customDanObj.slots) && customDanObj.slots.length > 0) {
+          slotovi = customDanObj.slots
+            .map(ocistiSat)
+            .filter((t, idx) => {
+              if (!t || zatvoreniOpsti.has(t)) return false;
+              if (opstiSlotObjects[idx] && opstiSlotObjects[idx].status !== 'open') return false;
+              return true;
+            });
         } else if (opstiSlotObjects.length > 0) {
-          slotovi = opstiSlotObjects.filter(s => s && s.status === 'open').map(s => String(s.time).trim());
+          slotovi = opstiSlotObjects
+            .filter(s => s && s.status === 'open')
+            .map(s => ocistiSat(s.time))
+            .filter(Boolean);
         } else {
           const sirovoVreme = (event.time || '').trim();
-          slotovi = sirovoVreme ? sirovoVreme.split(/[,;]+/).map(s => s.trim()).filter(Boolean) : [];
+          slotovi = sirovoVreme
+            ? sirovoVreme.split(/[,;]+/).map(ocistiSat).filter(t => t && !zatvoreniOpsti.has(t))
+            : [];
         }
 
         const tipAktivnosti = event.activityType || (event.trailCode ? 'teren' : 'radionica');
@@ -2679,6 +2706,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             statusLabel.className = "text-[11px] font-black text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-xs";
           }
         }
+        if (typeof window.azurirajPrikazCeneRezervacije === 'function') {
+          window.azurirajPrikazCeneRezervacije();
+        }
       };
 
       window.azurirajPrikazTerminaSatnice();
@@ -2787,7 +2817,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const pillEl = document.getElementById('modal-booking-enrollment-pill');
 
         const domenAkt = event.accessTarget || 'svi';
-        const jeOtvorenPartnerskiProgram = (domenAkt === 'partnerski' || domenAkt === 'svi') && !jeModelClanarine;
+        const dozvoljeniCena = window.uzmiDozvoljeneNivoePonude(event);
+        const jeOtvorenPartnerskiProgram = (dozvoljeniCena.dozvoljenoBezKartice || domenAkt === 'partnerski' || domenAkt === 'svi') && !jeModelClanarine;
         const bMode = event.projectBonusMode || (domenAkt === 'svi' ? 'all' : 'none');
         const bLimit = Number(event.projectBonusLimit || 10);
         const vecPodeljeno = state.bookings.filter(b =>
@@ -2798,7 +2829,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const imaSlobodnogBonusa = bMode === 'all' || (bMode === 'limited' && vecPodeljeno < bLimit);
 
         if (priceType) {
-          priceType.innerText = jeOtvorenPartnerskiProgram ? 'PRIJAVA ZA PROGRAM' : 'UČLANJENJE';
+          priceType.innerText = jeOtvorenPartnerskiProgram ? 'PRIJAVA' : 'UČLANJENJE';
         }
 
         const jePromo1plus1 = event.hasPromo1plus1 === true;
@@ -2848,18 +2879,31 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
 
         if (pillEl) {
+          const izabraniDanPill = (dateChoiceInput && dateChoiceInput.value) ? dateChoiceInput.value : (event.startDate || event.date || '');
+          const lepDanPill = (izabraniDanPill && izabraniDanPill.includes('-'))
+            ? `${izabraniDanPill.split('-')[2]}.${izabraniDanPill.split('-')[1]}.${izabraniDanPill.split('-')[0]}.`
+            : izabraniDanPill;
+          const izabraniTerminPill = (document.getElementById('booking-selected-time')?.value || '').trim();
+          const terminRedHtml = lepDanPill
+            ? `<span class="block text-xs sm:text-sm font-black text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 mb-2">📅 Termin: ${lepDanPill}${izabraniTerminPill ? ` u ${izabraniTerminPill}h` : ''}</span>`
+            : '';
+
           if (jeOtvorenPartnerskiProgram) {
             const bonusLinija = imaSlobodnogBonusa
-              ? `<span class="block text-sm sm:text-base font-extrabold text-indigo-700 mt-1.5 leading-snug">🎁 Bonus uz kartu: status Projektnog člana Udruženja Mentalne Gimnastike</span>`
+              ? `<span class="block text-xs sm:text-sm font-extrabold text-indigo-700 mt-1.5 leading-snug">🎁 Bonus uz kartu: status Projektnog člana Udruženja Mentalne Gimnastike</span>`
               : '';
             pillEl.innerHTML = `
+              ${terminRedHtml}
               <span class="block text-base sm:text-lg font-black text-slate-900">
-                ${qty > 1 ? `Ulaznice (${qty} mesta): ${redovniTotal} din` : `Ulaznica (1 mesto): ${redovniTotal} din`}
+                ${qty > 1 ? `VREDNOST (${qty} mesta): ${redovniTotal} din` : `VREDNOST: ${redovniTotal} din`}
               </span>
               ${bonusLinija}
             `;
           } else {
-            pillEl.innerText = `Učlanjenje: ${redovniTotal} din`;
+            pillEl.innerHTML = `
+              ${terminRedHtml}
+              <span class="block text-base sm:text-lg font-black text-slate-900">${jeModelClanarine ? `Učlanjenje: ${redovniTotal} din` : `VREDNOST: ${redovniTotal} din`}</span>
+            `;
           }
         }
 
@@ -2994,8 +3038,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const jeIskljucivoClanskiIliProjektni = !dozvoljeniZaModal.dozvoljenoBezKartice;
       const jeOtvorenaJavnaPonuda = dozvoljeniZaModal.dozvoljenoBezKartice && !jeSamoZaClanove && event.paymentType !== 'clanarina';
 
+      const cardOnlyBox = inputRow ? inputRow.parentElement : null;
+
       if (jeOtvorenaJavnaPonuda) {
-        if (memberStepEl) memberStepEl.classList.add('hidden');
+        if (memberStepEl) memberStepEl.classList.remove('hidden');
+        if (cardOnlyBox && cardOnlyBox !== memberStepEl) cardOnlyBox.classList.add('hidden');
+        else if (inputRow) inputRow.classList.add('hidden');
+
         if (regularFields) regularFields.classList.remove('hidden');
         const btnBackToCard = regularFields ? regularFields.querySelector('button[onclick*="vratiNaUnosClanskeKartice"]') : null;
         if (btnBackToCard) btnBackToCard.classList.add('hidden');
@@ -3004,6 +3053,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
       } else {
         if (memberStepEl) memberStepEl.classList.remove('hidden');
+        if (cardOnlyBox && cardOnlyBox !== memberStepEl) cardOnlyBox.classList.remove('hidden');
+        else if (inputRow) inputRow.classList.remove('hidden');
+
         if (regularFields) regularFields.classList.add('hidden');
         const btnBackToCard = regularFields ? regularFields.querySelector('button[onclick*="vratiNaUnosClanskeKartice"]') : null;
         if (btnBackToCard) btnBackToCard.classList.remove('hidden');
@@ -3098,7 +3150,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const sRedovna = Number(event.price || 0);
         const sClanska = (event.memberPrice !== null && event.memberPrice !== undefined && event.memberPrice !== '') ? Number(event.memberPrice) : sRedovna;
         const prikazanaCena = (sRedovna === 0 && sClanska > 0) ? sClanska : sRedovna;
-        pillEl.innerText = `Učlanjenje: ${prikazanaCena} din`;
+        pillEl.innerText = jeModelClanarine ? `Učlanjenje: ${prikazanaCena} din` : `VREDNOST: ${prikazanaCena} din`;
       }
 
       if (jeDigitalniIliProjektni) {
