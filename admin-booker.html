@@ -2884,7 +2884,9 @@ window.prilagodjenaVremenaPoDatumu = {};
     };
 
     document.addEventListener('click', (e) => {
-      if (e.target && e.target.closest('#admin-slots-badges-container')) {
+      const kliknutiBtn = e.target && e.target.closest('button');
+      const jeDugmeIzracunaj = kliknutiBtn && kliknutiBtn.getAttribute('onclick') === 'window.generisiTermineSatnice()';
+      if ((e.target && e.target.closest('#admin-slots-badges-container')) || jeDugmeIzracunaj) {
         setTimeout(() => {
           window.sinhronizujSlotoveZaAktivniDatum();
         }, 40);
@@ -2958,15 +2960,11 @@ window.vremeUMinute24h = function(str) {
       if (typeof window.osveziKalkulatorSatnice === 'function') {
         window.osveziKalkulatorSatnice();
       }
-      if (typeof window.generisiTermineSatnice === 'function') {
-        window.generisiTermineSatnice();
-      }
     };
 
     window.uskladiVremePojedinacnogDatuma = function(promenjenPocetak) {
       const fromEl = document.getElementById('edit-single-date-from');
       const toEl = document.getElementById('edit-single-date-to');
-      const slotsEl = document.getElementById('edit-single-date-slots');
       if (!fromEl || !toEl) return;
 
       const startMin = window.vremeUMinute24h(fromEl.value || '09:00');
@@ -2977,18 +2975,6 @@ window.vremeUMinute24h = function(str) {
       }
 
       window.popuni24hOpcijeVremena(toEl, Math.min(1440, startMin + 15), 1440, window.minuteUVreme24h(endMin));
-
-      const trajanjeTermina = parseInt(document.getElementById('slot-duration-select')?.value || '30', 10) || 30;
-      const pauzaTermina = parseInt(document.getElementById('slot-break-select')?.value || '0', 10) || 0;
-      const generisani = [];
-      let trenutni = startMin;
-      while (trenutni + trajanjeTermina <= endMin && generisani.length < 30) {
-        generisani.push(window.minuteUVreme24h(trenutni));
-        trenutni += trajanjeTermina + pauzaTermina;
-      }
-      if (generisani.length === 0) generisani.push(window.minuteUVreme24h(startMin));
-      if (slotsEl) slotsEl.value = generisani.join(', ');
-
       window.uskladiBlokRadaSaIzabranimVremenom(window.minuteUVreme24h(startMin), window.minuteUVreme24h(endMin));
     };
 
@@ -3000,6 +2986,7 @@ window.vremeUMinute24h = function(str) {
       const fromEl = document.getElementById('edit-single-date-from');
       const toEl = document.getElementById('edit-single-date-to');
       const slotsEl = document.getElementById('edit-single-date-slots');
+      const jsonEl = document.getElementById('event-time-slots-json');
 
       if (titleEl) titleEl.innerText = `Vreme za datum: ${d}.${m}.${y}.`;
       const postojeci = window.prilagodjenaVremenaPoDatumu[dt];
@@ -3011,21 +2998,28 @@ window.vremeUMinute24h = function(str) {
 
       window.popuni24hOpcijeVremena(fromEl, 0, 1425, podrazumevaniPocetak);
       window.popuni24hOpcijeVremena(toEl, Math.min(1440, startMin + 15), 1440, podrazumevaniKraj);
+      window.uskladiBlokRadaSaIzabranimVremenom(podrazumevaniPocetak, podrazumevaniKraj);
 
       if (postojeci && Array.isArray(postojeci.slotObjects) && postojeci.slotObjects.length > 0) {
         const otvoreniSamo = postojeci.slotObjects.filter(s => s.status === 'open').map(s => s.time);
         if (slotsEl) slotsEl.value = otvoreniSamo.join(', ');
-        window.uskladiBlokRadaSaIzabranimVremenom(podrazumevaniPocetak, podrazumevaniKraj);
-        const jsonEl = document.getElementById('event-time-slots-json');
         if (jsonEl) jsonEl.value = JSON.stringify(postojeci.slotObjects);
         if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
           window.osveziPrikazGenerisanihSlotova();
         }
       } else if (postojeci && Array.isArray(postojeci.slots) && postojeci.slots.length > 0) {
         if (slotsEl) slotsEl.value = postojeci.slots.join(', ');
-        window.uskladiBlokRadaSaIzabranimVremenom(podrazumevaniPocetak, podrazumevaniKraj);
+        const objekti = postojeci.slots.map(t => ({ time: t, status: 'open' }));
+        if (jsonEl) jsonEl.value = JSON.stringify(objekti);
+        if (typeof window.osveziPrikazGenerisanihSlotova === 'function') {
+          window.osveziPrikazGenerisanihSlotova();
+        }
       } else {
-        window.uskladiVremePojedinacnogDatuma(false);
+        if (slotsEl) slotsEl.value = '';
+        if (jsonEl) jsonEl.value = '[]';
+        const badgeContainer = document.getElementById('admin-slots-badges-container');
+        if (badgeContainer) badgeContainer.innerHTML = '';
+        document.getElementById('wrapper-generated-slots')?.classList.add('hidden');
       }
       box?.classList.remove('hidden');
     };
@@ -3038,34 +3032,40 @@ window.vremeUMinute24h = function(str) {
       const rawSlots = (document.getElementById('edit-single-date-slots')?.value || '').trim();
       const unetiTermini = rawSlots
         ? rawSlots.split(',').map(s => s.trim()).filter(Boolean)
-        : (timeFrom ? [timeFrom] : []);
+        : [];
 
       const postojeci = window.prilagodjenaVremenaPoDatumu[dt];
-      const mapaStatusa = new Map(
-        Array.isArray(postojeci?.slotObjects)
-          ? postojeci.slotObjects.map(s => [s.time, s.status])
-          : []
-      );
+      const jsonEl = document.getElementById('event-time-slots-json');
+      let trenutniSlotovi = [];
+      try {
+        trenutniSlotovi = jsonEl && jsonEl.value ? JSON.parse(jsonEl.value) : [];
+      } catch (e) {}
+
+      const mapaStatusa = new Map();
+      if (Array.isArray(postojeci?.slotObjects)) {
+        postojeci.slotObjects.forEach(s => mapaStatusa.set(s.time, s.status));
+      }
+      if (Array.isArray(trenutniSlotovi)) {
+        trenutniSlotovi.forEach(s => mapaStatusa.set(s.time, s.status));
+      }
 
       window.uskladiBlokRadaSaIzabranimVremenom(timeFrom, timeTo);
 
       let noviSlotObjects = [];
-      const jsonEl = document.getElementById('event-time-slots-json');
-      try {
-        const gen = jsonEl && jsonEl.value ? JSON.parse(jsonEl.value) : [];
-        if (Array.isArray(gen) && gen.length > 0) {
-          noviSlotObjects = gen.map(s => ({
-            time: s.time,
-            status: mapaStatusa.has(s.time) ? mapaStatusa.get(s.time) : (unetiTermini.includes(s.time) ? 'open' : 'reserve')
-          }));
-        }
-      } catch (e) {}
+      if (unetiTermini.length > 0) {
+        const sviVremenski = Array.from(new Set([
+          ...unetiTermini,
+          ...Array.from(mapaStatusa.keys()).filter(t => mapaStatusa.get(t) !== 'open')
+        ])).sort();
 
-      if (noviSlotObjects.length === 0) {
-        noviSlotObjects = unetiTermini.map(t => ({
+        noviSlotObjects = sviVremenski.map(t => ({
           time: t,
-          status: mapaStatusa.get(t) || 'open'
+          status: unetiTermini.includes(t) ? (mapaStatusa.get(t) === 'open' ? 'open' : (mapaStatusa.has(t) ? mapaStatusa.get(t) : 'open')) : (mapaStatusa.get(t) || 'reserve')
         }));
+      } else if (Array.isArray(trenutniSlotovi) && trenutniSlotovi.length > 0) {
+        noviSlotObjects = trenutniSlotovi;
+      } else if (timeFrom) {
+        noviSlotObjects = [{ time: timeFrom, status: 'open' }];
       }
 
       if (jsonEl) jsonEl.value = JSON.stringify(noviSlotObjects);
