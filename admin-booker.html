@@ -3052,6 +3052,8 @@ window.vremeUMinute24h = function(str) {
 
       window.uskladiBlokRadaSaIzabranimVremenom(timeFrom, timeTo);
 
+      const statusiPoRedosledu = Array.isArray(trenutniSlotovi) ? trenutniSlotovi.map(s => s.status || 'open') : [];
+
       let noviSlotObjects = [];
       if (unetiTermini.length > 0) {
         const sviVremenski = Array.from(new Set([
@@ -3059,12 +3061,17 @@ window.vremeUMinute24h = function(str) {
           ...Array.from(mapaStatusa.keys()).filter(t => mapaStatusa.get(t) !== 'open')
         ])).sort();
 
-        noviSlotObjects = sviVremenski.map(t => ({
-          time: t,
-          status: unetiTermini.includes(t) ? (mapaStatusa.get(t) === 'open' ? 'open' : (mapaStatusa.has(t) ? mapaStatusa.get(t) : 'open')) : (mapaStatusa.get(t) || 'reserve')
-        }));
+        noviSlotObjects = sviVremenski.map((t, idx) => {
+          const zadrzaniStatus = mapaStatusa.has(t)
+            ? mapaStatusa.get(t)
+            : (statusiPoRedosledu[idx] || 'open');
+          return {
+            time: t,
+            status: unetiTermini.includes(t) ? zadrzaniStatus : (mapaStatusa.get(t) || 'reserve')
+          };
+        });
       } else if (Array.isArray(trenutniSlotovi) && trenutniSlotovi.length > 0) {
-        noviSlotObjects = trenutniSlotovi;
+        noviSlotObjects = trenutniSlotovi.map(s => ({ time: String(s.time), status: String(s.status || 'open') }));
       } else if (timeFrom) {
         noviSlotObjects = [{ time: timeFrom, status: 'open' }];
       }
