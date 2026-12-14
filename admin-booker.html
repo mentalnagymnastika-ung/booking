@@ -2869,13 +2869,14 @@ window.prilagodjenaVremenaPoDatumu = {};
       try {
         const parsed = JSON.parse(jsonEl.value);
         if (!Array.isArray(parsed)) return;
+        const izolovanaKopija = parsed.map(s => ({ time: String(s.time), status: String(s.status || 'open') }));
         const postojeci = window.prilagodjenaVremenaPoDatumu[dt] || {};
-        const otvoreniSamo = parsed.filter(s => s.status === 'open').map(s => s.time);
+        const otvoreniSamo = izolovanaKopija.filter(s => s.status === 'open').map(s => s.time);
         window.prilagodjenaVremenaPoDatumu[dt] = {
           timeFrom: postojeci.timeFrom || document.getElementById('edit-single-date-from')?.value || '',
           timeTo: postojeci.timeTo || document.getElementById('edit-single-date-to')?.value || '',
-          slots: otvoreniSamo,
-          slotObjects: parsed
+          slots: [...otvoreniSamo],
+          slotObjects: izolovanaKopija
         };
         const slotsEl = document.getElementById('edit-single-date-slots');
         if (slotsEl) slotsEl.value = otvoreniSamo.join(', ');
