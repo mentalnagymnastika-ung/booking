@@ -1278,25 +1278,26 @@
             </div>
           </div>
 
-          <div id="box-service-settings" class="hidden border border-indigo-200 bg-indigo-50/70 rounded-2xl p-4 space-y-3">
-            <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Podešavanje zakazivanja termina:</p>
+          <div id="box-service-settings" class="border border-indigo-200 bg-indigo-50/70 rounded-2xl p-4 space-y-3">
+            <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Podešavanje broja mesta po prijavi i gratis opcije:</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Koliko termina može da zakaže?</label>
-                <select id="event-service-max-qty" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800">
-                  <option value="1">Samo 1 termin</option>
-                  <option value="2" selected>1 ili 2 termina</option>
+                <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Koliko mesta/termina korisnik bira?</label>
+                <select id="event-service-max-qty" onchange="window.uskladiBrojTerminaIGratis()" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800">
+                  <option value="1" selected>Samo 1 termin / mesto</option>
+                  <option value="2">1 ili 2 termina / mesta</option>
                 </select>
               </div>
               <div>
                 <label class="block text-[11px] font-black text-indigo-950 uppercase mb-1">Model naplate i Gratis opcija</label>
-                <select id="event-service-promo-mode" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800">
-                  <option value="standard" selected>Standardno</option>
-                  <option value="second_free">Drugi termin GRATIS (1+1)</option>
+                <select id="event-service-promo-mode" onchange="window.uskladiBrojTerminaIGratis()" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800">
+                  <option value="standard" selected>Standardno (bez gratis mesta)</option>
+                  <option value="second_free">Gratis dodatno mesto (1+1 ili 2+1)</option>
                   <option value="first_free">Prvi termin GRATIS</option>
                 </select>
               </div>
             </div>
+            <p id="service-promo-hint" class="text-[11px] font-bold text-indigo-800">Korisnik zakazuje isključivo 1 termin po prijavi.</p>
           </div>
 
           <div id="box-payment-details" class="hidden border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3">
@@ -1342,14 +1343,35 @@
             </div>
           </div>
           
-          <div class="grid grid-cols-2 gap-4">
+          <div class="border border-slate-200 bg-slate-50 rounded-2xl p-4 space-y-3">
             <div>
-              <label class="block text-base font-bold text-slate-700 mb-1.5">Datum početka *</label>
-              <input id="event-start-date" type="date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base" />
+              <label class="block text-xs font-black text-slate-800 uppercase tracking-wide mb-1.5">Način zakazivanja datuma i fonda mesta *</label>
+              <select id="event-schedule-mode" onchange="window.promeniRezimDatumaPonude(this.value)" class="w-full bg-white border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-black text-indigo-950">
+                <option value="single_dates">1. Pojedinačni dan ili izabrani datumi (npr. 4. i 25. decembar)</option>
+                <option value="period_total" selected>2. Ukupan fond mesta za ceo period (Od datuma do datuma)</option>
+                <option value="period_daily">3. Ponavljanje po danu u periodu (isti broj mesta svakog dana)</option>
+              </select>
+              <p id="schedule-mode-description" class="text-[11px] font-bold text-slate-600 mt-1">Uneseni broj mesta važi ukupno za ceo period od početnog do krajnjeg datuma.</p>
             </div>
-            <div>
-              <label class="block text-base font-bold text-slate-700 mb-1.5">Datum završetka *</label>
-              <input id="event-end-date" type="date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base" />
+
+            <div id="wrapper-period-dates" class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">Datum početka *</label>
+                <input id="event-start-date" type="date" required onchange="window.osveziOgranicenjaKalendaraAdmin()" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm sm:text-base font-bold" />
+              </div>
+              <div id="wrapper-end-date-col">
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">Datum završetka *</label>
+                <input id="event-end-date" type="date" required onchange="window.osveziOgranicenjaKalendaraAdmin()" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm sm:text-base font-bold" />
+              </div>
+            </div>
+
+            <div id="wrapper-specific-dates" class="hidden space-y-2 pt-2 border-t border-slate-200">
+              <label class="block text-xs font-bold text-slate-700">Dodaj još konkretnih datuma (opciono):</label>
+              <div class="flex gap-2">
+                <input id="event-extra-date-picker" type="date" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-bold" />
+                <button type="button" onclick="window.dodajPojedinacniDatum()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black cursor-pointer">+ Dodaj datum</button>
+              </div>
+              <div id="event-specific-dates-list" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
 
@@ -2688,6 +2710,111 @@
       }
     };
 
+    window.izabraniPojedinacniDatumi = [];
+
+    window.osveziOgranicenjaKalendaraAdmin = function() {
+      const danasIso = new Date().toISOString().split('T')[0];
+      const startEl = document.getElementById('event-start-date');
+      const endEl = document.getElementById('event-end-date');
+      const extraEl = document.getElementById('event-extra-date-picker');
+      const mode = document.getElementById('event-schedule-mode')?.value || 'period_total';
+
+      if (startEl) {
+        startEl.min = danasIso;
+        if (startEl.value && startEl.value < danasIso) startEl.value = danasIso;
+      }
+      if (extraEl) {
+        extraEl.min = danasIso;
+      }
+      if (endEl) {
+        const minKraj = (startEl && startEl.value && startEl.value >= danasIso) ? startEl.value : danasIso;
+        endEl.min = minKraj;
+        if (mode === 'single_dates' && startEl && startEl.value) {
+          endEl.value = startEl.value;
+        } else if (endEl.value && endEl.value < minKraj) {
+          endEl.value = minKraj;
+        }
+      }
+    };
+
+    window.promeniRezimDatumaPonude = function(mode) {
+      const descEl = document.getElementById('schedule-mode-description');
+      const endCol = document.getElementById('wrapper-end-date-col');
+      const specWrap = document.getElementById('wrapper-specific-dates');
+
+      if (mode === 'single_dates') {
+        if (descEl) descEl.innerText = 'Izaberite konkretan datum (ili dodajte više pojedinačnih datuma). Uneseni broj mesta važi za svaki izabrani datum.';
+        endCol?.classList.add('hidden');
+        specWrap?.classList.remove('hidden');
+      } else if (mode === 'period_daily') {
+        if (descEl) descEl.innerText = 'Uneseni broj mesta otvara se svakog pojedinačnog dana u izabranom periodu.';
+        endCol?.classList.remove('hidden');
+        specWrap?.classList.add('hidden');
+      } else {
+        if (descEl) descEl.innerText = 'Uneseni broj mesta važi ukupno za ceo period od početnog do krajnjeg datuma.';
+        endCol?.classList.remove('hidden');
+        specWrap?.classList.add('hidden');
+      }
+      window.osveziOgranicenjaKalendaraAdmin();
+    };
+
+    window.dodajPojedinacniDatum = function() {
+      const danasIso = new Date().toISOString().split('T')[0];
+      const picker = document.getElementById('event-extra-date-picker');
+      const val = picker?.value || '';
+      if (!val || val < danasIso) {
+        showNotification("Izaberite današnji ili budući datum.", "warning");
+        return;
+      }
+      const startVal = document.getElementById('event-start-date')?.value || '';
+      if (val !== startVal && !window.izabraniPojedinacniDatumi.includes(val)) {
+        window.izabraniPojedinacniDatumi.push(val);
+        window.izabraniPojedinacniDatumi.sort();
+      }
+      if (picker) picker.value = '';
+      window.iscrtajPojedinacneDatume();
+    };
+
+    window.ukloniPojedinacniDatum = function(dt) {
+      window.izabraniPojedinacniDatumi = window.izabraniPojedinacniDatumi.filter(x => x !== dt);
+      window.iscrtajPojedinacneDatumi();
+    };
+
+    window.iscrtajPojedinacneDatume = function() {
+      const listEl = document.getElementById('event-specific-dates-list');
+      if (!listEl) return;
+      listEl.innerHTML = window.izabraniPojedinacniDatumi.map(dt => {
+        const [y, m, d] = dt.split('-');
+        return `<span class="inline-flex items-center gap-1.5 bg-indigo-100 text-indigo-950 px-2.5 py-1 rounded-lg text-xs font-black">📅 ${d}.${m}.${y}. <button type="button" onclick="window.ukloniPojedinacniDatum('${dt}')" class="text-rose-600 hover:text-rose-800 cursor-pointer">✕</button></span>`;
+      }).join('');
+    };
+
+    window.uskladiBrojTerminaIGratis = function() {
+      const maxQtySel = document.getElementById('event-service-max-qty');
+      const promoSel = document.getElementById('event-service-promo-mode');
+      const hintEl = document.getElementById('service-promo-hint');
+      const seatsVal = parseInt(document.getElementById('event-total-seats')?.value || '10', 10);
+
+      if (maxQtySel && seatsVal <= 1 && maxQtySel.value === '2') {
+        maxQtySel.value = '1';
+        showNotification("Raspoloživo je samo 1 mesto, pa je izbor automatski prebačen na 1 termin.", "warning");
+      }
+
+      const qty = parseInt(maxQtySel?.value || '1', 10);
+      const promo = promoSel?.value || 'standard';
+      if (hintEl) {
+        if (qty === 2 && promo === 'second_free') {
+          hintEl.innerText = 'Aktivno pravilo 2+1 GRATIS: korisnik plaća 2 mesta, a ukupno dolazi 3 osobe.';
+        } else if (qty === 1 && promo === 'second_free') {
+          hintEl.innerText = 'Aktivno pravilo 1+1 GRATIS: korisnik plaća 1 mesto, a ukupno dolazi 2 osobe.';
+        } else if (qty === 2) {
+          hintEl.innerText = 'Korisnik može da rezerviše 1 ili 2 mesta po standardnoj ceni.';
+        } else {
+          hintEl.innerText = 'Korisnik zakazuje isključivo 1 termin po prijavi.';
+        }
+      }
+    };
+
     window.generisiTermineSatnice = function() {
       window.osveziKalkulatorSatnice();
       const ukupnoRadnoMinuta = parseInt(document.getElementById('slot-total-shift-duration')?.value, 10) || 120;
@@ -2770,14 +2897,21 @@
 
       const seatsInput = document.getElementById('event-total-seats');
       if (seatsInput && otvoreni.length > 0) {
-        const dPocetak = document.getElementById('event-start-date')?.value;
-        const dKraj = document.getElementById('event-end-date')?.value;
-        let brojDana = 1;
-        if (dPocetak && dKraj && dPocetak !== dKraj) {
-          const razlikaMs = new Date(dKraj).getTime() - new Date(dPocetak).getTime();
-          brojDana = Math.max(1, Math.round(razlikaMs / 86400000) + 1);
+        const rezimDatuma = document.getElementById('event-schedule-mode')?.value || 'period_total';
+        const trenutniUnosMesta = parseInt(seatsInput.value, 10) || 0;
+        if (rezimDatuma === 'period_total') {
+          if (trenutniUnosMesta > otvoreni.length) {
+            seatsInput.value = otvoreni.length;
+            showNotification(`U zadatom radnom vremenu fizički može da stane najviše ${otvoreni.length} termina, pa je broj mesta automatski korigovan.`, "warning");
+          } else if (trenutniUnosMesta <= 0) {
+            seatsInput.value = otvoreni.length;
+          }
+        } else {
+          if (trenutniUnosMesta <= 0 || trenutniUnosMesta > otvoreni.length) {
+            seatsInput.value = otvoreni.length;
+          }
         }
-        seatsInput.value = otvoreni.length * brojDana;
+        window.uskladiBrojTerminaIGratis();
       }
     };
 
@@ -3132,6 +3266,13 @@
       window.promeniVidljivostKalkulatoraSatnice(false);
       window.proveriPrikazPlacanja(0);
       window.osveziPrikazDiplomeSefa();
+      window.izabraniPojedinacniDatumi = [];
+      window.iscrtajPojedinacneDatume();
+      if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = 'period_total';
+      window.promeniRezimDatumaPonude('period_total');
+      if (document.getElementById('event-service-max-qty')) document.getElementById('event-service-max-qty').value = '1';
+      if (document.getElementById('event-service-promo-mode')) document.getElementById('event-service-promo-mode').value = 'standard';
+      window.uskladiBrojTerminaIGratis();
       document.getElementById('modal-event').classList.remove('hidden');
     });
 
@@ -3194,6 +3335,14 @@
       document.getElementById('event-location').value = ev.location || '';
       document.getElementById('event-start-date').value = ev.startDate || ev.date || '';
       document.getElementById('event-end-date').value = ev.endDate || '';
+      const schedMode = ev.scheduleMode || 'period_total';
+      if (document.getElementById('event-schedule-mode')) document.getElementById('event-schedule-mode').value = schedMode;
+      window.izabraniPojedinacniDatumi = Array.isArray(ev.specificDates) ? [...ev.specificDates] : [];
+      window.iscrtajPojedinacneDatume();
+      window.promeniRezimDatumaPonude(schedMode);
+      if (document.getElementById('event-service-max-qty')) document.getElementById('event-service-max-qty').value = String(ev.serviceMaxQty || 1);
+      if (document.getElementById('event-service-promo-mode')) document.getElementById('event-service-promo-mode').value = ev.servicePromoMode || 'standard';
+      window.uskladiBrojTerminaIGratis();
       document.getElementById('event-bank-account').value = ev.bankAccount || '';
       document.getElementById('event-recipient-name').value = ev.recipientName || '';
 
@@ -3331,7 +3480,12 @@
       const eventId = state.editingEventId || `EV-${Date.now()}`;
       const postojeci = state.events.find(x => x.id === eventId) || {};
       const startDate = document.getElementById('event-start-date').value;
+      const scheduleMode = document.getElementById('event-schedule-mode')?.value || 'period_total';
+      const endDate = scheduleMode === 'single_dates' ? startDate : document.getElementById('event-end-date').value;
       const memberPriceVal = document.getElementById('event-member-price').value;
+      const sviIzabraniDatumi = scheduleMode === 'single_dates'
+        ? Array.from(new Set([startDate, ...window.izabraniPojedinacniDatumi].filter(Boolean))).sort()
+        : [];
 
       const izabraniModel = document.getElementById('event-activity-type').value;
       const jeKucniSefModel = izabraniModel === 'kucni_sef';
@@ -3412,8 +3566,12 @@
         hasInstructorContact,
         instructorPhone: hasInstructorContact ? (document.getElementById('event-instructor-phone')?.value.trim() || '') : '',
         instructorEmail: hasInstructorContact ? (document.getElementById('event-instructor-email')?.value.trim() || '') : '',
+        scheduleMode,
+        specificDates: sviIzabraniDatumi,
+        serviceMaxQty: parseInt(document.getElementById('event-service-max-qty')?.value || '1', 10),
+        servicePromoMode: document.getElementById('event-service-promo-mode')?.value || 'standard',
         startDate: startDate,
-        endDate: document.getElementById('event-end-date').value,
+        endDate: endDate,
         date: startDate,
         useTimeSchedule,
         time,
