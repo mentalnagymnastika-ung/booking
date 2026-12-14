@@ -1379,23 +1379,48 @@
             </div>
 
             <div id="box-period-total-calculator" class="bg-white border-2 border-indigo-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">2. Koliko mesta otvarate u ovom periodu?</label>
-                  <input id="period-total-seats-input" type="number" min="1" max="500" value="7" oninput="document.getElementById('event-total-seats').value = this.value; window.uskladiBrojTerminaIGratis();" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-indigo-900" />
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Koliko mesta otvarate u ovom periodu?</label>
+                <input id="period-total-seats-input" type="number" min="1" max="500" value="7" oninput="document.getElementById('event-total-seats').value = this.value; window.uskladiBrojTerminaIGratis();" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-indigo-900" />
+              </div>
+
+              <div class="bg-slate-50 border border-indigo-100 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-bold text-slate-700">3. Izaberite dane u nedelji (jedan, više ili sve):</label>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+                    <input type="checkbox" id="period-day-all" onchange="window.oznaciSveDaneUNedeljiPerioda(this.checked)" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Svi dani</span>
+                  </label>
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">3. Koji dan u nedelji?</label>
-                  <select id="period-day-of-week" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-800">
-                    <option value="1">Ponedeljak</option>
-                    <option value="2">Utorak</option>
-                    <option value="3">Sreda</option>
-                    <option value="4" selected>Četvrtak</option>
-                    <option value="5">Petak</option>
-                    <option value="6">Subota</option>
-                    <option value="0">Nedelja</option>
-                    <option value="all">Svaki dan u periodu</option>
-                  </select>
+                <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="1" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Pon</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="2" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Uto</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="3" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Sre</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="4" checked onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Čet</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="5" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Pet</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="6" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Sub</span>
+                  </label>
+                  <label class="flex items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl py-2 px-1.5 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="0" onchange="window.osveziStatusSvihDanaPerioda()" class="period-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                    <span>Ned</span>
+                  </label>
                 </div>
               </div>
 
@@ -2606,17 +2631,37 @@
       document.getElementById('instructor-fields-body')?.classList.toggle('hidden', !u);
     };
 
+    window.oznaciSveDaneUNedeljiPerioda = function(cekirano) {
+      document.querySelectorAll('.period-day-cb').forEach(cb => {
+        cb.checked = cekirano;
+      });
+    };
+
+    window.osveziStatusSvihDanaPerioda = function() {
+      const sviCb = Array.from(document.querySelectorAll('.period-day-cb'));
+      const allCb = document.getElementById('period-day-all');
+      if (allCb && sviCb.length > 0) {
+        allCb.checked = sviCb.every(cb => cb.checked);
+      }
+    };
+
     window.izracunajTermineZaPeriod = function() {
       const startDate = document.getElementById('event-start-date')?.value || '';
       const endDate = document.getElementById('event-end-date')?.value || '';
       const ukupnoMesta = Math.max(1, parseInt(document.getElementById('event-total-seats')?.value || '1', 10));
-      const izabraniDan = document.getElementById('period-day-of-week')?.value || '4';
+      const stikliraniDani = new Set(
+        Array.from(document.querySelectorAll('.period-day-cb:checked')).map(cb => cb.value)
+      );
       const pocetakSati = document.getElementById('period-start-time')?.value || '17:00';
       const trajanjeMin = parseInt(document.getElementById('period-treatment-duration')?.value || '30', 10);
       const pauzaMin = Math.max(0, parseInt(document.getElementById('period-treatment-pause')?.value || '0', 10) || 0);
 
       if (!startDate || !endDate || endDate < startDate) {
         showNotification("Izaberite ispravan početni i krajnji datum perioda.", "warning");
+        return;
+      }
+      if (stikliraniDani.size === 0) {
+        showNotification("Štiklirajte bar jedan dan u nedelji.", "warning");
         return;
       }
       if (!trajanjeMin || trajanjeMin < 5) {
@@ -2631,7 +2676,7 @@
 
       const odgovarajuciDatumi = [];
       for (let cur = new Date(dOd); cur <= dDo; cur.setDate(cur.getDate() + 1)) {
-        if (izabraniDan === 'all' || String(cur.getDay()) === String(izabraniDan)) {
+        if (stikliraniDani.has(String(cur.getDay()))) {
           const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
           odgovarajuciDatumi.push(iso);
         }
@@ -2789,6 +2834,16 @@
         }
 
         const sacuvaniDani = Object.keys(window.periodGenerisaniRaspored || {}).sort();
+        if (sacuvaniDani.length > 0) {
+          const daniSet = new Set(sacuvaniDani.map(iso => {
+            const [y, m, d] = iso.split('-').map(Number);
+            return String(new Date(y, m - 1, d).getDay());
+          }));
+          document.querySelectorAll('.period-day-cb').forEach(cb => {
+            cb.checked = daniSet.has(cb.value);
+          });
+          window.osveziStatusSvihDanaPerioda();
+        }
         const prviDanPodaci = sacuvaniDani.length > 0 ? window.periodGenerisaniRaspored[sacuvaniDani[0]] : null;
         if (prviDanPodaci) {
           const durEl = document.getElementById('period-treatment-duration');
