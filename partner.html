@@ -345,11 +345,11 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">Kontakt telefon *</label>
                 <input id="pmember-phone-input" type="tel" required placeholder="06X XXX XXXX" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-indigo-500" />
               </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Email adresa</label>
-                <input id="pmember-email-input" type="email" placeholder="clan@primer.rs" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+               <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Email adresa *</label>
+                <input id="pmember-email-input" type="email" required placeholder="clan@primer.rs" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-indigo-500" />
               </div>
-              <div>
+            <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nivo i trajanje pristupa</label>
                 <select id="pmember-duration-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
                   <option value="projektni" selected>Projektni član (Osnovni pristup, 0 RSD)</option>
@@ -3432,9 +3432,37 @@
         forceExpired: jeProjektni
       };
 
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', card), noviClan);
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', card), noviClan);
+
+      if (GOOGLE_SCRIPT_WEBHOOK_URL && email) {
+        fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipAkcije: 'POSALJI_CLANSKE_KARTICE',
+            appUrl: window.location.origin + window.location.pathname.replace(/[^\/]*$/, 'index.html'),
+            clanovi: [{
+              card: card,
+              firstName: firstName,
+              lastName: lastName,
+              email: email,
+              phone: phone,
+              group: state.activePartner.name,
+              joinedDate: fmtD(sad),
+              validUntil: jeProjektni ? 'Projektni član' : vaziDo
+            }]
+          })
+        }).catch(() => {});
+      }
+
       document.getElementById('form-partner-create-member').reset();
-      showNotification(`Član ${firstName} ${lastName} je uključen u @Booker mrežu!`, "success");
+      showNotification(
+        email
+          ? `Član ${firstName} ${lastName} je uključen u mrežu i članska kartica je poslata na ${email}!`
+          : `Član ${firstName} ${lastName} je uključen u @Booker mrežu!`,
+        "success"
+      );
     });
 
     // =========================================================================
