@@ -319,7 +319,7 @@
 
           <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit space-y-4">
             <div>
-              <h3 class="font-black text-slate-900 text-lg">Dodaj člana u mrežu</h3>
+              <h3 id="pmember-form-title" class="font-black text-slate-900 text-lg">Dodaj člana u mrežu</h3>
               <p class="text-xs text-slate-500 mt-0.5">Vaš klijent dobija članski broj i može koristiti pogodnosti kod svih partnera u @Booker mreži.</p>
             </div>
 
@@ -357,9 +357,21 @@
                   <option value="skolska">Redovan član (Do 31.08.)</option>
                 </select>
               </div>
-              <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-md transition cursor-pointer">
-                Sačuvaj člana u zajedničku bazu
-              </button>
+              <input id="pmember-editing-card" type="hidden" value="" />
+              <label class="flex items-center gap-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 cursor-pointer select-none">
+                <input id="pmember-autosend-cb" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600 shrink-0 cursor-pointer" />
+                <span class="text-xs font-bold text-indigo-950 leading-snug">
+                  Direktno slanje kartice na email odmah po upisu
+                </span>
+              </label>
+              <div class="flex gap-2">
+                <button id="pmember-submit-btn" type="submit" class="flex-1 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-md transition cursor-pointer">
+                  Sačuvaj člana u zajedničku bazu
+                </button>
+                <button id="pmember-cancel-edit-btn" type="button" onclick="window.otkaziIzmenuClanaPartner()" class="hidden px-4 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-black transition cursor-pointer">
+                  Otkaži
+                </button>
+              </div>
             </form>
           </div>
 
@@ -380,6 +392,7 @@
                     <th class="py-2.5 px-3">Ime i Prezime</th>
                     <th class="py-2.5 px-3">Kontakt</th>
                     <th class="py-2.5 px-3 text-center">Važenje</th>
+                    <th class="py-2.5 px-3 text-right">Slanje kartice</th>
                   </tr>
                 </thead>
                 <tbody id="partner-members-tbody" class="divide-y divide-slate-100"></tbody>
@@ -3378,6 +3391,59 @@
       );
     };
 
+        window.izmeniClanaPartner = function(cardId) {
+      const m = state.membersList.find(x => String(x.card).toUpperCase() === String(cardId).toUpperCase());
+      if (!m) return;
+
+      document.getElementById('pmember-editing-card').value = String(m.card);
+      const cardInp = document.getElementById('pmember-card-input');
+      if (cardInp) {
+        cardInp.value = String(m.card);
+        cardInp.readOnly = true;
+        cardInp.classList.add('opacity-60');
+      }
+      document.getElementById('pmember-firstname-input').value = m.firstName || '';
+      document.getElementById('pmember-lastname-input').value = m.lastName || '';
+      document.getElementById('pmember-phone-input').value = m.phone || '';
+      document.getElementById('pmember-email-input').value = m.email || '';
+
+      const durSel = document.getElementById('pmember-duration-select');
+      if (durSel) {
+        if (m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember) {
+          durSel.value = 'projektni';
+        } else if (m.validUntil && m.validUntil.startsWith('31.08.')) {
+          durSel.value = 'skolska';
+        } else {
+          durSel.value = '30';
+        }
+      }
+
+      const autoCb = document.getElementById('pmember-autosend-cb');
+      if (autoCb) autoCb.checked = false;
+
+      document.getElementById('pmember-form-title').innerText = `Izmena člana (${m.card})`;
+      document.getElementById('pmember-submit-btn').innerText = 'Sačuvaj izmene člana';
+      document.getElementById('pmember-cancel-edit-btn')?.classList.remove('hidden');
+      document.getElementById('pmember-firstname-input')?.focus();
+    };
+
+    window.otkaziIzmenuClanaPartner = function() {
+      document.getElementById('form-partner-create-member')?.reset();
+      document.getElementById('pmember-editing-card').value = '';
+      const cardInp = document.getElementById('pmember-card-input');
+      if (cardInp) {
+        cardInp.readOnly = false;
+        cardInp.classList.remove('opacity-60');
+      }
+      const autoCb = document.getElementById('pmember-autosend-cb');
+      if (autoCb) autoCb.checked = true;
+
+      document.getElementById('pmember-form-title').innerText = 'Dodaj člana u mrežu';
+      document.getElementById('pmember-submit-btn').innerText = 'Sačuvaj člana u zajedničku bazu';
+      document.getElementById('pmember-cancel-edit-btn')?.classList.add('hidden');
+    };
+
+
     window.generisiBrojKarticePartner = function() {
       const sad = new Date();
       const god = String(sad.getFullYear()).slice(-2);
@@ -3386,17 +3452,246 @@
       if (inp) inp.value = `${god}${mes}${Math.floor(100 + Math.random() * 900)}`;
     };
 
+        window.proveriIspravnostEmaila = function(email) {
+      const cist = (email || '').trim();
+      if (!cist) return { ok: false, poruka: "Email adresa nije uneta." };
+      if (/\s/.test(cist)) return { ok: false, poruka: "Email adresa ne sme da sadrži razmake." };
+      const regex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      if (!regex.test(cist)) return { ok: false, poruka: "Email adresa nije ispravnog formata (npr. ime@gmail.com)." };
+
+      const domen = cist.split('@')[1].toLowerCase();
+      const cesteGreske = ['gmial.com', 'gamil.com', 'gmal.com', 'gmail.co', 'gmail.rs', 'yaho.com', 'hotmial.com'];
+      if (cesteGreske.includes(domen)) {
+        return { ok: false, poruka: `Proverite email domen „${domen}“, deluje kao slovna greška.` };
+      }
+      return { ok: true, poruka: "" };
+    };
+
+        window.generisiPngKarticuPartner = async function(cardId) {
+      const m = state.membersList.find(x => String(x.card).toUpperCase() === String(cardId).toUpperCase());
+      if (!m) return;
+
+      const jeProjektni = m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember;
+      const statusTekst = jeProjektni ? 'Projektni član' : `Važi do: ${m.validUntil || 'Aktivna'}`;
+      const partnerNaziv = m.group || state.activePartner?.name || '@Booker mreža';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 560;
+      const ctx = canvas.getContext('2d');
+
+      const crtajZaobljeniPravougaonik = (x, y, w, h, r) => {
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
+        ctx.closePath();
+      };
+
+      // Pozadina kartice
+      const grad = ctx.createLinearGradient(0, 0, 960, 560);
+      grad.addColorStop(0, '#312e81');
+      grad.addColorStop(0.55, '#4f46e5');
+      grad.addColorStop(1, '#7c3aed');
+      ctx.fillStyle = grad;
+      crtajZaobljeniPravougaonik(0, 0, 960, 560, 36);
+      ctx.fill();
+
+      // Zaglavlje kartice
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      crtajZaobljeniPravougaonik(44, 40, 872, 86, 22);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 34px Inter, Arial, sans-serif';
+      ctx.fillText('@Booker ČLANSKA KARTICA', 72, 95);
+
+      ctx.fillStyle = '#c7d2fe';
+      ctx.font = '700 22px Inter, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(partnerNaziv.slice(0, 28), 888, 92);
+      ctx.textAlign = 'left';
+
+      // Podaci o članu (leva strana)
+      ctx.fillStyle = '#c7d2fe';
+      ctx.font = '700 20px Inter, Arial, sans-serif';
+      ctx.fillText('IME I PREZIME', 56, 195);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px Inter, Arial, sans-serif';
+      ctx.fillText(`${m.firstName || ''} ${m.lastName || ''}`.trim().slice(0, 24), 56, 246);
+
+      ctx.fillStyle = '#c7d2fe';
+      ctx.font = '700 20px Inter, Arial, sans-serif';
+      ctx.fillText('BROJ ČLANSKE KARTICE', 56, 322);
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '900 46px monospace';
+      ctx.fillText(String(m.card), 56, 378);
+
+      // Bedž za status i važenje
+      ctx.fillStyle = jeProjektni ? '#0284c7' : '#059669';
+      crtajZaobljeniPravougaonik(56, 430, 420, 62, 18);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 24px Inter, Arial, sans-serif';
+      ctx.fillText(statusTekst, 82, 469);
+
+      // Beli okvir za QR kod (desna strana)
+      ctx.fillStyle = '#ffffff';
+      crtajZaobljeniPravougaonik(620, 168, 286, 324, 24);
+      ctx.fill();
+
+      if (typeof QRious !== 'undefined') {
+        const qr = new QRious({
+          value: String(m.card),
+          size: 246,
+          level: 'H'
+        });
+        ctx.drawImage(qr.canvas, 640, 188, 246, 246);
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 18px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SKENIRAJ NA PRIJEMU', 763, 468);
+      ctx.textAlign = 'left';
+
+      // Izvoz u PNG i slanje ili preuzimanje
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showNotification("Nije uspelo pravljenje slike kartice.", "warning");
+          return;
+        }
+        const nazivFajla = `clanska-kartica-${m.card}.png`;
+        const fajl = new File([blob], nazivFajla, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [fajl] })) {
+          try {
+            await navigator.share({
+              files: [fajl],
+              title: '@Booker članska kartica',
+              text: `Vaša @Booker članska kartica (${m.card})`
+            });
+            showNotification("Kartica je spremna za slanje!", "success");
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = nazivFajla;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showNotification(`Kartica ${nazivFajla} je preuzeta i spremna za slanje na Viber ili WhatsApp!`, "success");
+      }, 'image/png');
+    };
+
+
+    window.posaljiKarticuNaTelefonPartner = async function(cardId) {
+      const m = state.membersList.find(x => String(x.card).toUpperCase() === String(cardId).toUpperCase());
+      if (!m) return;
+
+      const jeProjektni = m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember;
+      const vazenje = jeProjektni ? 'Projektni član' : (m.validUntil || 'Aktivna');
+      const appLink = window.location.origin + window.location.pathname.replace(/[^\/]*$/, 'index.html');
+      const poruka = `Dobrodošli u @Booker mrežu!\n\nČlan: ${m.firstName} ${m.lastName}\nBroj članske kartice: ${m.card}\nStatus: ${vazenje}\n\nPristupite aplikaciji i ponudama ovde:\n${appLink}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: '@Booker članska kartica',
+            text: poruka
+          });
+          showNotification("Poruka sa karticom je spremna za slanje!", "success");
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      const samoBrojevi = (m.phone || '').replace(/\D/g, '');
+      if (samoBrojevi.length >= 8) {
+        const medjunarodni = samoBrojevi.startsWith('0') ? '381' + samoBrojevi.slice(1) : samoBrojevi;
+        window.open(`https://wa.me/${medjunarodni}?text=${encodeURIComponent(poruka)}`, '_blank');
+      } else if (copyTextToClipboard(poruka)) {
+        showNotification("Podaci kartice su kopirani! Nalepite ih u Viber, WhatsApp ili SMS.", "success");
+      }
+    };
+
+
+        window.posaljiClanskuKarticuPartner = async function(cardId, clanPodaci = null, tihiRezim = false) {
+      const m = clanPodaci || state.membersList.find(x => String(x.card).toUpperCase() === String(cardId).toUpperCase());
+      if (!m) return;
+      const proveraEmaila = window.proveriIspravnostEmaila(m.email);
+      if (!proveraEmaila.ok) {
+        showNotification(`Greška u email adresi: ${proveraEmaila.poruka}`, "warning");
+        return;
+      }
+      if (!GOOGLE_SCRIPT_WEBHOOK_URL) {
+        if (!tihiRezim) showNotification("Link za slanje mejlova nije podešen.", "warning");
+        return;
+      }
+
+      const jeProjektni = m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember;
+      await fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          tipAkcije: 'POSALJI_CLANSKE_KARTICE',
+          appUrl: window.location.origin + window.location.pathname.replace(/[^\/]*$/, 'index.html'),
+          clanovi: [{
+            card: m.card,
+            firstName: m.firstName,
+            lastName: m.lastName,
+            email: m.email,
+            phone: m.phone || '',
+            group: m.group || state.activePartner?.name || '',
+            joinedDate: m.joinedDate || '',
+            validUntil: jeProjektni ? 'Projektni član' : (m.validUntil || '')
+          }]
+        })
+      }).catch(() => {});
+
+      if (!tihiRezim) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', String(m.card)), {
+          cardSent: true,
+          cardSentAt: new Date().toISOString()
+        }).catch(() => {});
+        showNotification(`Članska kartica za ${m.firstName} ${m.lastName} je poslata na ${m.email}!`, "success");
+      }
+    };
+
+
     document.getElementById('form-partner-create-member').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.activePartner) return;
 
-      const card = document.getElementById('pmember-card-input').value.trim().toUpperCase();
+      const editingCard = (document.getElementById('pmember-editing-card')?.value || '').trim().toUpperCase();
+      const jeIzmena = editingCard !== '';
+      const card = jeIzmena ? editingCard : document.getElementById('pmember-card-input').value.trim().toUpperCase();
       const firstName = document.getElementById('pmember-firstname-input').value.trim();
       const lastName = document.getElementById('pmember-lastname-input').value.trim();
       const phone = document.getElementById('pmember-phone-input').value.trim();
       const email = document.getElementById('pmember-email-input').value.trim();
 
-      if (state.membersList.some(m => String(m.card).toUpperCase() === card)) {
+      const proveraEmaila = window.proveriIspravnostEmaila(email);
+      if (!proveraEmaila.ok) {
+        showNotification(`Greška u email adresi: ${proveraEmaila.poruka}`, "warning");
+        document.getElementById('pmember-email-input')?.focus();
+        return;
+      }
+
+      if (!jeIzmena && state.membersList.some(m => String(m.card).toUpperCase() === card)) {
         showNotification("Ovaj broj članske kartice već postoji u mreži!", "warning");
         return;
       }
@@ -3416,6 +3711,7 @@
         vaziDo = fmtD(dIsteka);
       }
 
+      const autoSlanje = document.getElementById('pmember-autosend-cb')?.checked === true;
       const noviClan = {
         card,
         firstName,
@@ -3429,38 +3725,27 @@
         joinedDate: fmtD(sad),
         lastPaymentDate: jeProjektni ? '' : sad.toISOString(),
         validUntil: vaziDo,
-        forceExpired: jeProjektni
+        forceExpired: jeProjektni,
+        cardSent: Boolean(autoSlanje && email),
+        cardSentAt: (autoSlanje && email) ? sad.toISOString() : ''
       };
 
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', card), noviClan);
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', card), noviClan);
 
-      if (GOOGLE_SCRIPT_WEBHOOK_URL && email) {
-        fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tipAkcije: 'POSALJI_CLANSKE_KARTICE',
-            appUrl: window.location.origin + window.location.pathname.replace(/[^\/]*$/, 'index.html'),
-            clanovi: [{
-              card: card,
-              firstName: firstName,
-              lastName: lastName,
-              email: email,
-              phone: phone,
-              group: state.activePartner.name,
-              joinedDate: fmtD(sad),
-              validUntil: jeProjektni ? 'Projektni član' : vaziDo
-            }]
-          })
-        }).catch(() => {});
+      if (autoSlanje && email) {
+        await window.posaljiClanskuKarticuPartner(card, noviClan, true);
       }
 
-      document.getElementById('form-partner-create-member').reset();
+      window.otkaziIzmenuClanaPartner();
+
       showNotification(
-        email
-          ? `Član ${firstName} ${lastName} je uključen u mrežu i članska kartica je poslata na ${email}!`
-          : `Član ${firstName} ${lastName} je uključen u @Booker mrežu!`,
+        jeIzmena
+          ? (autoSlanje && email
+              ? `Podaci za ${firstName} ${lastName} su izmenjeni i kartica je poslata na ${email}!`
+              : `Podaci za ${firstName} ${lastName} su uspešno izmenjeni!`)
+          : (autoSlanje && email
+              ? `Član ${firstName} ${lastName} je upisan i kartica je poslata na ${email}!`
+              : `Član ${firstName} ${lastName} je upisan bez slanja. Proverite podatke u tabeli.`),
         "success"
       );
     });
@@ -3787,7 +4072,7 @@
           );
         }
         if (mojiClanovi.length === 0) {
-          membersBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">Još uvek niste uneli nijednog člana.</td></tr>`;
+          membersBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 font-bold">Još uvek niste uneli nijednog člana.</td></tr>`;
         } else {
           membersBody.innerHTML = mojiClanovi.map(m => `
             <tr class="hover:bg-slate-50">
@@ -3796,6 +4081,22 @@
               <td class="py-3 px-3 text-xs text-slate-600">${m.phone || ''} ${m.email ? `<br><span class="text-slate-400">${m.email}</span>` : ''}</td>
               <td class="py-3 px-3 text-center text-xs font-black ${m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember ? 'text-sky-700' : 'text-emerald-700'}">
                 ${m.membershipStatus === 'registrovan_saglasnost' && !m.isPaidMember ? '🔵 Projektni član' : `🟢 ${m.validUntil || 'Aktivna'}`}
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick="window.izmeniClanaPartner('${m.card}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer" title="Izmeni podatke člana">
+                  ✏️
+                </button>
+                ${m.email ? `
+                  <button type="button" onclick="window.posaljiClanskuKarticuPartner('${m.card}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer ${m.cardSent ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 shadow-xs'}">
+                    ${m.cardSent ? '✅ Email' : '📩 Email'}
+                  </button>
+                ` : ''}
+                <button type="button" onclick="window.posaljiKarticuNaTelefonPartner('${m.card}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition cursor-pointer" title="Pošalji poruku na Viber, WhatsApp ili SMS">
+                  📱 Poruka
+                </button>
+                <button type="button" onclick="window.generisiPngKarticuPartner('${m.card}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 transition cursor-pointer" title="Napravi PNG sliku kartice sa QR kodom">
+                  🪪 PNG
+                </button>
               </td>
             </tr>
           `).join('');
