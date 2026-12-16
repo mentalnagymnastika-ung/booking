@@ -4110,7 +4110,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const jePartnerskaUplata = booking.memberRole && booking.memberRole.includes('Projektni član');
       let purpose = jePartnerskaUplata
         ? `Ulaznica / Usluga ${opisBrojaKarata} ${booking.id}`
-        : `Kotizacija ${opisBrojaKarata} ${booking.id}`;
+        : `Vaučer ${opisBrojaKarata} ${booking.id}`;
 
       if (booking.paymentType === 'donacija') {
         sifraPlacanja = '287';
@@ -5283,7 +5283,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           else paymentSwitch.classList.remove('hidden');
         }
 
-        let svrhaTekst = `Kotizacija za obuku: ${booking.eventTitle}`;
+        let svrhaTekst = `Vaučer: ${booking.eventTitle}`;
         if (booking.paymentType === 'donacija') svrhaTekst = `Donacija za program: ${booking.eventTitle}`;
         else if (booking.paymentType === 'clanarina') svrhaTekst = `Članarina: ${booking.eventTitle}`;
 
