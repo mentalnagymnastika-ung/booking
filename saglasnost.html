@@ -1766,5 +1766,42 @@
       window.osveziSvePodatkeGrupe();
     }
   </script>
+
+   <script>
+    (function () {
+      const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e293b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M16 32h32M32 16c6 6 6 26 0 32M32 16c-6 6-6 26 0 32' fill='none' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E";
+
+      const manifestData = {
+        name: "Saglasnost i objava radova",
+        short_name: "Saglasnost",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#1e293b",
+        icons: [
+          { src: svgIcon, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+          { src: svgIcon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          self.addEventListener('install', (e) => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', () => {});
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    })();
+  </script>
+  
 </body>
 </html>
