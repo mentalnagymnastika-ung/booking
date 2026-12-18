@@ -25,8 +25,9 @@
     <!-- Zaglavlje sa prekidačima Škola / Vrtić i Latinica / Ћирилица -->
     <div id="main-header" class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1 gap-0.5">
-          <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm">
+                <div id="tip-switcher-wrapper" class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1 gap-0.5">
+          <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" ...>
+
             Škola
           </button>
           <button type="button" id="btn-tip-vrtic" onclick="window.promeniTipUstanove('vrtic')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
@@ -808,6 +809,7 @@
       postaviTekst('lbl-parent-email', t.parentEmail);
       postaviTekst('lbl-parent-phone', t.parentPhone);
 
+
       const c1 = document.getElementById('lbl-consent-1');
       if (c1) c1.innerHTML = jeCir ? t.consent1HtmlCir : t.consent1Html;
       const c2 = document.getElementById('lbl-consent-2');
@@ -852,10 +854,24 @@
       postaviTekst('step-ind-3', '3. Slike');
       postaviTekst('step-ind-4', '4. Viber');
 
+      if (typeof primeniVidljivostPrekidacaTipa === 'function') {
+        primeniVidljivostPrekidacaTipa();
+      }
+
       osveziUpozorenjeZamene();
     };
 
+    const tipJeZakljucanLinkom = paramTip === 'vrtic' || paramTip === 'skola' || paramTip === 'opste' || (paramUstanova !== '' && paramRazred !== '');
+
+    function primeniVidljivostPrekidacaTipa() {
+      const wrap = document.getElementById('tip-switcher-wrapper');
+      if (wrap) {
+        wrap.classList.toggle('hidden', tipJeZakljucanLinkom);
+      }
+    }
+
     window.promeniTipUstanove = function(noviTip) {
+      if (tipJeZakljucanLinkom && noviTip !== odrediPocetniTip()) return;
       tipUstanove = noviTip;
       const btnSkola = document.getElementById('btn-tip-skola');
       const btnVrtic = document.getElementById('btn-tip-vrtic');
