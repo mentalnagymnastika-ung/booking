@@ -6044,10 +6044,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             ipsWrapperEl.classList.add('hidden');
             ipsWrapperEl.classList.remove('flex');
           }
+          const brojDanaClanarine = (Number(booking.price) === 867 || String(booking.eventTitle || '').includes('3 meseca')) ? 90 : 30;
+
           if (topFlagEl) {
             topFlagEl.classList.remove('hidden');
             topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 border-2 border-emerald-700 text-white font-black text-xs tracking-wide uppercase shadow-sm";
-            topFlagEl.innerHTML = `<span>✓</span> <span>Aktivna članarina (30 dana)</span>`;
+            topFlagEl.innerHTML = `<span>✓</span> <span>Aktivna članarina (${brojDanaClanarine} dana)</span>`;
           }
           if (nonQrEl) {
             nonQrEl.classList.remove('hidden');
@@ -6063,7 +6065,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           }
           if (subEl) {
             subEl.className = "text-xs font-bold text-emerald-800 pt-1";
-            subEl.innerText = "Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih 30 dana!";
+            subEl.innerText = `Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih ${brojDanaClanarine} dana!`;
           }
         }
       } else if (jeKartaZagonetneSobe) {
