@@ -621,10 +621,20 @@
         <div id="admin-objave-list" class="space-y-3">
           <div class="bg-white p-8 rounded-3xl text-center text-sm font-bold text-slate-400">Još uvek nema sačuvanih objava grupa.</div>
         </div>
+
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h4 class="text-base sm:text-lg font-black text-slate-900">Izlazni linkovi (za vaspitače i roditelje)</h4>
+            <p class="text-xs text-slate-500 font-semibold">Svaki poziv generisan na dugme „Novi poziv za saglasnost“ automatski se čuva ovde.</p>
+          </div>
+          <div id="admin-izlazni-linkovi-list" class="space-y-2.5">
+            <p class="text-xs text-slate-400 font-bold text-center py-4">Još uvek nema sačuvanih izlaznih linkova.</p>
+          </div>
+        </div>
       </div>
 
-
     </main>
+
   </div>
 
   <!-- MODALI ZA ADMINA -->
@@ -1748,7 +1758,7 @@
 
     const SUPER_ADMIN_EMAILS = ['brzak.goran@gmail.com', 'mentalna.gymnastika@gmail.com'];
     const GOOGLE_SCRIPT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyPW36Ab2bBgp_qbgAd_oqSEEl9nJyp91J6fVKDnIGcwJV7iwAG1RadeK8r9kpaUqFy3Q/exec";
-   const FAJL_SAGLASNOST = 'saglasnost.html'; // Za produkciju promeniti u 'saglasnost.html' nst FAJL_SAGLASNOST = 'saglasnost_plus_alat_1.02_index.html';
+    const FAJL_SAGLASNOST = 'saglasnost.html'; // Za produkciju promeniti u 'saglasnost.html' nst FAJL_SAGLASNOST = 'saglasnost_plus_alat_1.02_index.html';
 
     const safeStorage = {
       getItem(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
@@ -1870,6 +1880,7 @@
       auditLogs: [],
       customModels: [],
       groupPosts: [],
+      savedLinks: [],
       tempEventImageBase64: '',
       editingEventId: null
     };
@@ -2000,6 +2011,14 @@
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
         state.groupPosts = list;
+        renderUI();
+      });
+
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+        state.savedLinks = list;
         renderUI();
       });
     }
@@ -2587,6 +2606,20 @@
       const baza = window.location.origin + window.location.pathname.replace(/[^\/]*$/, FAJL_SAGLASNOST);
       const linkRoditelji = `${baza}?ustanova=${encodeURIComponent(ustanova.trim())}&razred=${encodeURIComponent(razred.trim())}&tip=${tipParam}&projekat=${encodeURIComponent(cistProjekat)}`;
       const linkUciteljica = `${linkRoditelji}&ucitelj=1`;
+
+      const linkDocId = `LNK-${ustanova.trim()}_${razred.trim()}`.toLowerCase().replace(/[^a-z0-9čćžšđ]+/g, '_').slice(0, 60);
+      setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', linkDocId), {
+        id: linkDocId,
+        tipUstanove: tipParam,
+        projekat: cistProjekat,
+        ustanova: ustanova.trim(),
+        razred: razred.trim(),
+        tema: cistaTema,
+        rok: cistRok,
+        linkRoditelji,
+        linkUciteljica,
+        timestamp: new Date().toISOString()
+      }).catch(() => {});
 
       const poruka1 = jeVrtic
         ? `Poštovani roditelji,\r\nnaša grupa učestvuje u besplatnom programu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Kroz igru i kreativnu aktivnost sa temom: ${cistaTema}, deca će stvarati radove koje ćemo objediniti u zaštićeni pregled naše vaspitne grupe na platformi @Booker.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu email adresu odmah stiže besplatna kartica za zaštićeni pristup grupi na platformi @Booker. Ime deteta se prikazuje uz rad samo ako to posebno označite u obrascu. Dete koje ne učestvuje nastavlja sa redovnim aktivnostima u grupi.`
@@ -4601,6 +4634,43 @@ window.vremeUMinute24h = function(str) {
       showNotification("Objava je uklonjena iz baze.", "info");
     };
 
+        window.renderujIzlazneLinkoveAdmin = function() {
+      const box = document.getElementById('admin-izlazni-linkovi-list');
+      if (!box) return;
+      const lista = state.savedLinks || [];
+      if (!lista.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 font-bold text-center py-4">Još uvek nema sačuvanih izlaznih linkova.</p>`;
+        return;
+      }
+      box.innerHTML = lista.map(item => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div class="min-w-0 space-y-0.5">
+            <p class="font-black text-slate-900 truncate">${escAdminHtml(item.ustanova)} • ${escAdminHtml(item.razred)}</p>
+            <p class="text-slate-500 font-semibold truncate">${item.tipUstanove === 'vrtic' ? 'Vrtić' : 'Škola'} • ${escAdminHtml(item.projekat || '')}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 shrink-0">
+            <a href="${escAdminHtml(item.linkUciteljica)}" target="_blank" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black transition">Otvori alat</a>
+            <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkUciteljica)}', 'Link za vaspitača je kopiran.')" class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-xl font-black cursor-pointer">Kopiraj vaspitaču</button>
+            <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkRoditelji)}', 'Link za roditelje je kopiran.')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-xl font-black cursor-pointer">Kopiraj roditeljima</button>
+            <button type="button" onclick="window.obrisiIzlazniLinkAdmin('${escAdminHtml(item.id)}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl font-black cursor-pointer">Ukloni</button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.kopirajTekstLinkaAdmin = function(tekst, poruka) {
+      navigator.clipboard?.writeText(tekst).then(() => {
+        showNotification(poruka, "success");
+      }).catch(() => prompt("Kopirajte link:", tekst));
+    };
+
+    window.obrisiIzlazniLinkAdmin = async function(id) {
+      if (!confirm("Ukloniti ovaj sačuvani link sa spiska?")) return;
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', id));
+      showNotification("Link je uklonjen.", "info");
+    };
+
+
 
     // Glavno iscrtavanje Admin interfejsa
     function renderUI() {
@@ -5074,6 +5144,8 @@ window.vremeUMinute24h = function(str) {
 
       // 6. Objave grupa i odeljenja
       window.renderujAdminObjaveGrupa();
+      window.renderujIzlazneLinkoveAdmin();
+
     }
     window.renderUI = renderUI;
 
