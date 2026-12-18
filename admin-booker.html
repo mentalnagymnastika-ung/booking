@@ -2577,22 +2577,35 @@
     };
 
     window.generisiPozivSaglasnostiUciteljici = function() {
-      const tipIzbor = prompt("Izaberite tip ustanove:\n1 = Škola\n2 = Vrtić", "1");
+      const tipIzbor = prompt("Izaberite tip:\n1 = Škola\n2 = Vrtić\n3 = Opšte (klub, udruženje, događaj)", "1");
       if (tipIzbor === null) return;
-      const jeVrtic = tipIzbor.trim() === '2' || tipIzbor.toLowerCase().includes('vrt');
-      const tipParam = jeVrtic ? 'vrtic' : 'skola';
+      const izborTrim = tipIzbor.trim().toLowerCase();
+      const jeVrtic = izborTrim === '2' || izborTrim.includes('vrt');
+      const jeOpste = izborTrim === '3' || izborTrim.includes('op');
+      const tipParam = jeVrtic ? 'vrtic' : (jeOpste ? 'opste' : 'skola');
 
-      const podrazumevaniProjekat = jeVrtic ? 'Razigrani vrtić' : 'Zimski izazov, Škola u pokretu';
-      const nazivProjekta = prompt("Unesite naziv projekta:", podrazumevaniProjekat);
+      const podrazumevaniProjekat = jeVrtic
+        ? 'Razigrani vrtić'
+        : (jeOpste ? 'Zajednički program' : 'Zimski izazov, Škola u pokretu');
+      const nazivProjekta = prompt("Unesite naziv projekta ili programa:", podrazumevaniProjekat);
       if (nazivProjekta === null || !nazivProjekta.trim()) return;
 
-      const ustanova = prompt(jeVrtic ? "Unesite naziv vrtića (npr. PU Cvrčak):" : "Unesite naziv škole (npr. OŠ Petefi Šandor):");
+      const ustanova = prompt(
+        jeVrtic
+          ? "Unesite naziv vrtića (npr. PU Cvrčak):"
+          : (jeOpste ? "Unesite naziv organizacije, kluba ili lokacije:" : "Unesite naziv škole (npr. OŠ Petefi Šandor):")
+      );
       if (!ustanova || !ustanova.trim()) return;
 
-      const razred = prompt(jeVrtic ? "Unesite vaspitnu grupu (npr. Starija grupa):" : "Unesite odeljenje (npr. 3-2):", "");
+      const razred = prompt(
+        jeVrtic
+          ? "Unesite vaspitnu grupu (npr. Starija grupa):"
+          : (jeOpste ? "Unesite naziv grupe ili termina (npr. Subotnja grupa):" : "Unesite odeljenje (npr. 3-2):"),
+        ""
+      );
       if (!razred || !razred.trim()) return;
 
-      const podrazumevanaTema = jeVrtic ? 'Zimska radionica' : 'Kako učenje postaje lako';
+      const podrazumevanaTema = jeVrtic ? 'Zimska radionica' : (jeOpste ? 'Zajednička aktivnost' : 'Kako učenje postaje lako');
       const tema = prompt("Unesite temu aktivnosti:", podrazumevanaTema);
       if (tema === null) return;
 
@@ -2625,7 +2638,8 @@
         ? `Poštovani roditelji,\r\nnaša grupa učestvuje u besplatnom programu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Kroz igru i kreativnu aktivnost sa temom: ${cistaTema}, deca će stvarati radove koje ćemo objediniti u zaštićeni pregled naše vaspitne grupe na platformi @Booker.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu email adresu odmah stiže besplatna kartica za zaštićeni pristup grupi na platformi @Booker. Ime deteta se prikazuje uz rad samo ako to posebno označite u obrascu. Dete koje ne učestvuje nastavlja sa redovnim aktivnostima u grupi.`
         : `Poštovani roditelji,\r\nnaše odeljenje učestvuje u projektu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Na času će deca u grupama osmisliti zagonetke sa temom: ${cistaTema}. U saradnji sa Udruženjem Mentalna Gimnastika iz Novog Sada, od njih ćemo napraviti igru po ugledu na finski model časova Škola u pokretu, koju će prvi probati njihovi vršnjaci. Svaka grupa će osmisliti trostepenu zagonetku i izazov, kao i ilustracije uz njih. Aktivnost ću ja voditi u školi. Po završetku, sve zagonetke objavljujemo u digitalnoj knjizi razreda i škole, a radovi ostaju nama i školi kao trajno dobro.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu email adresu odmah stiže njegova digitalna članska kartica za pristup platformi @Booker. Odgovorom „da“ dajete saglasnost da se zagonetke koje dete smisli koriste u igri, dok se ime deteta objavljuje samo ako to posebno označite u obrascu. Dete koje ne učestvuje radi redovne zadatke predviđene za oblast i čas.`;
 
-      const sadrzajDokumenta = `UPUTSTVO I PORUKA ZA UČITELJA / VASPITAČA\r\nTip ustanove: ${jeVrtic ? 'Vrtić' : 'Škola'}\r\nProjekat: ${cistProjekat}\r\nUstanova: ${ustanova.trim()}\r\n${jeVrtic ? 'Vaspitna grupa' : 'Odeljenje'}: ${razred.trim()}\r\n====================================================\r\n\r\n1. LINK ZA VAŠ UVID (SPISAK ODGOVORA I ALAT ZA OBJAVU RADOVA):\r\n${linkUciteljica}\r\n\r\n====================================================\r\n\r\n2. PORUKA ZA RODITELJE (KOPIRAJTE I POŠALJITE U GRUPU):\r\n\r\n${poruka1}`;
+      const sadrzajDokumenta = `UPUTSTVO I PORUKA ZA UČITELJA / VASPITAČA\r\nTip ustanove: ${o.tipUstanove === 'vrtic' ? 'Vrtić' : (o.tipUstanove === 'opste' ? 'Opšte' : 'Škola')}
+\r\nProjekat: ${cistProjekat}\r\nUstanova: ${ustanova.trim()}\r\n${jeVrtic ? 'Vaspitna grupa' : 'Odeljenje'}: ${razred.trim()}\r\n====================================================\r\n\r\n1. LINK ZA VAŠ UVID (SPISAK ODGOVORA I ALAT ZA OBJAVU RADOVA):\r\n${linkUciteljica}\r\n\r\n====================================================\r\n\r\n2. PORUKA ZA RODITELJE (KOPIRAJTE I POŠALJITE U GRUPU):\r\n\r\n${poruka1}`;
 
       // Preuzimanje .txt fajla koji se odmah otvara u Notepad / WordPad programu
       const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
@@ -2929,22 +2943,26 @@
     window.upravljajClanarinomAdmin = async function(cardCode) {
       const clan = state.membersList.find(m => String(m.card) === String(cardCode));
       if (!clan) return;
-      const izbor = prompt(`Status za ${clan.firstName} (${clan.card}):\n1 = Produži 90 dana\n2 = Do 31.08.\n3 = Označi da je ISTEKLA`, "1");
-      if (!izbor) return;
+      const izbor = prompt(`Status za ${clan.firstName} (${clan.card}):\n0 = Bez izmene\n1 = Produži 90 dana\n2 = Do 31.08.\n3 = Označi da je ISTEKLA`, "0");
+      if (!izbor || izbor.trim() === '0') return;
       const sad = new Date();
       const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}.`;
       if (izbor.trim() === '1') {
         clan.validUntil = fmt(new Date(sad.getTime() + 90 * 86400000));
         clan.forceExpired = false;
         clan.isPaidMember = true;
+        clan.membershipStatus = 'placen_clan';
       } else if (izbor.trim() === '2') {
         const god = sad.getMonth() >= 8 ? sad.getFullYear() + 1 : sad.getFullYear();
         clan.validUntil = `31.08.${god}.`;
         clan.forceExpired = false;
         clan.isPaidMember = true;
+        clan.membershipStatus = 'redovan_clan';
       } else if (izbor.trim() === '3') {
+        clan.validUntil = '';
         clan.forceExpired = true;
         clan.isPaidMember = false;
+        clan.membershipStatus = 'registrovan_saglasnost';
       }
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', String(clan.card)), clan);
       showNotification("Status članarine je ažuriran!", "success");
@@ -4533,7 +4551,7 @@ window.vremeUMinute24h = function(str) {
 
     function napraviAlatLinkObjave(o) {
       const base = window.location.origin + window.location.pathname.replace(/[^\/]*$/, FAJL_SAGLASNOST);
-      const tip = o.tipUstanove === 'vrtic' ? 'vrtic' : 'skola';
+      const tip = o.tipUstanove === 'vrtic' ? 'vrtic' : (o.tipUstanove === 'opste' ? 'opste' : 'skola');
       let link = `${base}?ustanova=${encodeURIComponent(o.ustanova || '')}&razred=${encodeURIComponent(o.razred || '')}&tip=${tip}&ucitelj=1`;
       if (o.projekat) link += `&projekat=${encodeURIComponent(o.projekat)}`;
       return link;
@@ -4579,7 +4597,8 @@ window.vremeUMinute24h = function(str) {
             <div class="flex-1 min-w-0 space-y-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg border ${bojaBadge}">${oznakaTipa}</span>
-                <span class="text-[11px] font-black px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">${jeVrtic ? 'Vrtić' : 'Škola'}</span>
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">${o.tipUstanove === 'vrtic' ? 'Vrtić' : (o.tipUstanove === 'opste' ? 'Opšte' : 'Škola')}
+</span>
                 <span class="text-[11px] font-mono text-slate-400">${escAdminHtml(o.id)}</span>
               </div>
               <div>
