@@ -8264,7 +8264,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
     window.centralMembershipState = { mode: 'podmladak_90', existingCard: null, amount: 867, days: 90 };
 
-    window.primeniBrziClanskiFilter = function() {
+    window.primeniBrziClanskiFilter = async function() {
       const val = (document.getElementById('quick-member-code-input')?.value || '').trim().toUpperCase();
       if (!val) {
         window.ocistiBrziClanskiFilter();
@@ -8272,8 +8272,30 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
       safeStorage.setItem('edubooker_quick_member_code', val);
       safeStorage.setItem('edubooker_last_card', val);
-      showNotification(`Prikazane su ponude za članski broj ${val}.`, "success");
       renderUI();
+
+      try {
+        const objaveSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'objave_grupa'));
+        let pronadjenaObjava = null;
+
+        objaveSnap.forEach(d => {
+          const o = d.data();
+          if (pronadjenaObjava) return;
+          const stavke = Array.isArray(o.stavke) ? o.stavke : [];
+          if (stavke.some(st => st.childCard && String(st.childCard).toUpperCase() === val)) {
+            pronadjenaObjava = { id: d.id, ...o };
+          }
+        });
+
+        if (pronadjenaObjava && typeof window.otvoriObjavuIzLinka === 'function') {
+          await window.otvoriObjavuIzLinka(pronadjenaObjava.id);
+          return;
+        }
+      } catch (err) {
+        console.error('Greška pri traženju objave grupe za karticu:', err);
+      }
+
+      showNotification(`Prikazane su ponude za članski broj ${val}.`, "success");
     };
 
     window.ocistiBrziClanskiFilter = function() {
