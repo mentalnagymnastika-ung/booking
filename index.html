@@ -8640,30 +8640,32 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const ringClass = jeVrtic ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-indigo-500 ring-2 ring-indigo-200';
       const badgeMineClass = jeVrtic ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white';
 
-      gallery.innerHTML = stavke.map((st, idx) => {
-        const jeMojRad = jeProjekat && st.childCard && String(st.childCard) === String(aktivniClanObjave.card);
-        const dozvoljenoIme = st.showName === true && !!st.childName;
+      const sortiraneStavke = stavke
+        .map((st, originalIdx) => ({ st, originalIdx }))
+        .sort((a, b) => {
+          const aMoj = jeProjekat && a.st.childCard && String(a.st.childCard) === String(aktivniClanObjave.card) ? 1 : 0;
+          const bMoj = jeProjekat && b.st.childCard && String(b.st.childCard) === String(aktivniClanObjave.card) ? 1 : 0;
+          return bMoj - aMoj;
+        });
 
-        let potpisHtml = `<span class="text-xs font-bold text-slate-600">Rad #${idx + 1}</span>`;
-        if (jeMojRad) {
-          potpisHtml = dozvoljenoIme
-            ? `<span class="text-xs font-black text-slate-900">${escObjava(st.childName)}</span>`
-            : `<span class="text-xs font-black text-slate-900">Rad vašeg deteta <span class="font-semibold text-slate-500">(ime skriveno od drugih)</span></span>`;
-        } else if (dozvoljenoIme) {
-          potpisHtml = `<span class="text-xs font-bold text-slate-800">${escObjava(st.childName)}</span>`;
-        }
+      gallery.innerHTML = sortiraneStavke.map(({ st, originalIdx }, prikazIdx) => {
+        const jeMojRad = jeProjekat && st.childCard && String(st.childCard) === String(aktivniClanObjave.card);
+
+        const potpisHtml = jeMojRad
+          ? `<span class="text-xs font-black text-slate-900">Rad vašeg deteta</span>`
+          : `<span class="text-xs font-bold text-slate-600">Rad #${prikazIdx + 1}</span>`;
 
         let akcijaHtml = '';
         if (jeMojRad) {
           akcijaHtml = jePlaceni
-            ? `<button type="button" onclick="window.preuzmiRadDeteta(${idx})" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition cursor-pointer">Preuzmi rad mog deteta</button>`
+            ? `<button type="button" onclick="window.preuzmiRadDeteta(${originalIdx})" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition cursor-pointer">Preuzmi rad mog deteta</button>`
             : `<button type="button" onclick="window.fokusirajPrivilegijuObjave()" class="w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-400 text-emerald-900 rounded-xl text-xs font-black transition cursor-pointer">Sačuvaj rad (privilegija Pridruženog člana)</button>`;
         }
 
         return `
           <div class="bg-white rounded-2xl border ${jeMojRad ? ringClass : 'border-slate-200'} overflow-hidden shadow-sm flex flex-col">
             <div class="relative bg-slate-100 aspect-square select-none" oncontextmenu="return false;">
-              <img src="${escObjava(st.imageBase64)}" alt="Rad ${idx + 1}" draggable="false" class="w-full h-full object-cover select-none" />
+              <img src="${escObjava(st.imageBase64)}" alt="Rad ${prikazIdx + 1}" draggable="false" class="w-full h-full object-cover select-none" />
               ${jeMojRad ? `<span class="absolute top-2.5 left-2.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow ${badgeMineClass}">Rad vašeg deteta</span>` : ''}
             </div>
             <div class="p-3 space-y-2.5">
