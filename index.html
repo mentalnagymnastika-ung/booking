@@ -8592,17 +8592,22 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
     function primeniTemuObjave(tipUstanove) {
       const jeVrtic = tipUstanove === 'vrtic';
+      const jeOpste = tipUstanove === 'opste';
       const header = document.getElementById('bo-header');
       const unlockBtn = document.getElementById('bo-unlock-btn');
       if (header) {
         header.className = jeVrtic
           ? 'bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-950 p-5 sm:p-6 text-white'
-          : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-5 sm:p-6 text-white';
+          : (jeOpste
+              ? 'bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 p-5 sm:p-6 text-white'
+              : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-5 sm:p-6 text-white');
       }
       if (unlockBtn) {
         unlockBtn.className = jeVrtic
           ? 'w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-base font-black shadow-lg transition cursor-pointer'
-          : 'w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-base font-black shadow-lg transition cursor-pointer';
+          : (jeOpste
+              ? 'w-full py-4 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-base font-black shadow-lg transition cursor-pointer'
+              : 'w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-base font-black shadow-lg transition cursor-pointer');
       }
     }
 
