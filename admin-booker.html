@@ -2755,8 +2755,9 @@
 
     async function proveriIUpisiNovogClana(b) {
       if (!b || !b.isPaid) return;
+      const brojDana = (Number(b.price) === 867 || String(b.eventTitle || '').includes('3 meseca')) ? 90 : 30;
       const sada = new Date();
-      const za90Dana = new Date(sada.getTime() + 90 * 86400000);
+      const za90Dana = new Date(sada.getTime() + brojDana * 86400000);
       const fmtD = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}.`;
 
       const punoIme = `${b.firstName || ''} ${b.lastName || ''}`.toLowerCase().trim();
@@ -2863,7 +2864,7 @@
           const punTekstIzvestaja =
             `PROVERA PORODIČNOG PAKETA\n` +
             `Email: ${cistEmail}\n\n` +
-            `AUTOMATSKI PRODUŽENO (90 dana):\n${produzeniTekst}\n\n` +
+            `AUTOMATSKI PRODUŽENO (${brojDana} dana):\n${produzeniTekst}\n\n` +
             `NIJE PRODUŽENO (zahteva proveru u tabu Članovi):\n${neproduzeniRedovi.join('\n')}`;
 
           window.prikaziProzorZaProveruPorodice(punTekstIzvestaja);
