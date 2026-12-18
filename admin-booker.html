@@ -2998,7 +2998,7 @@
     window.upravljajClanarinomAdmin = async function(cardCode) {
       const clan = state.membersList.find(m => String(m.card) === String(cardCode));
       if (!clan) return;
-      const izbor = prompt(`Status za ${clan.firstName} (${clan.card}):\n0 = Bez izmene\n1 = Produži 90 dana\n2 = Do 31.08.\n3 = Označi da je ISTEKLA`, "0");
+      const izbor = prompt(`Status za ${clan.firstName} (${clan.card}):\n0 = Bez izmene\n1 = Produži 90 dana\n2 = Do 31.08.\n3 = Označi da je ISTEKLA\n4 = Produži 30 dana`, "0");
       if (!izbor || izbor.trim() === '0') return;
       const sad = new Date();
       const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}.`;
@@ -3018,6 +3018,11 @@
         clan.forceExpired = true;
         clan.isPaidMember = false;
         clan.membershipStatus = 'registrovan_saglasnost';
+      } else if (izbor.trim() === '4') {
+        clan.validUntil = fmt(new Date(sad.getTime() + 30 * 86400000));
+        clan.forceExpired = false;
+        clan.isPaidMember = true;
+        clan.membershipStatus = 'placen_clan';
       }
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', String(clan.card)), clan);
       showNotification("Status članarine je ažuriran!", "success");
