@@ -1361,7 +1361,13 @@
         projectListEl.innerHTML = izabraneSlike.map((s, idx) => {
           const jePovezano = !!s.childCard;
           const borderKlasa = jePovezano ? 'border-emerald-300 bg-emerald-50/30' : 'border-amber-200 bg-white';
-          const opcije = sortiranaDeca.map(d => {
+          const zauzeteKarticeDrugih = new Set(
+            izabraneSlike
+              .filter(druga => druga.id !== s.id && !!druga.childCard)
+              .map(druga => String(druga.childCard))
+          );
+          const dostupnaDeca = sortiranaDeca.filter(d => !zauzeteKarticeDrugih.has(String(d.card)));
+          const opcije = dostupnaDeca.map(d => {
             const oznakaAnon = d.consentChildName ? '' : ` [${fPismo('anonimno')}]`;
             const selectedAttr = String(s.childCard) === String(d.card) ? ' selected' : '';
             return `<option value="${escapeHtml(d.card)}"${selectedAttr}>${escapeHtml(d.childFirstName)} ${escapeHtml(d.childLastName)} (${escapeHtml(d.card)})${oznakaAnon}</option>`;
@@ -1494,8 +1500,10 @@
         renderujPregledSlika();
         iscrtajListuAktivnihObjava();
       } catch (err) {
-        errEl.innerText = fPismo('Greška pri čuvanju objave. Ako ima mnogo slika, pokušajte sa manje fotografija odjednom.');
+        const detalj = err && (err.code || err.message) ? ` (${err.code || err.message})` : '';
+        errEl.innerText = fPismo(`Greška pri čuvanju objave${detalj}.`);
         errEl.classList.remove('hidden');
+        console.error('Greška pri čuvanju objave:', err);
       } finally {
         btn.disabled = false;
         osveziUpozorenjeZamene();
