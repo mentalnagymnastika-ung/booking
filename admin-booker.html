@@ -1901,6 +1901,8 @@
       setTimeout(() => toast.classList.add('hidden'), 3000);
     }
 
+    window.showNotification = showNotification;
+
     // Google prijava za Super Admina
     document.getElementById('btn-super-google-login').addEventListener('click', async () => {
       const errEl = document.getElementById('super-login-error');
