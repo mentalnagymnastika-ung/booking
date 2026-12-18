@@ -2776,9 +2776,13 @@
       const partnerIdIzvor = partnerObj ? partnerObj.id : 'umg_admin';
 
       let pronadjen = (state.membersList || []).find(m =>
-        (b.memberCode && String(m.card).toUpperCase() === String(b.memberCode).toUpperCase()) ||
+        b.memberCode && String(m.card).toUpperCase() === String(b.memberCode).toUpperCase()
+      ) || (state.membersList || []).find(m =>
+        punoIme && cistEmail.includes('@') &&
+        `${m.firstName || ''} ${m.lastName || ''}`.toLowerCase().trim() === punoIme &&
+        m.email && m.email.toLowerCase().trim() === cistEmail
+      ) || (state.membersList || []).find(m =>
         (cistTel.length >= 6 && m.phone && m.phone.replace(/[^0-9]/g, '') === cistTel) ||
-        (cistEmail.includes('@') && m.email && m.email.toLowerCase().trim() === cistEmail) ||
         (punoIme && `${m.firstName || ''} ${m.lastName || ''}`.toLowerCase().trim() === punoIme)
       );
 
@@ -2840,7 +2844,16 @@
           }
           showNotification(`Porodična pogodnost: automatski produženo 90 dana za još ${istoPrezime.length} dece na istom emailu.`, "success");
         } else if (istoPrezime.length > 2 || razlicitoPrezime.length > 0) {
-          showNotification(`Napomena: na emailu ${cistEmail} postoji više od 3 kartice ili različita prezimena. Proverite ručno u bazi članova.`, "warning");
+          const spisakRazlicitih = razlicitoPrezime
+            .map(m => `• ${m.firstName || ''} ${m.lastName || ''} (${m.card})`)
+            .join('\n');
+          alert(
+            `PAŽNJA: Provera porodičnog paketa\n\n` +
+            `Na emailu ${cistEmail} postoje dodatne kartice koje NISU automatski produžene:\n` +
+            (spisakRazlicitih ? spisakRazlicitih + '\n' : '') +
+            (istoPrezime.length > 2 ? `• Ukupno više od 3 kartice sa istim prezimenom (${istoPrezime.length + 1})\n` : '') +
+            `\nProverite ih u tabu Članovi i po potrebi produžite ručno.`
+          );
         }
       }
     }
