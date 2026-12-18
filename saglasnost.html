@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Saglasnost za učešće • Mentalna Gimnastika</title>
   <meta name="theme-color" content="#4f46e5">
-  <link rel="icon" type="image/png" href="logo%20EduBook.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e293b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M16 32h32M32 16c6 6 6 26 0 32M32 16c-6 6-6 26 0 32' fill='none' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
+ 
   <style>
     html, body { overscroll-behavior-y: none; font-family: 'Inter', 'Segoe UI', sans-serif; font-size: 16px; }
     .fade-in { animation: fadeIn 0.25s ease-out; }
@@ -15,6 +16,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
+
 </head>
 <body class="bg-slate-900 text-slate-800 min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 pb-12">
 
@@ -23,12 +25,20 @@
     <!-- Zaglavlje sa prekidačima Škola / Vrtić i Latinica / Ћирилица -->
     <div id="main-header" class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1">
+        <div class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1 gap-0.5">
           <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm">
             Škola
           </button>
           <button type="button" id="btn-tip-vrtic" onclick="window.promeniTipUstanove('vrtic')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
             Vrtić
+          </button>
+          <button type="button" id="btn-tip-opste" onclick="window.promeniTipUstanove('opste')" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>Opšte</span>
           </button>
         </div>
 
@@ -371,6 +381,7 @@
 
     function odrediPocetniTip() {
       if (paramTip === 'vrtic') return 'vrtic';
+      if (paramTip === 'opste') return 'opste';
       if (paramTip === 'skola') return 'skola';
       const u = paramUstanova.toLowerCase();
       if (u.includes('vrtić') || u.includes('vrtic') || u.startsWith('pu ') || u.startsWith('p.u.')) {
@@ -505,6 +516,51 @@
         viberTekst: (naziv, grupa, link, rezim) => rezim === 'projekat'
           ? `Dragi roditelji, zajednička sveska naše grupe (${grupa}) za „${naziv}“ je spremna.\n\nSvesku možete besplatno pregledati na platformi @Booker unosom svog članskog broja u sekciji Projektni programi. Preuzimanje pojedinačnog rada vašeg deteta za trajno čuvanje je privilegija Pridruženih članova, kojom podržavate besplatne radionice u vrtićima i školama:\n${link}`
           : `Dragi roditelji, pripremili smo pregled nove dnevne aktivnosti naše grupe (${grupa}): „${naziv}“.\n\nPregled možete besplatno otvoriti na platformi @Booker unosom članskog broja u sekciji Projektni programi:\n${link}`
+      },
+      opste: {
+        defaultProjectTitle: 'Zajednički program',
+        orgName: 'Udruženje Mentalna Gimnastika',
+        greeting: 'Poštovani učesnici i roditelji,',
+        introHtml: (naziv) => `Učešće u programu <strong>${escapeHtml(naziv)}</strong> je <strong>potpuno besplatno</strong>. Prijavom dobijate status <strong>Projektnog člana</strong> Udruženja Mentalna Gimnastika i na vaš email odmah stiže besplatna kartica za zaštićeni pregled materijala i radova grupe.`,
+        introHtmlCir: (naziv) => `Учешће у програму <strong>${escapeHtml(naziv)}</strong> је <strong>потпуно бесплатно</strong>. Пријавом добијате статус <strong>Пројектног члана</strong> Удружења Ментална Гимнастика и на ваш имејл одмах стиже бесплатна картица за заштићени преглед материјала и радова групе.`,
+        missingLinkTitle: 'Neispravan ili nepotpun link za prijavu',
+        missingLinkDesc: 'Molimo vas da otvorite tačan link koji ste dobili od koordinatora ili Udruženja Mentalna Gimnastika, kako biste bili automatski povezani sa svojom grupom.',
+        missingHeader: 'Potreban je zvaničan link grupe',
+        choiceTitle: 'Vaš odgovor za učešće *',
+        daMain: 'DA, želim da učestvujem',
+        daSub: 'Besplatno učešće i kartica Projektnog člana',
+        neMain: 'NE, neću učestvovati',
+        neSub: 'Evidentira se samo povratna informacija',
+        childFirst: 'Ime učesnika / deteta *',
+        childLast: 'Prezime učesnika / deteta *',
+        parentName: 'Ime i prezime roditelja / kontakt osobe *',
+        parentEmail: 'Email (za karticu) *',
+        parentPhone: 'Kontakt telefon (opciono)',
+        consent1Html: '<strong class="text-slate-950">Obavezna saglasnost *:</strong> Dajem saglasnost Udruženju Mentalna Gimnastika da radove i fotografije aktivnosti objedini u zaštićeni pregled grupe na platformi @Booker, kao i da ih koristi u edukativnim i promotivnim materijalima Udruženja.',
+        consent1HtmlCir: '<strong class="text-slate-950">Обавезна сагласност *:</strong> Дајем сагласност Удружењу Ментална Гимнастика да радове и фотографије активности обједини у заштићени преглед групе на платформи @Booker, као и да их користи у едукативним и промотивним материјалима Удружења.',
+        consent2Html: '<strong class="text-slate-950">Objava imena (opciono):</strong> Dozvoljavam da se ime i prezime prikaže uz rad u digitalnim publikacijama i na platformi @Booker.',
+        consent2HtmlCir: '<strong class="text-slate-950">Објава имена (опционо):</strong> Дозвољавам да се име и презиме прикаже уз рад у дигиталним публикацијама и на платформи @Booker.',
+        submitBtn: 'POTVRDI I POŠALJI ODGOVOR',
+        cardHeader: 'Članska kartica • Projektni član',
+        cardBadge: 'Projektni član',
+        cardNote: 'Sa ovim članskim brojem pristupate sekciji Projektni programi na platformi @Booker i besplatnom pregledu zajedničke sveske vaše grupe.',
+        openBookerBtn: 'Otvori @Booker aplikaciju',
+        teacherTag: 'Uvid za koordinatora',
+        teacherTitle: 'Grupa i objava radova',
+        tabSaglasnosti: 'Spisak saglasnosti',
+        tabObjava: 'Alat za objavu radova',
+        refreshBtn: 'Osveži',
+        statTotal: 'Ukupno',
+        statYes: 'Učestvuje (DA)',
+        statNo: 'Ne učestvuje',
+        modeGrupnaTitle: 'Dnevna aktivnost',
+        modeProjekatTitle: 'Projektni radovi',
+        recentPosts: 'Aktivne objave za ovu grupu (najviše 2)',
+        opisNe: (ime) => `Hvala na povratnoj informaciji za ${ime}. Odgovor je uspešno zabeležen.`,
+        opisDa: (ime, email, naziv) => `Hvala! ${ime} je prijavljen/a za besplatnu aktivnost u programu ${naziv}, a članska kartica Projektnog člana je poslata na ${email}.`,
+        viberTekst: (naziv, grupa, link, rezim) => rezim === 'projekat'
+          ? `Dragi učesnici i roditelji, zajednička sveska grupe (${grupa}) za „${naziv}“ je spremna.\n\nSvesku možete besplatno pregledati na platformi @Booker unosom svog članskog broja u sekciji Projektni programi. Preuzimanje pojedinačnog rada za trajno čuvanje je privilegija Pridruženih članova:\n${link}`
+          : `Dragi učesnici i roditelji, objavili smo novu aktivnost grupe (${grupa}): „${naziv}“.\n\nPregled možete besplatno otvoriti na platformi @Booker unosom članskog broja u sekciji Projektni programi:\n${link}`
       }
     };
 
@@ -537,7 +593,8 @@
 
     function osveziIndikatoreKoraka(korak) {
       const jeVrtic = tipUstanove === 'vrtic';
-      const activeBg = jeVrtic ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white';
+      const jeOpste = tipUstanove === 'opste';
+      const activeBg = jeVrtic ? 'bg-emerald-600 text-white' : (jeOpste ? 'bg-slate-800 text-white' : 'bg-indigo-600 text-white');
       [1, 2, 3, 4].forEach(k => {
         const ind = document.getElementById(`step-ind-${k}`);
         if (ind) {
@@ -550,12 +607,15 @@
 
     function primeniBojeTeme() {
       const jeVrtic = tipUstanove === 'vrtic';
+      const jeOpste = tipUstanove === 'opste';
 
       const header = document.getElementById('main-header');
       if (header) {
         header.className = jeVrtic
           ? 'bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-950 p-6 sm:p-7 text-white text-center relative transition-colors duration-300'
-          : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300';
+          : (jeOpste
+              ? 'bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 p-6 sm:p-7 text-white text-center relative transition-colors duration-300'
+              : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300');
       }
 
       const cardBox = document.getElementById('card-preview-box');
@@ -563,7 +623,9 @@
         const isHidden = cardBox.classList.contains('hidden') ? 'hidden ' : '';
         cardBox.className = isHidden + (jeVrtic
           ? 'bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-950 rounded-2xl p-5 sm:p-6 text-white text-left shadow-xl space-y-2.5 border border-white/20'
-          : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 sm:p-6 text-white text-left shadow-xl space-y-2.5 border border-white/20');
+          : (jeOpste
+              ? 'bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 rounded-2xl p-5 sm:p-6 text-white text-left shadow-xl space-y-2.5 border border-white/20'
+              : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 sm:p-6 text-white text-left shadow-xl space-y-2.5 border border-white/20'));
       }
 
       const introBox = document.getElementById('intro-box');
@@ -571,15 +633,21 @@
       if (introBox && greeting) {
         introBox.className = jeVrtic
           ? 'bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 sm:p-5 text-sm sm:text-base text-slate-700 leading-relaxed space-y-2 transition-colors duration-300'
-          : 'bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 sm:p-5 text-sm sm:text-base text-slate-700 leading-relaxed space-y-2 transition-colors duration-300';
+          : (jeOpste
+              ? 'bg-slate-100 border border-slate-300 rounded-2xl p-4 sm:p-5 text-sm sm:text-base text-slate-700 leading-relaxed space-y-2 transition-colors duration-300'
+              : 'bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 sm:p-5 text-sm sm:text-base text-slate-700 leading-relaxed space-y-2 transition-colors duration-300');
         greeting.className = jeVrtic
           ? 'font-bold text-emerald-950 text-base sm:text-lg'
-          : 'font-bold text-indigo-950 text-base sm:text-lg';
+          : (jeOpste
+              ? 'font-bold text-slate-900 text-base sm:text-lg'
+              : 'font-bold text-indigo-950 text-base sm:text-lg');
       }
 
       const primaryBtnClass = jeVrtic
         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-        : 'bg-indigo-600 hover:bg-indigo-700 text-white';
+        : (jeOpste
+            ? 'bg-slate-800 hover:bg-slate-900 text-white'
+            : 'bg-indigo-600 hover:bg-indigo-700 text-white');
 
       const btnSubmit = document.getElementById('btn-submit-consent');
       if (btnSubmit) btnSubmit.className = `w-full py-4 rounded-2xl text-base sm:text-lg font-black shadow-lg transition cursor-pointer ${primaryBtnClass}`;
@@ -679,14 +747,18 @@
       const trenutnaVrednost = noteEl.value.trim();
       if (!forsiraj && trenutnaVrednost && trenutnaVrednost !== poslednjaAutoPoruka) return;
 
-      const nazivGrupe = paramRazred || (tipUstanove === 'vrtic' ? 'naša grupa' : 'naše odeljenje');
+      const nazivGrupe = paramRazred || (tipUstanove === 'vrtic' ? 'naša grupa' : (tipUstanove === 'opste' ? 'grupa' : 'naše odeljenje'));
       let tekst = '';
       if (rezimObjave === 'projekat') {
-        tekst = `Dobar dan dragi roditelji, danas sa projekta objavljujemo naše radove (${nazivGrupe}).`;
+        tekst = tipUstanove === 'opste'
+          ? `Dobar dan, objavljujemo nove radove i materijale grupe (${nazivGrupe}).`
+          : `Dobar dan dragi roditelji, danas sa projekta objavljujemo naše radove (${nazivGrupe}).`;
       } else {
         tekst = tipUstanove === 'vrtic'
           ? `Dobar dan dragi roditelji, ovo smo danas radili sa našom grupom (${nazivGrupe}).`
-          : `Dobar dan dragi roditelji, ovo smo danas radili sa odeljenjem (${nazivGrupe}).`;
+          : (tipUstanove === 'opste'
+              ? `Dobar dan, ovo smo danas radili u okviru grupe (${nazivGrupe}).`
+              : `Dobar dan dragi roditelji, ovo smo danas radili sa odeljenjem (${nazivGrupe}).`);
       }
       const konacno = fPismo(tekst);
       noteEl.value = konacno;
@@ -787,13 +859,19 @@
       tipUstanove = noviTip;
       const btnSkola = document.getElementById('btn-tip-skola');
       const btnVrtic = document.getElementById('btn-tip-vrtic');
-      if (tipUstanove === 'skola') {
-        btnSkola.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm';
-        btnVrtic.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
-      } else {
-        btnVrtic.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-emerald-900 shadow-sm';
-        btnSkola.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
-      }
+      const btnOpste = document.getElementById('btn-tip-opste');
+      const inakt = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
+      const inaktOpste = 'inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
+
+      if (btnSkola) btnSkola.className = tipUstanove === 'skola'
+        ? 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm'
+        : inakt;
+      if (btnVrtic) btnVrtic.className = tipUstanove === 'vrtic'
+        ? 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-emerald-900 shadow-sm'
+        : inakt;
+      if (btnOpste) btnOpste.className = tipUstanove === 'opste'
+        ? 'inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-slate-900 shadow-sm'
+        : inaktOpste;
       primeniBojeTeme();
       window.primeniPismo();
       window.popuniPodrazumevanuPoruku(false);
