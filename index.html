@@ -264,7 +264,7 @@
 </head>
 <body class="bg-slate-900 text-slate-800 min-h-screen flex flex-col pb-28 relative">
 
-  <div id="notification-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[110] w-11/12 max-w-md fade-in">
+  <div id="notification-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[200] w-11/12 max-w-md fade-in">
     <div id="toast-bg" class="p-4 rounded-2xl shadow-xl flex items-center justify-between border-2 bg-emerald-50 border-emerald-200 text-emerald-800">
       <div class="flex items-center gap-3">
         <span id="toast-icon" class="text-2xl">✅</span>
@@ -1381,6 +1381,40 @@
     </div>
   </div>
 
+    <!-- Modal: Bezbednosno upozorenje i PIN provera -->
+  <div id="modal-bezbednosno-upozorenje" class="hidden fixed inset-0 z-[140] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-indigo-200 text-center space-y-4 fade-in">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-indigo-700 flex items-center justify-center">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+
+      <h3 id="bezb-modal-naslov" class="text-xl font-black text-slate-950 leading-snug">Obaveštenje</h3>
+      <p id="bezb-modal-poruka" class="text-sm sm:text-base text-slate-700 leading-relaxed font-semibold"></p>
+
+      <div id="bezb-pin-sekcija" class="hidden space-y-3 pt-1">
+        <input id="bezb-pin-input" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="UNESITE PIN SA EMAILA" class="w-full bg-slate-50 border-2 border-indigo-300 rounded-2xl px-4 py-3.5 text-lg font-mono font-black text-slate-950 text-center tracking-widest focus:outline-none focus:border-indigo-600" />
+        <p id="bezb-pin-greska" class="hidden text-xs sm:text-sm font-bold text-rose-600"></p>
+        <button type="button" id="btn-bezb-potvrdi-pin" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-sm sm:text-base font-black shadow-md transition cursor-pointer">
+          Potvrdi PIN
+        </button>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <button type="button" id="btn-bezb-google-prijava" class="hidden w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm sm:text-base font-black shadow-md flex items-center justify-center gap-2.5 transition cursor-pointer">
+          <span>Potvrdi email (Google prijava)</span>
+        </button>
+        <button type="button" id="btn-bezb-razumem" class="w-full py-3.5 bg-slate-900 hover:bg-black text-white rounded-2xl text-sm sm:text-base font-black transition cursor-pointer">
+          Razumem
+        </button>
+      </div>
+    </div>
+  </div>
+
+
   <!-- Plutajuća dugmad za sve ekrane (Levo Kalendar, Sredina Učlanjenje, Desno @B Moje karte) -->
   <nav id="mobile-floating-nav" class="fixed bottom-5 inset-x-4 sm:inset-x-8 z-40 flex items-center justify-between pointer-events-none transition-opacity duration-300 opacity-100">
     
@@ -2311,6 +2345,249 @@
       }
     };
 
+        window.posaljiBezbednosniWebhook = function(tipAkcije, podaci) {
+      if (!GOOGLE_SCRIPT_WEBHOOK_URL) return;
+      try {
+        fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tipAkcije, ...podaci })
+        }).catch(() => {});
+      } catch (e) {}
+    };
+
+    window.prikaziBezbednosnoUpozorenje = function({
+      naslov = 'Obaveštenje',
+      poruka = '',
+      prikaziGooglePrijavu = false,
+      onGoogleSuccess = null,
+      pinRezim = false,
+      onPinPotvrda = null
+    }) {
+      const modal = document.getElementById('modal-bezbednosno-upozorenje');
+      const naslovEl = document.getElementById('bezb-modal-naslov');
+      const porukaEl = document.getElementById('bezb-modal-poruka');
+      const pinSekcija = document.getElementById('bezb-pin-sekcija');
+      const pinInput = document.getElementById('bezb-pin-input');
+      const pinGreska = document.getElementById('bezb-pin-greska');
+      const btnPin = document.getElementById('btn-bezb-potvrdi-pin');
+      const btnGoogle = document.getElementById('btn-bezb-google-prijava');
+      const btnRazumem = document.getElementById('btn-bezb-razumem');
+      if (!modal) return;
+
+      if (naslovEl) naslovEl.innerText = naslov;
+      if (porukaEl) porukaEl.innerText = poruka;
+      if (pinGreska) {
+        pinGreska.innerText = '';
+        pinGreska.classList.add('hidden');
+      }
+      if (pinInput) pinInput.value = '';
+
+      if (pinSekcija) pinSekcija.classList.toggle('hidden', !pinRezim);
+      if (btnGoogle) btnGoogle.classList.toggle('hidden', !prikaziGooglePrijavu);
+
+      if (btnRazumem) {
+        btnRazumem.innerText = pinRezim ? 'Zatvori' : 'Razumem';
+        btnRazumem.onclick = () => modal.classList.add('hidden');
+      }
+
+      if (btnGoogle) {
+        btnGoogle.onclick = async () => {
+          if (!firebaseActive) return;
+          modal.classList.add('hidden');
+          try {
+            googleProvider.setCustomParameters({ prompt: 'select_account' });
+            const res = await signInWithPopup(auth, googleProvider);
+            if (res && res.user) {
+              state.googleUser = res.user;
+              handleUserProfileUI(res.user);
+              if (typeof onGoogleSuccess === 'function') onGoogleSuccess();
+            }
+          } catch (err) {
+            showNotification("Prijava putem Google naloga nije uspela.", "warning");
+          }
+        };
+      }
+
+      if (btnPin && pinRezim) {
+        btnPin.onclick = () => {
+          const unetiPin = (pinInput?.value || '').trim();
+          if (typeof onPinPotvrda === 'function') onPinPotvrda(unetiPin, pinGreska, modal);
+        };
+      }
+
+      modal.classList.remove('hidden');
+      if (pinRezim && pinInput) setTimeout(() => pinInput.focus(), 100);
+    };
+
+    window.azurirajBezbednostClana = async function(cardId, izmene) {
+      state.membersList = (state.membersList || []).map(m =>
+        String(m.card).toUpperCase() === String(cardId).toUpperCase() ? { ...m, ...izmene } : m
+      );
+      safeStorage.setItem('edubooker_members', JSON.stringify(state.membersList));
+      if (state.isOnline && firebaseActive) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', String(cardId)), izmene, { merge: true });
+        } catch (e) {}
+      }
+    };
+
+    window.pokreniPinProveruClana = async function(clanObj, razlog, onUspeh) {
+      let pin = clanObj.securityPin;
+      if (!clanObj.securityPinRequired || !pin) {
+        pin = String(Math.floor(100000 + Math.random() * 900000));
+        await window.azurirajBezbednostClana(clanObj.card, {
+          securityPinRequired: true,
+          securityPin: pin,
+          securityPinAttempts: 0,
+          securityPinSentAt: new Date().toISOString()
+        });
+        clanObj.securityPinRequired = true;
+        clanObj.securityPin = pin;
+        clanObj.securityPinAttempts = 0;
+
+        window.posaljiBezbednosniWebhook('BEZBEDNOSNI_PIN', {
+          card: clanObj.card,
+          email: clanObj.email || '',
+          firstName: clanObj.firstName || '',
+          lastName: clanObj.lastName || '',
+          pin,
+          razlog
+        });
+      }
+
+      window.prikaziBezbednosnoUpozorenje({
+        naslov: 'Potrebna je bezbednosna provera',
+        poruka: 'Radi zaštite naloga poslali smo jednokratni PIN kod na originalnu email adresu člana. Unesite PIN da biste nastavili.',
+        pinRezim: true,
+        onPinPotvrda: async (unetiPin, greskaEl, modalEl) => {
+          if (!unetiPin) {
+            if (greskaEl) {
+              greskaEl.innerText = 'Unesite PIN kod koji ste dobili na email.';
+              greskaEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (unetiPin === String(clanObj.securityPin)) {
+            await window.azurirajBezbednostClana(clanObj.card, {
+              securityPinRequired: false,
+              securityPin: '',
+              securityPinAttempts: 0,
+              securityFailedAttempts: 0,
+              securityLockedUntil: 0
+            });
+            modalEl.classList.add('hidden');
+            if (typeof onUspeh === 'function') onUspeh(clanObj);
+          } else {
+            const pokusaji = Number(clanObj.securityPinAttempts || 0) + 1;
+            clanObj.securityPinAttempts = pokusaji;
+
+            if (pokusaji >= 3) {
+              const blokadaDo = Date.now() + (24 * 60 * 60 * 1000);
+              await window.azurirajBezbednostClana(clanObj.card, {
+                securityPinAttempts: pokusaji,
+                securityPinRequired: false,
+                securityPin: '',
+                securityLockedUntil: blokadaDo
+              });
+              window.posaljiBezbednosniWebhook('BEZBEDNOSNO_UPOZORENJE_ADMIN', {
+                card: clanObj.card,
+                email: clanObj.email || '',
+                firstName: clanObj.firstName || '',
+                lastName: clanObj.lastName || '',
+                razlog: '3 pogrešna unosa bezbednosnog PIN koda (automatska blokada 24h)'
+              });
+              modalEl.classList.add('hidden');
+              window.prikaziBezbednosnoUpozorenje({
+                naslov: 'Pristup je privremeno blokiran',
+                poruka: 'Zbog više neuspelih pokušaja provere, pristup ovom članskom broju je automatski blokiran na 24 sata.'
+              });
+            } else {
+              await window.azurirajBezbednostClana(clanObj.card, { securityPinAttempts: pokusaji });
+              if (greskaEl) {
+                greskaEl.innerText = `PIN nije tačan. Preostalo pokušaja: ${3 - pokusaji}.`;
+                greskaEl.classList.remove('hidden');
+              }
+            }
+          }
+        }
+      });
+    };
+
+    window.proveriVlasnistvoClanskeKartice = async function(clanObj, onUspeh) {
+      if (!clanObj) return;
+
+      const sada = Date.now();
+      if (clanObj.securityLockedUntil && Number(clanObj.securityLockedUntil) > sada) {
+        const preostaloSati = Math.max(1, Math.ceil((Number(clanObj.securityLockedUntil) - sada) / (60 * 60 * 1000)));
+        window.prikaziBezbednosnoUpozorenje({
+          naslov: 'Pristup je privremeno blokiran',
+          poruka: `Pristup ovom članskom broju je privremeno ograničen iz bezbednosnih razloga. Pokušajte ponovo za približno ${preostaloSati} h.`
+        });
+        return;
+      }
+
+      if (clanObj.securityPinRequired === true) {
+        await window.pokreniPinProveruClana(clanObj, 'Aktivna PIN provera', onUspeh);
+        return;
+      }
+
+      const prijavljeniEmail = (state.googleUser && !state.googleUser.isAnonymous && state.googleUser.email)
+        ? state.googleUser.email.toLowerCase().trim()
+        : '';
+
+      if (!prijavljeniEmail) {
+        window.prikaziBezbednosnoUpozorenje({
+          naslov: 'Članski broj je unet, potvrdite email',
+          poruka: 'Da biste nastavili sa korišćenjem članskog broja, potvrdite svoj email prijavom putem Google naloga na koji je članarina izdata.',
+          prikaziGooglePrijavu: true,
+          onGoogleSuccess: () => window.proveriVlasnistvoClanskeKartice(clanObj, onUspeh)
+        });
+        return;
+      }
+
+      const originalniEmail = (clanObj.email || '').toLowerCase().trim();
+      if (!originalniEmail || prijavljeniEmail !== originalniEmail) {
+        const greske = Number(clanObj.securityFailedAttempts || 0) + 1;
+        clanObj.securityFailedAttempts = greske;
+        await window.azurirajBezbednostClana(clanObj.card, { securityFailedAttempts: greske });
+
+        if (greske >= 2) {
+          await window.pokreniPinProveruClana(clanObj, `Pokušaj pristupa sa drugog naloga (${prijavljeniEmail})`, onUspeh);
+        } else {
+          window.prikaziBezbednosnoUpozorenje({
+            naslov: 'Pogrešan Google nalog',
+            poruka: 'Prijavljeni Google nalog ne odgovara ovom članskom broju. Prijavite se originalnim nalogom na koji je članarina izdata.',
+            prikaziGooglePrijavu: true,
+            onGoogleSuccess: () => window.proveriVlasnistvoClanskeKartice(clanObj, onUspeh)
+          });
+        }
+        return;
+      }
+
+      const mojUredjaj = window.uzmiIdOvogUredjaja();
+      const danMs = 24 * 60 * 60 * 1000;
+      const skorasnjiUredjaji = (Array.isArray(clanObj.recentDevices) ? clanObj.recentDevices : [])
+        .filter(u => u && u.id && (sada - Number(u.ts || 0)) < danMs);
+      const vecPostoji = skorasnjiUredjaji.some(u => u.id === mojUredjaj);
+      if (!vecPostoji) skorasnjiUredjaji.push({ id: mojUredjaj, ts: sada });
+
+      await window.azurirajBezbednostClana(clanObj.card, {
+        recentDevices: skorasnjiUredjaji,
+        securityFailedAttempts: 0
+      });
+
+      if (skorasnjiUredjaji.length > 3) {
+        await window.pokreniPinProveruClana(clanObj, 'Pristup sa više različitih uređaja u 24 sata', onUspeh);
+        return;
+      }
+
+      if (typeof onUspeh === 'function') onUspeh(clanObj);
+    };
+
+
     window.uzmiIdOvogUredjaja = function() {
       let devId = safeStorage.getItem('edubooker_device_id');
       if (!devId) {
@@ -3181,102 +3458,104 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           }
 
           const spisakClanova = state.membersList || [];
-          const pronadjenClan = spisakClanova.find(m => m.card.toUpperCase() === rawCode || (m.phone && m.phone.includes(rawCode)));
+          const pronadjenClan = spisakClanova.find(m => String(m.card || '').toUpperCase() === rawCode);
 
           if (!pronadjenClan) {
             showNotification("Broj kartice nije pronađen u evidenciji", "warning");
             return;
           }
 
-          if (event.lockToGroup === true || (Array.isArray(event.allowedMemberCodes) && event.allowedMemberCodes.length > 0)) {
-            const listaSpecijalnih = Array.isArray(event.allowedMemberCodes) ? event.allowedMemberCodes.map(c => String(c).toUpperCase().trim()) : [];
-            const naSpecijalnomSpisku = listaSpecijalnih.includes(String(pronadjenClan.card).toUpperCase().trim());
-            const grupaPonude = (event.schoolGroupTag || '').toLowerCase().trim();
-            const grupaClana = (pronadjenClan.group || '').toLowerCase().trim();
-            const pripadaGrupi = grupaPonude && grupaClana && (grupaClana.includes(grupaPonude) || grupaPonude.includes(grupaClana));
+          window.proveriVlasnistvoClanskeKartice(pronadjenClan, (potvrdjenClan) => {
+            if (event.lockToGroup === true || (Array.isArray(event.allowedMemberCodes) && event.allowedMemberCodes.length > 0)) {
+              const listaSpecijalnih = Array.isArray(event.allowedMemberCodes) ? event.allowedMemberCodes.map(c => String(c).toUpperCase().trim()) : [];
+              const naSpecijalnomSpisku = listaSpecijalnih.includes(String(potvrdjenClan.card).toUpperCase().trim());
+              const grupaPonude = (event.schoolGroupTag || '').toLowerCase().trim();
+              const grupaClana = (potvrdjenClan.group || '').toLowerCase().trim();
+              const pripadaGrupi = grupaPonude && grupaClana && (grupaClana.includes(grupaPonude) || grupaPonude.includes(grupaClana));
 
-            if (!naSpecijalnomSpisku && !(event.lockToGroup === true && pripadaGrupi)) {
-              showNotification("Ovaj sadržaj je namenjen isključivo polaznicima navedene grupe.", "warning");
-              return;
-            }
-          }
-
-          if (typeof window.zabeleziTihiPristup === 'function') {
-            window.zabeleziTihiPristup(pronadjenClan.card, event.id, 'member_check');
-          }
-
-          const status30Dana = window.proveriAktivnostClanarine30Dana(pronadjenClan);
-
-          const currentMonth = new Date().toISOString().slice(0, 7);
-          const previousUsages = state.bookings.filter(b => {
-            const matchesCode = (b.memberCode && b.memberCode.toUpperCase() === rawCode) || (b.phone && b.phone.includes(rawCode));
-            const inCurrentMonth = b.timestamp && b.timestamp.startsWith(currentMonth);
-            return matchesCode && inCurrentMonth && b.status !== 'otkazano';
-          });
-
-          const usageCount = previousUsages.length;
-          const jeProjektniSamo = status30Dana.registrovanSaglasnost === true;
-          const jeRedovanClan = status30Dana.aktivna && pronadjenClan.validUntil && String(pronadjenClan.validUntil).startsWith('31.08.');
-          const nivoOvogClana = jeRedovanClan ? 'redovni' : (status30Dana.aktivna ? 'podmladak' : 'projektni');
-          const dozvoljeniPodaci = window.uzmiDozvoljeneNivoePonude(event);
-          const nivoJeDozvoljen = dozvoljeniPodaci.nivoi.includes(nivoOvogClana);
-
-          if (!nivoJeDozvoljen) {
-            const porukaZabrane = nivoOvogClana === 'projektni'
-              ? `Vaša kartica je na nivou Projektnog člana. Ova ponuda je za: ${dozvoljeniPodaci.tekstOznake}.`
-              : `Vaš nivo članstva (${nivoOvogClana}) nije uključen u ovu ponudu (${dozvoljeniPodaci.tekstOznake}).`;
-            showNotification(porukaZabrane, "warning");
-          }
-
-          const imaPravoNaProbu = jeProjektniSamo && nivoJeDozvoljen;
-
-          state.activeMembership = {
-            card: pronadjenClan.card,
-            firstName: pronadjenClan.firstName,
-            lastName: pronadjenClan.lastName,
-            phone: pronadjenClan.phone,
-            email: pronadjenClan.email,
-            group: pronadjenClan.group || '',
-            usageCount: usageCount,
-            memberTier: nivoOvogClana,
-            isTierAllowed: nivoJeDozvoljen,
-            isMembershipActive: status30Dana.aktivna,
-            isRegisteredConsentOnly: status30Dana.registrovanSaglasnost,
-            canUseMonthlyTrial: imaPravoNaProbu,
-            alreadyUsedTrial: false,
-            daysRemaining: status30Dana.preostaloDana
-          };
-
-          const maskiranoImeClana = window.maskirajImeIPrezimeClana(pronadjenClan.firstName, pronadjenClan.lastName);
-
-          if (inputRow) inputRow.classList.add('hidden');
-          if (confirmedCard) {
-            confirmedCard.classList.remove('hidden');
-            const nameEl = document.getElementById('membership-member-name');
-            const infoEl = document.getElementById('membership-member-info');
-            if (nameEl) nameEl.innerText = maskiranoImeClana;
-            if (infoEl) {
-              const jeRedovanClan = status30Dana.aktivna && pronadjenClan.validUntil && pronadjenClan.validUntil.startsWith('31.08.');
-              let statusTekst = '';
-              if (jeRedovanClan) {
-                statusTekst = `⭐ Redovan član (važi do ${pronadjenClan.validUntil})`;
-              } else if (status30Dana.aktivna) {
-                statusTekst = `🟢 Pridruženi član (aktivan još ${status30Dana.preostaloDana} dana)`;
-              } else if (imaPravoNaProbu) {
-                statusTekst = `🔵 Projektni član — ovaj program je otvoren za vaš osnovni nivo (0 din)`;
-              } else if (status30Dana.registrovanSaglasnost) {
-                statusTekst = `🔵 Projektni član (osnovni nivo) — za prošireni pristup potrebna je članarina Pridruženog člana`;
-              } else {
-                statusTekst = `🔴 Članarina je istekla — obnovom prelazite u Pridruženog člana`;
+              if (!naSpecijalnomSpisku && !(event.lockToGroup === true && pripadaGrupi)) {
+                showNotification("Ovaj sadržaj je namenjen isključivo polaznicima navedene grupe.", "warning");
+                return;
               }
-              infoEl.innerHTML = `${statusTekst} <button type="button" onclick="document.getElementById('modal-manifest-clanstva').classList.remove('hidden')" class="underline font-black text-indigo-700 ml-1 cursor-pointer">Šta znače nivoi?</button>`;
             }
-          }
 
-          if (regularFields) regularFields.classList.add('hidden');
+            if (typeof window.zabeleziTihiPristup === 'function') {
+              window.zabeleziTihiPristup(potvrdjenClan.card, event.id, 'member_check');
+            }
 
-          showNotification(`Član prepoznat: ${maskiranoImeClana}`, "success");
-          window.azurirajPrikazCeneRezervacije();
+            const status30Dana = window.proveriAktivnostClanarine30Dana(potvrdjenClan);
+
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const previousUsages = state.bookings.filter(b => {
+              const matchesCode = b.memberCode && b.memberCode.toUpperCase() === rawCode;
+              const inCurrentMonth = b.timestamp && b.timestamp.startsWith(currentMonth);
+              return matchesCode && inCurrentMonth && b.status !== 'otkazano';
+            });
+
+            const usageCount = previousUsages.length;
+            const jeProjektniSamo = status30Dana.registrovanSaglasnost === true;
+            const jeRedovanClan = status30Dana.aktivna && potvrdjenClan.validUntil && String(potvrdjenClan.validUntil).startsWith('31.08.');
+            const nivoOvogClana = jeRedovanClan ? 'redovni' : (status30Dana.aktivna ? 'podmladak' : 'projektni');
+            const dozvoljeniPodaci = window.uzmiDozvoljeneNivoePonude(event);
+            const nivoJeDozvoljen = dozvoljeniPodaci.nivoi.includes(nivoOvogClana);
+
+            if (!nivoJeDozvoljen) {
+              const porukaZabrane = nivoOvogClana === 'projektni'
+                ? `Vaša kartica je na nivou Projektnog člana. Ova ponuda je za: ${dozvoljeniPodaci.tekstOznake}.`
+                : `Vaš nivo članstva (${nivoOvogClana}) nije uključen u ovu ponudu (${dozvoljeniPodaci.tekstOznake}).`;
+              showNotification(porukaZabrane, "warning");
+            }
+
+            const imaPravoNaProbu = jeProjektniSamo && nivoJeDozvoljen;
+
+            state.activeMembership = {
+              card: potvrdjenClan.card,
+              firstName: potvrdjenClan.firstName,
+              lastName: potvrdjenClan.lastName,
+              phone: potvrdjenClan.phone,
+              email: potvrdjenClan.email,
+              group: potvrdjenClan.group || '',
+              usageCount: usageCount,
+              memberTier: nivoOvogClana,
+              isTierAllowed: nivoJeDozvoljen,
+              isMembershipActive: status30Dana.aktivna,
+              isRegisteredConsentOnly: status30Dana.registrovanSaglasnost,
+              canUseMonthlyTrial: imaPravoNaProbu,
+              alreadyUsedTrial: false,
+              daysRemaining: status30Dana.preostaloDana
+            };
+
+            const maskiranoImeClana = window.maskirajImeIPrezimeClana(potvrdjenClan.firstName, potvrdjenClan.lastName);
+
+            if (inputRow) inputRow.classList.add('hidden');
+            if (confirmedCard) {
+              confirmedCard.classList.remove('hidden');
+              const nameEl = document.getElementById('membership-member-name');
+              const infoEl = document.getElementById('membership-member-info');
+              if (nameEl) nameEl.innerText = maskiranoImeClana;
+              if (infoEl) {
+                const jeRedovan = status30Dana.aktivna && potvrdjenClan.validUntil && potvrdjenClan.validUntil.startsWith('31.08.');
+                let statusTekst = '';
+                if (jeRedovan) {
+                  statusTekst = `⭐ Redovan član (važi do ${potvrdjenClan.validUntil})`;
+                } else if (status30Dana.aktivna) {
+                  statusTekst = `🟢 Pridruženi član (aktivan još ${status30Dana.preostaloDana} dana)`;
+                } else if (imaPravoNaProbu) {
+                  statusTekst = `🔵 Projektni član, ovaj program je otvoren za vaš osnovni nivo (0 din)`;
+                } else if (status30Dana.registrovanSaglasnost) {
+                  statusTekst = `🔵 Projektni član (osnovni nivo), za prošireni pristup potrebna je članarina Pridruženog člana`;
+                } else {
+                  statusTekst = `🔴 Članarina je istekla, obnovom prelazite u Pridruženog člana`;
+                }
+                infoEl.innerHTML = `${statusTekst} <button type="button" onclick="document.getElementById('modal-manifest-clanstva').classList.remove('hidden')" class="underline font-black text-indigo-700 ml-1 cursor-pointer">Šta znače nivoi?</button>`;
+              }
+            }
+
+            if (regularFields) regularFields.classList.add('hidden');
+
+            showNotification(`Član prepoznat: ${maskiranoImeClana}`, "success");
+            window.azurirajPrikazCeneRezervacije();
+          });
         };
       }
 
@@ -6703,14 +6982,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       ciscenjeUToku = true;
 
-      for (const b of zaUklanjanje) {
-        if (state.isOnline && firebaseActive) {
-          try {
-            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', b.id));
-          } catch (err) {}
-        }
-      }
-
       const idUklonjenih = new Set(zaUklanjanje.map(b => b.id));
       state.bookings = state.bookings.filter(b => !idUklonjenih.has(b.id));
       safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
@@ -7323,10 +7594,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (eventsGrid) {
         const lokalniIdKarata = new Set(JSON.parse(safeStorage.getItem('my_user_tickets') || '[]'));
         const poznatiSerijskiBrojevi = new Set();
-        const sacuvanaKartica = (safeStorage.getItem('edubooker_last_card') || '').toUpperCase().trim();
-        if (sacuvanaKartica) poznatiSerijskiBrojevi.add(sacuvanaKartica);
+        const prijavljeniEmail = (state.googleUser && !state.googleUser.isAnonymous && state.googleUser.email)
+          ? state.googleUser.email.toLowerCase().trim()
+          : '';
 
-        const prijavljeniEmail = (state.googleUser && state.googleUser.email) ? state.googleUser.email.toLowerCase().trim() : '';
         if (prijavljeniEmail) {
           (state.membersList || []).forEach(m => {
             if (m.email && m.email.toLowerCase().trim() === prijavljeniEmail && m.card) {
@@ -7334,14 +7605,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             }
           });
         }
-
-        state.bookings.forEach(b => {
-          if (b.status === 'otkazano') return;
-          const pripadaUredjaju = lokalniIdKarata.has(b.id) || (prijavljeniEmail && b.email && b.email.toLowerCase().trim() === prijavljeniEmail);
-          if (pripadaUredjaju && b.memberCode) {
-            poznatiSerijskiBrojevi.add(String(b.memberCode).toUpperCase().trim());
-          }
-        });
 
         eventsGrid.innerHTML = filteredEvents.map(evt => {
           const eventBookings = state.bookings.filter(b => b.eventId === evt.id && b.status !== 'otkazano');
@@ -7694,39 +7957,38 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         let userBookings = [];
 
-        if (filterPojam) {
-          userBookings = state.bookings.filter(b => {
-            const telCist = (b.phone || '').replace(/[^0-9]/g, '');
-            const pojamCist = filterPojam.replace(/[^0-9]/g, '');
-            const imaTel = pojamCist.length >= 4 && telCist.includes(pojamCist);
-            const imaKartu = b.memberCode && b.memberCode.toLowerCase().includes(filterPojam);
-            const imaIme = b.firstName && `${b.firstName} ${b.lastName || ''}`.toLowerCase().includes(filterPojam);
-            const imaEmail = b.email && b.email.toLowerCase().includes(filterPojam);
-            return imaTel || imaKartu || imaIme || imaEmail;
-          });
-        } else {
-          const mojEmail = (state.googleUser && state.googleUser.email) ? state.googleUser.email.toLowerCase().trim() : '';
-          const mojeClanskeKartice = new Set();
-          if (sacuvaniClanskiBroj) mojeClanskeKartice.add(sacuvaniClanskiBroj);
-          if (mojEmail) {
-            state.membersList.forEach(m => {
-              if (m.email && m.email.toLowerCase().trim() === mojEmail && m.card) {
-                mojeClanskeKartice.add(String(m.card).toUpperCase().trim());
-              }
-            });
-          }
-
-          userBookings = state.bookings.filter(b => {
-            const nijePrebacenoDrugde = !b.activeDeviceId || b.activeDeviceId === mojUredjajId;
-            const poklapaEmail = mojEmail && b.email && b.email.toLowerCase().trim() === mojEmail;
-            const poklapaClanskiBroj = b.memberCode && mojeClanskeKartice.has(String(b.memberCode).toUpperCase().trim());
-            const poklapaTelefon = sacuvaniTelefon.length >= 6 && b.phone && b.phone.replace(/[^0-9]/g, '') === sacuvaniTelefon;
-            const poklapaLokalniSpisak = savedTicketIds.includes(b.id) && nijePrebacenoDrugde;
-
-            return poklapaEmail || poklapaClanskiBroj || poklapaTelefon || poklapaLokalniSpisak;
+        const mojEmail = (state.googleUser && !state.googleUser.isAnonymous && state.googleUser.email)
+          ? state.googleUser.email.toLowerCase().trim()
+          : '';
+        const mojeClanskeKartice = new Set();
+        if (mojEmail) {
+          state.membersList.forEach(m => {
+            if (m.email && m.email.toLowerCase().trim() === mojEmail && m.card) {
+              mojeClanskeKartice.add(String(m.card).toUpperCase().trim());
+            }
           });
         }
 
+        const mojeDozvoljeneKarte = state.bookings.filter(b => {
+          const nijePrebacenoDrugde = !b.activeDeviceId || b.activeDeviceId === mojUredjajId;
+          const poklapaEmail = mojEmail && b.email && b.email.toLowerCase().trim() === mojEmail;
+          const poklapaClanskiBroj = mojEmail && b.memberCode && mojeClanskeKartice.has(String(b.memberCode).toUpperCase().trim());
+          const poklapaLokalniSpisak = savedTicketIds.includes(b.id) && nijePrebacenoDrugde;
+          return poklapaEmail || poklapaClanskiBroj || poklapaLokalniSpisak;
+        });
+
+        if (filterPojam) {
+          userBookings = mojeDozvoljeneKarte.filter(b => {
+            const imaNaziv = b.eventTitle && b.eventTitle.toLowerCase().includes(filterPojam);
+            const imaKartu = b.memberCode && b.memberCode.toLowerCase().includes(filterPojam);
+            const imaKod = b.id && b.id.toLowerCase().includes(filterPojam);
+            const imaIme = b.firstName && `${b.firstName} ${b.lastName || ''}`.toLowerCase().includes(filterPojam);
+            return imaNaziv || imaKartu || imaKod || imaIme;
+          });
+        } else {
+          userBookings = mojeDozvoljeneKarte;
+        }
+  
         const jedinstveneKarte = [];
         const vidjeniId = new Set();
         userBookings.forEach(b => {
@@ -8272,32 +8534,41 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         window.ocistiBrziClanskiFilter();
         return;
       }
-      safeStorage.setItem('edubooker_quick_member_code', val);
-      safeStorage.setItem('edubooker_last_card', val);
-      renderUI();
 
-      try {
-        const objaveSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'objave_grupa'));
-        let pronadjenaObjava = null;
-
-        objaveSnap.forEach(d => {
-          const o = d.data();
-          if (pronadjenaObjava) return;
-          const stavke = Array.isArray(o.stavke) ? o.stavke : [];
-          if (stavke.some(st => st.childCard && String(st.childCard).toUpperCase() === val)) {
-            pronadjenaObjava = { id: d.id, ...o };
-          }
-        });
-
-        if (pronadjenaObjava && typeof window.otvoriObjavuIzLinka === 'function') {
-          await window.otvoriObjavuIzLinka(pronadjenaObjava.id);
-          return;
-        }
-      } catch (err) {
-        console.error('Greška pri traženju objave grupe za karticu:', err);
+      const pronadjenClan = (state.membersList || []).find(m => String(m.card || '').toUpperCase() === val);
+      if (!pronadjenClan) {
+        showNotification("Članski broj nije pronađen u evidenciji.", "warning");
+        return;
       }
 
-      showNotification(`Prikazane su ponude za članski broj ${val}.`, "success");
+      window.proveriVlasnistvoClanskeKartice(pronadjenClan, async () => {
+        safeStorage.setItem('edubooker_quick_member_code', val);
+        safeStorage.setItem('edubooker_last_card', val);
+        renderUI();
+
+        try {
+          const objaveSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'objave_grupa'));
+          let pronadjenaObjava = null;
+
+          objaveSnap.forEach(d => {
+            const o = d.data();
+            if (pronadjenaObjava) return;
+            const stavke = Array.isArray(o.stavke) ? o.stavke : [];
+            if (stavke.some(st => st.childCard && String(st.childCard).toUpperCase() === val)) {
+              pronadjenaObjava = { id: d.id, ...o };
+            }
+          });
+
+          if (pronadjenaObjava && typeof window.otvoriObjavuIzLinka === 'function') {
+            await window.otvoriObjavuIzLinka(pronadjenaObjava.id);
+            return;
+          }
+        } catch (err) {
+          console.error('Greška pri traženju objave grupe za karticu:', err);
+        }
+
+        showNotification(`Prikazane su ponude za članski broj ${val}.`, "success");
+      });
     };
 
     window.ocistiBrziClanskiFilter = function() {
@@ -8785,10 +9056,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           return;
         }
 
-        aktivniClanObjave = clanData;
-        safeStorage.setItem('edubooker_last_card', brojKartice);
-        window.zabeleziTihiPristup(brojKartice, aktivnaObjavaGrupe.id, 'objava_grupe');
-        renderujOtkljucanuObjavu();
+        await window.proveriVlasnistvoClanskeKartice(clanData, (potvrdjenClan) => {
+          aktivniClanObjave = potvrdjenClan;
+          safeStorage.setItem('edubooker_last_card', brojKartice);
+          window.zabeleziTihiPristup(brojKartice, aktivnaObjavaGrupe.id, 'objava_grupe');
+          renderujOtkljucanuObjavu();
+        });
       } catch (e) {
         errEl.innerText = 'Greška pri proveri kartice. Pokušajte ponovo.';
         errEl.classList.remove('hidden');
