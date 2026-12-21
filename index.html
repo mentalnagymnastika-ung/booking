@@ -1735,9 +1735,35 @@
       if (!firebaseActive || !state.isOnline) return;
       
       const eventsRef = collection(db, 'artifacts', appId, 'public', 'data', 'events');
-      const bookingsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
       const categoriesRef = collection(db, 'artifacts', appId, 'public', 'data', 'categories');
+
+      // 1. Javne kolekcije: učitavaju se za sve posetioce
+      onSnapshot(eventsRef, (snapshot) => {
+        let list = [];
+        snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+        if (list.length > 0) {
+          state.events = list;
+          safeStorage.setItem('edubooker_events', JSON.stringify(list));
+          renderUI();
+        }
+      });
+
+      onSnapshot(categoriesRef, (snapshot) => {
+        const list = [];
+        snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+        if (list.length > 0) {
+          state.categories = list;
+          safeStorage.setItem('edubooker_categories', JSON.stringify(list));
+        }
+        renderUI();
+      });
+
+      // 2. Zaštićene kolekcije: učitavaju se samo ako je korisnik prijavljen (Google nalog)
+      if (!state.googleUser || state.googleUser.isAnonymous) return;
+
+      const bookingsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
       const membersRef = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+      const subscriptionsRef = collection(db, 'artifacts', appId, 'public', 'data', 'user_subscriptions');
 
       onSnapshot(membersRef, (snapshot) => {
         const LAZNE_KARTICE = new Set(['MG-101', 'MG-102', 'MG-103']);
@@ -1752,16 +1778,6 @@
         safeStorage.setItem('edubooker_members', JSON.stringify(state.membersList));
       }, (err) => {
         console.warn("Greška pri sinhronizaciji članova sa servera:", err);
-      });
-
-      onSnapshot(eventsRef, (snapshot) => {
-        let list = [];
-        snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
-        if (list.length > 0) {
-          state.events = list;
-          safeStorage.setItem('edubooker_events', JSON.stringify(list));
-          renderUI();
-        }
       });
 
       onSnapshot(bookingsRef, (snapshot) => {
@@ -1807,17 +1823,6 @@
         console.warn("Greška u praćenju rezervacija sa servera:", err);
       });
 
-      onSnapshot(categoriesRef, (snapshot) => {
-        const list = [];
-        snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
-        if (list.length > 0) {
-          state.categories = list;
-          safeStorage.setItem('edubooker_categories', JSON.stringify(list));
-        }
-        renderUI();
-      });
-
-      const subscriptionsRef = collection(db, 'artifacts', appId, 'public', 'data', 'user_subscriptions');
       onSnapshot(subscriptionsRef, (snapshot) => {
         const list = [];
         snapshot.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
