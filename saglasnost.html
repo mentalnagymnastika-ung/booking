@@ -25,27 +25,13 @@
     <!-- Zaglavlje sa prekidačima Škola / Vrtić i Latinica / Ћирилица -->
     <div id="main-header" class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div id="tip-switcher-wrapper" class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1 gap-0.5">
-          <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm">
-            Škola
-          </button>
-          <button type="button" id="btn-tip-vrtic" onclick="window.promeniTipUstanove('vrtic')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
-            Vrtić
-          </button>
-          <button type="button" id="btn-tip-opste" onclick="window.promeniTipUstanove('opste')" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="2" y1="12" x2="22" y2="12"></line>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            </svg>
-            <span>Opšte</span>
-          </button>
-        </div>
+        <span id="active-tip-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black bg-white text-slate-900 shadow-sm select-none"></span>
 
-        <button type="button" id="btn-toggle-script" onclick="window.promeniPismo()" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+        <button type="button" id="btn-toggle-script" onclick="window.promeniPismo()" class="ml-auto bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-xl transition cursor-pointer">
           Ћирилица
         </button>
       </div>
+
 
       <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center font-black text-3xl text-amber-300 shadow-lg">
         E
@@ -941,19 +927,6 @@
 
     function azurirajTekstoveZaOdobrenje() {
       const jeCir = trenutnoPismo === 'cir';
-      const introEl = document.getElementById('lbl-intro');
-      if (introEl && typeof dobijNazivProjekta === 'function') {
-        const naziv = dobijNazivProjekta();
-        introEl.innerText = jeCir
-          ? `Учешће детета у програму „${naziv}“ је потпуно бесплатно. Пријавом дете добија статус Пројектног члана и на ваш Gmail налог одмах стиже бесплатна картица за заштићени преглед радова.`
-          : `Učešće deteta u programu „${naziv}“ je potpuno besplatno. Prijavom dete dobija status Projektnog člana i na vaš Gmail nalog odmah stiže besplatna kartica za zaštićeni pregled radova.`;
-      }
-      const lblEmail = document.getElementById('lbl-parent-email');
-      if (lblEmail) {
-        lblEmail.innerText = jeCir
-          ? 'Gmail адреса родитеља (за картицу) *'
-          : 'Gmail adresa roditelja (za karticu) *';
-      }
       const hintEl = document.getElementById('lbl-email-hint');
       if (hintEl) {
         hintEl.innerText = jeCir
@@ -1156,31 +1129,34 @@
       await signOut(auth).catch(() => {});
     };
 
+    const tipJeZakljucanLinkom = paramTip === 'vrtic' || paramTip === 'skola' || paramTip === 'opste' || (paramUstanova !== '' && paramRazred !== '');
+
     function primeniVidljivostPrekidacaTipa() {
-      const wrap = document.getElementById('tip-switcher-wrapper');
-      if (wrap) {
-        wrap.classList.toggle('hidden', tipJeZakljucanLinkom);
+      const badge = document.getElementById('active-tip-badge');
+      if (!badge) return;
+      if (!tipJeZakljucanLinkom) {
+        badge.classList.add('hidden');
+        badge.innerHTML = '';
+        return;
+      }
+
+      const jeCir = trenutnoPismo === 'cir';
+      if (tipUstanove === 'vrtic') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black bg-white text-emerald-900 shadow-sm select-none';
+        badge.textContent = jeCir ? 'Вртић' : 'Vrtić';
+      } else if (tipUstanove === 'opste') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black bg-white text-slate-900 shadow-sm select-none';
+        badge.innerHTML = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg><span>${jeCir ? 'Опште' : 'Opšte'}</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black bg-white text-indigo-900 shadow-sm select-none';
+        badge.textContent = jeCir ? 'Школа' : 'Škola';
       }
     }
 
     window.promeniTipUstanove = function(noviTip) {
-      if (tipJeZakljucanLinkom && noviTip !== odrediPocetniTip()) return;
-      tipUstanove = noviTip;
-      const btnSkola = document.getElementById('btn-tip-skola');
-      const btnVrtic = document.getElementById('btn-tip-vrtic');
-      const btnOpste = document.getElementById('btn-tip-opste');
-      const inakt = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
-      const inaktOpste = 'inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white';
-
-      if (btnSkola) btnSkola.className = tipUstanove === 'skola'
-        ? 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm'
-        : inakt;
-      if (btnVrtic) btnVrtic.className = tipUstanove === 'vrtic'
-        ? 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-emerald-900 shadow-sm'
-        : inakt;
-      if (btnOpste) btnOpste.className = tipUstanove === 'opste'
-        ? 'inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-slate-900 shadow-sm'
-        : inaktOpste;
+      const dozvoljeniTip = odrediPocetniTip();
+      if (tipJeZakljucanLinkom && noviTip !== dozvoljeniTip) return;
+      tipUstanove = tipJeZakljucanLinkom ? dozvoljeniTip : (['skola', 'vrtic', 'opste'].includes(noviTip) ? noviTip : dozvoljeniTip);
       primeniBojeTeme();
       window.primeniPismo();
       window.popuniPodrazumevanuPoruku(false);
@@ -1458,9 +1434,12 @@
         document.getElementById('form-container').classList.add('hidden');
         document.getElementById('success-container').classList.remove('hidden');
         document.getElementById('success-title').innerText = fPismo("Saglasnost je potvrđena!");
-        document.getElementById('success-desc').innerText = trenutnoPismo === 'cir'
-          ? `Успешно сте пријавили дете ${childFirst} ${childLast} за програм „${aktuelniProjekat}“. Бесплатна чланска картица је послата на адресу ${parentEmail}. Молимо вас да не попуњавате форму поново за исто дете како не би настале дупле картице.`
-          : `Uspešno ste prijavili dete ${childFirst} ${childLast} za program „${aktuelniProjekat}“. Besplatna članska kartica je poslata na adresu ${parentEmail}. Molimo vas da ne popunjavate formu ponovo za isto dete kako ne bi nastale duple kartice.`;
+        const napomenaDuplikat = tipUstanove === 'opste'
+          ? ' Molimo vas da ne popunjavate formu ponovo za istog učesnika kako ne bi nastale duple kartice.'
+          : ' Molimo vas da ne popunjavate formu ponovo za isto dete kako ne bi nastale duple kartice.';
+        document.getElementById('success-desc').innerText = fPismo(
+          t.opisDa(`${childFirst} ${childLast}`, parentEmail, aktuelniProjekat) + napomenaDuplikat
+        );
 
         document.getElementById('card-preview-box').classList.remove('hidden');
         document.getElementById('issued-card-number').innerText = noviClanskiBroj;
@@ -2048,7 +2027,9 @@
         if (filtrirani.length === 0) {
           const prazanTekst = tipUstanove === 'vrtic'
             ? 'Još uvek nema pristiglih odgovora za ovu vaspitnu grupu.'
-            : 'Još uvek nema pristiglih odgovora za ovo odeljenje.';
+            : (tipUstanove === 'opste'
+              ? 'Još uvek nema pristiglih odgovora za ovu grupu.'
+              : 'Još uvek nema pristiglih odgovora za ovo odeljenje.');
           listEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-4 font-bold">${fPismo(prazanTekst)}</p>`;
           return;
         }
