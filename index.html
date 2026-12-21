@@ -1448,6 +1448,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app-check.js";
     import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -1504,6 +1505,10 @@
     try {
       if (firebaseConfig && firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("OVDE_")) {
         app = initializeApp(firebaseConfig);
+        initializeAppCheck(app, {
+          provider: new ReCaptchaEnterpriseProvider('6Le2eU0uAAAAAMW9cI3Espeu9SOWhy6Gqt3__wW6'),
+          isTokenAutoRefreshEnabled: true
+        });
         auth = getAuth(app);
         db = getFirestore(app);
         firebaseActive = true;
