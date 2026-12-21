@@ -26,8 +26,7 @@
     <div id="main-header" class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 sm:p-7 text-white text-center relative transition-colors duration-300">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div id="tip-switcher-wrapper" class="inline-flex bg-white/10 border border-white/25 rounded-xl p-1 gap-0.5">
-          <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" ...>
-
+          <button type="button" id="btn-tip-skola" onclick="window.promeniTipUstanove('skola')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer bg-white text-indigo-900 shadow-sm">
             Škola
           </button>
           <button type="button" id="btn-tip-vrtic" onclick="window.promeniTipUstanove('vrtic')" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition cursor-pointer text-white/85 hover:text-white">
@@ -113,8 +112,11 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label id="lbl-parent-email" class="block text-sm font-black text-slate-800 mb-1.5">Email roditelja (za karticu) *</label>
-              <input id="parent-email" type="email" placeholder="vas@email.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base font-bold focus:outline-none focus:border-indigo-500 focus:bg-white" />
+              <label id="lbl-parent-email" class="block text-sm font-black text-slate-800 mb-1.5">Gmail adresa roditelja (za karticu) *</label>
+              <input id="parent-email" type="email" maxlength="120" placeholder="vas@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base font-bold focus:outline-none focus:border-indigo-500 focus:bg-white" />
+              <p id="lbl-email-hint" class="text-[11px] font-bold text-slate-500 mt-1 leading-snug">Obavezna je Gmail adresa (@gmail.com) jer se za prijavu u @Booker koristi Google nalog.</p>
+              <p id="lbl-email-non-gmail-warn" class="hidden text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1 leading-snug">Dozvoljene su samo Gmail adrese (@gmail.com ili @googlemail.com) radi provere pristupa u @Bookeru.</p>
+              <input id="website-hp" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
             </div>
             <div>
               <label id="lbl-parent-phone" class="block text-sm font-black text-slate-800 mb-1.5">Kontakt telefon (opciono)</label>
@@ -169,16 +171,35 @@
       </div>
     </div>
 
-    <!-- Panel za učitelja / vaspitača / admina (otvara se kada je u URL-u ?ucitelj=1) -->
+    <!-- Zaštićena prijava za učitelja / vaspitača / admina -->
+    <div id="teacher-auth-gate" class="hidden border-t-4 border-indigo-600 bg-slate-50 p-6 sm:p-8 text-center space-y-4">
+      <span class="inline-block text-xs font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 px-3 py-1 rounded-md">Zaštićen pristup</span>
+      <h3 class="text-xl font-black text-slate-900">Prijava za učitelja ili vaspitača</h3>
+      <p id="teacher-auth-desc" class="text-sm text-slate-600 font-semibold leading-relaxed">
+        Radi zaštite podataka dece i radova grupe, prijavite se ovlašćenim Google nalogom.
+      </p>
+      <div id="teacher-auth-error" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-3.5 rounded-xl text-xs font-bold leading-relaxed text-left break-words"></div>
+      <button type="button" id="btn-teacher-google-login" onclick="window.prijaviUciteljaGoogle()" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm sm:text-base font-black shadow-md transition cursor-pointer">
+        Prijavi se putem Google naloga
+      </button>
+    </div>
+
+    <!-- Panel za učitelja / vaspitača / admina (otvara se tek nakon provere Google naloga) -->
     <div id="teacher-overview-panel" class="hidden border-t-4 border-indigo-600 bg-slate-50 p-5 sm:p-7 space-y-5">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <span id="lbl-teacher-tag" class="text-xs font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 px-3 py-1 rounded-md">Uvid za učitelja</span>
           <h3 id="lbl-teacher-title" class="text-xl font-black text-slate-900 mt-1.5">Odeljenje i objava radova</h3>
+          <p id="teacher-signed-email" class="text-[11px] font-bold text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" id="btn-refresh-teacher" onclick="window.osveziSvePodatkeGrupe()" class="px-4 py-2 bg-white border border-slate-300 rounded-xl text-sm font-black text-slate-700 hover:bg-slate-100 cursor-pointer">
-          Osveži
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-refresh-teacher" onclick="window.osveziSvePodatkeGrupe()" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-black text-slate-700 hover:bg-slate-100 cursor-pointer">
+            Osveži
+          </button>
+          <button type="button" id="btn-teacher-logout" onclick="window.odjaviUcitelja()" class="px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl text-xs font-black text-rose-700 hover:bg-rose-100 cursor-pointer">
+            Odjava
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
@@ -355,8 +376,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyB3Eit8Rh8Zyy5x80MwWQH3Nhv98a6puIk",
@@ -859,9 +880,281 @@
       }
 
       osveziUpozorenjeZamene();
+      if (typeof azurirajTekstoveZaOdobrenje === 'function') {
+        azurirajTekstoveZaOdobrenje();
+      }
     };
 
-    const tipJeZakljucanLinkom = paramTip === 'vrtic' || paramTip === 'skola' || paramTip === 'opste' || (paramUstanova !== '' && paramRazred !== '');
+    
+
+    const googleProvider = new GoogleAuthProvider();
+    const paramKod = urlParams.get('kod') ? decodeURIComponent(urlParams.get('kod')).trim() : '';
+    let uciteljVerifikovan = false;
+    let aktivniUciteljEmail = '';
+
+    function ocistiId(vrednost) {
+      return String(vrednost || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+
+    function validanEmailFormat(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+    }
+
+    function jeGmailAdresa(email) {
+      const cist = String(email || '').trim().toLowerCase();
+      return cist.endsWith('@gmail.com') || cist.endsWith('@googlemail.com');
+    }
+
+    function jeBezbednaSlika(dataUrl) {
+      return /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(String(dataUrl || ''));
+    }
+
+    function napraviKljucGrupe(ustanova, razred) {
+      const normalizuj = (s) => String(s || '')
+        .toLowerCase()
+        .replace(/č|ć/g, 'c')
+        .replace(/ž/g, 'z')
+        .replace(/š/g, 's')
+        .replace(/đ/g, 'dj')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return `${normalizuj(ustanova)}__${normalizuj(razred)}`.slice(0, 120);
+    }
+
+    function generisiSiguranClanskiBroj(sad) {
+      const godina = String(sad.getFullYear()).slice(-2);
+      const mesec = String(sad.getMonth() + 1).padStart(2, '0');
+      const niz = new Uint32Array(1);
+      window.crypto.getRandomValues(niz);
+      const cetiriCifre = String(1000 + (niz[0] % 9000));
+      return `${godina}${mesec}${cetiriCifre}`;
+    }
+
+    function osveziUpozorenjeZaGmail() {
+      const inputEl = document.getElementById('parent-email');
+      const warnEl = document.getElementById('lbl-email-non-gmail-warn');
+      if (!inputEl || !warnEl) return;
+      const val = inputEl.value.trim();
+      const prikazi = val.length > 0 && validanEmailFormat(val) && !jeGmailAdresa(val);
+      warnEl.classList.toggle('hidden', !prikazi);
+    }
+
+    function azurirajTekstoveZaOdobrenje() {
+      const jeCir = trenutnoPismo === 'cir';
+      const introEl = document.getElementById('lbl-intro');
+      if (introEl && typeof dobijNazivProjekta === 'function') {
+        const naziv = dobijNazivProjekta();
+        introEl.innerText = jeCir
+          ? `Учешће детета у програму „${naziv}“ је потпуно бесплатно. Пријавом дете добија статус Пројектног члана и на ваш Gmail налог одмах стиже бесплатна картица за заштићени преглед радова.`
+          : `Učešće deteta u programu „${naziv}“ je potpuno besplatno. Prijavom dete dobija status Projektnog člana i na vaš Gmail nalog odmah stiže besplatna kartica za zaštićeni pregled radova.`;
+      }
+      const lblEmail = document.getElementById('lbl-parent-email');
+      if (lblEmail) {
+        lblEmail.innerText = jeCir
+          ? 'Gmail адреса родитеља (за картицу) *'
+          : 'Gmail adresa roditelja (za karticu) *';
+      }
+      const hintEl = document.getElementById('lbl-email-hint');
+      if (hintEl) {
+        hintEl.innerText = jeCir
+          ? 'Обавезна је Gmail адреса (@gmail.com) јер се за пријаву у @Booker користи Google налог.'
+          : 'Obavezna je Gmail adresa (@gmail.com) jer se za prijavu u @Booker koristi Google nalog.';
+      }
+      const warnEl = document.getElementById('lbl-email-non-gmail-warn');
+      if (warnEl) {
+        warnEl.innerText = jeCir
+          ? 'Дозвољене су само Gmail адресе (@gmail.com или @googlemail.com) ради провере приступа у @Bookeru.'
+          : 'Dozvoljene su samo Gmail adrese (@gmail.com ili @googlemail.com) radi provere pristupa u @Bookeru.';
+      }
+    }
+
+    async function proveriLinkGrupe() {
+      const kljucGrupe = napraviKljucGrupe(paramUstanova, paramRazred);
+      if (!paramUstanova || !paramRazred) {
+        return {
+          dozvoljen: false,
+          postojeciDokument: false,
+          kljucGrupe,
+          kod: '',
+          podaci: null,
+          poruka: 'Prijava je moguća isključivo preko zvaničnog linka koji ste dobili od učitelja ili vaspitača.'
+        };
+      }
+
+      try {
+        await signInAnonymously(auth).catch(() => {});
+        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', kljucGrupe));
+        if (!snap.exists()) {
+          return { dozvoljen: true, postojeciDokument: false, kljucGrupe, kod: paramKod, podaci: null };
+        }
+
+        const pod = snap.data() || {};
+        if (pod.active === false) {
+          return {
+            dozvoljen: false,
+            postojeciDokument: true,
+            kljucGrupe,
+            kod: '',
+            podaci: pod,
+            poruka: 'Prijava za ovu grupu je trenutno zatvorena.'
+          };
+        }
+
+        if (pod.expiresAt) {
+          let rokMs = NaN;
+          if (typeof pod.expiresAt.toDate === 'function') {
+            rokMs = pod.expiresAt.toDate().getTime();
+          } else {
+            const rawRok = String(pod.expiresAt).trim();
+            rokMs = /^\d{4}-\d{2}-\d{2}$/.test(rawRok)
+              ? new Date(`${rawRok}T23:59:59`).getTime()
+              : new Date(rawRok).getTime();
+          }
+          if (!isNaN(rokMs) && Date.now() > rokMs) {
+            return {
+              dozvoljen: false,
+              postojeciDokument: true,
+              kljucGrupe,
+              kod: '',
+              podaci: pod,
+              poruka: 'Rok za prijavu putem ovog linka je istekao. Zatražite novi link od učitelja ili vaspitača.'
+            };
+          }
+        }
+
+        const ocekivaniKod = String(pod.inviteCode || '').trim().toUpperCase();
+        const unetiKod = String(paramKod || '').trim().toUpperCase();
+        if (ocekivaniKod && unetiKod !== ocekivaniKod) {
+          return {
+            dozvoljen: false,
+            postojeciDokument: true,
+            kljucGrupe,
+            kod: '',
+            podaci: pod,
+            poruka: 'Link za prijavu nije potpun ili bezbednosni kod ne važi. Otvorite tačan link koji ste dobili od učitelja ili vaspitača.'
+          };
+        }
+
+        const limit = Number(pod.maxMembers || 0);
+        const trenutniBroj = Number(pod.registrationsCount || 0);
+        if (limit > 0 && trenutniBroj >= limit) {
+          return {
+            dozvoljen: false,
+            postojeciDokument: true,
+            kljucGrupe,
+            kod: '',
+            podaci: pod,
+            poruka: 'Dostignut je maksimalan broj prijava za ovu grupu.'
+          };
+        }
+
+        return {
+          dozvoljen: true,
+          postojeciDokument: true,
+          kljucGrupe,
+          kod: ocekivaniKod ? unetiKod : paramKod,
+          podaci: pod
+        };
+      } catch (err) {
+        return {
+          dozvoljen: false,
+          postojeciDokument: false,
+          kljucGrupe,
+          kod: '',
+          podaci: null,
+          poruka: 'Nije moguće proveriti ispravnost linka za grupu. Pokušajte ponovo.'
+        };
+      }
+    }
+
+    async function proveriAutorizacijuUcitelja(user) {
+      const kljucGrupe = napraviKljucGrupe(paramUstanova, paramRazred);
+      const jeCir = trenutnoPismo === 'cir';
+      if (!user || user.isAnonymous || !user.email) {
+        return {
+          dozvoljen: false,
+          kljucGrupe,
+          poruka: jeCir ? 'Потребна је пријава путем Google налога.' : 'Potrebna je prijava putem Google naloga.'
+        };
+      }
+
+      const email = user.email.toLowerCase().trim();
+      const [adminSnap, grupaSnap] = await Promise.all([
+        getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', '_admini')).catch(() => null),
+        getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', kljucGrupe)).catch(() => null)
+      ]);
+
+      const imaEmail = (snap) => {
+        if (!snap || !snap.exists()) return false;
+        const pod = snap.data();
+        const lista = Array.isArray(pod.allowedEmails) ? pod.allowedEmails : [];
+        return lista.map(e => String(e || '').toLowerCase().trim()).includes(email);
+      };
+
+      if (imaEmail(adminSnap) || imaEmail(grupaSnap)) {
+        return { dozvoljen: true, kljucGrupe, email };
+      }
+
+      return {
+        dozvoljen: false,
+        kljucGrupe,
+        email,
+        poruka: jeCir
+          ? `Налог ${email} тренутно нема овлашћење за ову групу. Администратор може да га дода у grupe_dozvole (документ: ${kljucGrupe} или _admini).`
+          : `Nalog ${email} trenutno nema ovlašćenje za ovu grupu. Administrator može da ga doda u grupe_dozvole (dokument: ${kljucGrupe} ili _admini).`
+      };
+    }
+
+    window.prijaviUciteljaGoogle = async function() {
+      const errEl = document.getElementById('teacher-auth-error');
+      const btn = document.getElementById('btn-teacher-google-login');
+      if (errEl) errEl.classList.add('hidden');
+      if (!paramUstanova || !paramRazred) return;
+      if (btn) btn.disabled = true;
+
+      try {
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+        const res = await signInWithPopup(auth, googleProvider);
+        const provera = await proveriAutorizacijuUcitelja(res && res.user);
+
+        if (!provera.dozvoljen) {
+          await signOut(auth).catch(() => {});
+          if (errEl) {
+            errEl.innerText = provera.poruka;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        uciteljVerifikovan = true;
+        aktivniUciteljEmail = provera.email;
+        document.getElementById('teacher-auth-gate')?.classList.add('hidden');
+        document.getElementById('teacher-overview-panel')?.classList.remove('hidden');
+        const emailLabel = document.getElementById('teacher-signed-email');
+        if (emailLabel) emailLabel.innerText = provera.email;
+        window.osveziSvePodatkeGrupe();
+      } catch (err) {
+        if (errEl) {
+          errEl.innerText = trenutnoPismo === 'cir'
+            ? 'Google пријава није успела. Ако линк отварате из Вибера, отворите га у Chrome или Safari прегледачу.'
+            : 'Google prijava nije uspela. Ako link otvarate iz Vibera, otvorite ga u Chrome ili Safari pregledaču.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.odjaviUcitelja = async function() {
+      uciteljVerifikovan = false;
+      aktivniUciteljEmail = '';
+      decaSaSaglasnoscu = [];
+      document.getElementById('teacher-overview-panel')?.classList.add('hidden');
+      document.getElementById('teacher-auth-gate')?.classList.remove('hidden');
+      const listEl = document.getElementById('teacher-responses-list');
+      if (listEl) listEl.innerHTML = '';
+      await signOut(auth).catch(() => {});
+    };
 
     function primeniVidljivostPrekidacaTipa() {
       const wrap = document.getElementById('tip-switcher-wrapper');
@@ -891,7 +1184,7 @@
       primeniBojeTeme();
       window.primeniPismo();
       window.popuniPodrazumevanuPoruku(false);
-      if (inicijalizacijaZavrsena && jeUciteljPregled) {
+      if (inicijalizacijaZavrsena && jeUciteljPregled && uciteljVerifikovan) {
         window.osveziPregledUcitelja();
       }
     };
@@ -901,7 +1194,7 @@
       window.primeniPismo();
       window.popuniPodrazumevanuPoruku(false);
       renderujPregledSlika();
-      if (jeUciteljPregled) {
+      if (jeUciteljPregled && uciteljVerifikovan) {
         window.osveziPregledUcitelja();
         iscrtajListuAktivnihObjava();
       }
@@ -954,7 +1247,19 @@
 
     document.getElementById('consent-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      document.getElementById('form-error-msg').classList.add('hidden');
+      const errEl = document.getElementById('form-error-msg');
+      errEl.classList.add('hidden');
+
+      const hpVal = document.getElementById('website-hp')?.value || '';
+      if (hpVal) return;
+
+      try {
+        const zadnjeSlanje = Number(localStorage.getItem('saglasnost_last_submit') || 0);
+        if (zadnjeSlanje && (Date.now() - zadnjeSlanje) < 15000) {
+          prikaziGresku("Odgovor je upravo poslat. Sačekajte nekoliko sekundi pre novog slanja.");
+          return;
+        }
+      } catch (err) {}
 
       const ustanova = paramUstanova;
       const razred = paramRazred;
@@ -965,8 +1270,8 @@
         return;
       }
 
-      const childFirst = document.getElementById('child-firstname').value.trim();
-      const childLast = document.getElementById('child-lastname').value.trim();
+      const childFirst = document.getElementById('child-firstname').value.trim().slice(0, 60);
+      const childLast = document.getElementById('child-lastname').value.trim().slice(0, 60);
       if (!childFirst || !childLast) {
         prikaziGresku("Molimo unesite ime i prezime deteta.");
         return;
@@ -979,10 +1284,23 @@
 
       try {
         await signInAnonymously(auth).catch(() => {});
+        const proveraLinka = await proveriLinkGrupe();
+        if (!proveraLinka.dozvoljen) {
+          prikaziGresku(proveraLinka.poruka);
+          btnSubmit.disabled = false;
+          window.primeniPismo();
+          return;
+        }
+
         const t = TEKSTOVI[tipUstanove];
+        const sad = new Date();
 
         if (izabraniOdgovor === 'NE') {
-          const odbijenoId = `SAG-NE-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+          const randArr = new Uint32Array(1);
+          window.crypto.getRandomValues(randArr);
+          const randOznaka = String(randArr[0] % 1000000).padStart(6, '0');
+          const odbijenoId = `SAG-NE-${Date.now()}-${randOznaka}`;
+
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'saglasnosti', odbijenoId), {
             id: odbijenoId,
             odgovor: 'NE',
@@ -993,27 +1311,39 @@
             razred,
             group: punaGrupa,
             projekat: aktuelniProjekat,
-            timestamp: new Date().toISOString()
+            inviteCode: proveraLinka.kod || '',
+            timestamp: sad.toISOString()
           });
 
+          try { localStorage.setItem('saglasnost_last_submit', String(Date.now())); } catch (err) {}
           document.getElementById('form-container').classList.add('hidden');
           document.getElementById('success-container').classList.remove('hidden');
           document.getElementById('success-icon').className = "w-16 h-16 mx-auto rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-3xl font-black";
           document.getElementById('success-icon').innerText = "✓";
           document.getElementById('success-title').innerText = fPismo("Vaš odgovor je evidentiran");
           document.getElementById('success-desc').innerText = fPismo(t.opisNe(`${childFirst} ${childLast}`));
-          if (jeUciteljPregled) window.osveziPregledUcitelja();
           return;
         }
 
-        const parentName = document.getElementById('parent-name').value.trim();
-        const parentEmail = document.getElementById('parent-email').value.trim().toLowerCase();
-        const parentPhone = document.getElementById('parent-phone').value.trim();
+        const parentName = document.getElementById('parent-name').value.trim().slice(0, 100);
+        const parentEmail = document.getElementById('parent-email').value.trim().toLowerCase().slice(0, 120);
+        const parentPhone = document.getElementById('parent-phone').value.trim().slice(0, 40);
         const consentMaterials = document.getElementById('cb-consent-materials').checked;
         const consentChildName = document.getElementById('cb-consent-childname').checked;
 
-        if (!parentName || !parentEmail || !parentEmail.includes('@')) {
+        if (!parentName || !validanEmailFormat(parentEmail)) {
           prikaziGresku("Molimo unesite ime roditelja i ispravnu email adresu.");
+          btnSubmit.disabled = false;
+          window.primeniPismo();
+          return;
+        }
+
+        if (!jeGmailAdresa(parentEmail)) {
+          errEl.innerText = trenutnoPismo === 'cir'
+            ? 'Молимо унесите Gmail адресу (@gmail.com или @googlemail.com), јер се за приступ у @Booker користи Google налог.'
+            : 'Molimo unesite Gmail adresu (@gmail.com ili @googlemail.com), jer se za pristup u @Booker koristi Google nalog.';
+          errEl.classList.remove('hidden');
+          document.getElementById('parent-email')?.focus();
           btnSubmit.disabled = false;
           window.primeniPismo();
           return;
@@ -1026,49 +1356,14 @@
           return;
         }
 
-        const sad = new Date();
         const datumIspis = `${String(sad.getDate()).padStart(2, '0')}.${String(sad.getMonth() + 1).padStart(2, '0')}.${sad.getFullYear()}.`;
 
-        const cistIme = childFirst.toLowerCase();
-        const cistPrezime = childLast.toLowerCase();
-        const cistaGrupa = punaGrupa.toLowerCase();
-
-        const sviClanoviSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'members'));
-        let postojeciClan = null;
-        sviClanoviSnap.forEach(d => {
-          const m = d.data();
-          const mIme = (m.firstName || '').trim().toLowerCase();
-          const mPrezime = (m.lastName || '').trim().toLowerCase();
-          const mEmail = (m.email || '').trim().toLowerCase();
-          const mGrupa = (m.group || '').trim().toLowerCase();
-
-          const istiMejlIDete = mEmail === parentEmail && mIme === cistIme;
-          const istoDeteUGrupi = mIme === cistIme && mPrezime === cistPrezime && mGrupa === cistaGrupa;
-          if (istiMejlIDete || istoDeteUGrupi) {
-            postojeciClan = m;
-          }
-        });
-
         let noviClanskiBroj = '';
-        if (postojeciClan && postojeciClan.card) {
-          noviClanskiBroj = String(postojeciClan.card);
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', noviClanskiBroj), {
-            parentName: parentName,
-            phone: parentPhone || postojeciClan.phone || '',
-            email: parentEmail,
-            tipUstanove: tipUstanove,
-            consentMaterials: true,
-            consentChildName: consentChildName,
-            timestamp: sad.toISOString()
-          });
-        } else {
-          const godina = String(sad.getFullYear()).slice(-2);
-          const mesec = String(sad.getMonth() + 1).padStart(2, '0');
-          const nasumicniBroj = Math.floor(1000 + Math.random() * 9000);
-          noviClanskiBroj = `${godina}${mesec}${nasumicniBroj}`;
-
+        let poslednjaGreska = null;
+        for (let pokusaj = 0; pokusaj < 5; pokusaj++) {
+          const kandidat = generisiSiguranClanskiBroj(sad);
           const noviClanPodaci = {
-            card: noviClanskiBroj,
+            card: kandidat,
             firstName: childFirst,
             lastName: childLast,
             parentName: parentName,
@@ -1088,10 +1383,25 @@
             joinedDate: datumIspis,
             validUntil: '',
             forceExpired: true,
+            inviteCode: proveraLinka.kod || '',
             timestamp: sad.toISOString()
           };
 
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', noviClanskiBroj), noviClanPodaci);
+          try {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', kandidat), noviClanPodaci);
+            noviClanskiBroj = kandidat;
+            break;
+          } catch (writeErr) {
+            poslednjaGreska = writeErr;
+            if (writeErr && writeErr.code === 'permission-denied') {
+              continue;
+            }
+            throw writeErr;
+          }
+        }
+
+        if (!noviClanskiBroj) {
+          throw poslednjaGreska || new Error('Neuspešno generisanje jedinstvenog broja.');
         }
 
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'saglasnosti', `SAG-DA-${noviClanskiBroj}`), {
@@ -1108,11 +1418,19 @@
           group: punaGrupa,
           consentChildName,
           projekat: aktuelniProjekat,
+          inviteCode: proveraLinka.kod || '',
           timestamp: sad.toISOString()
         });
 
+        if (proveraLinka.postojeciDokument && Number(proveraLinka.podaci?.maxMembers || 0) > 0) {
+          updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', proveraLinka.kljucGrupe), {
+            registrationsCount: Number(proveraLinka.podaci.registrationsCount || 0) + 1
+          }).catch(() => {});
+        }
+
         try {
           localStorage.setItem('edubooker_last_card', noviClanskiBroj);
+          localStorage.setItem('saglasnost_last_submit', String(Date.now()));
         } catch (err) {}
 
         if (GOOGLE_SCRIPT_WEBHOOK_URL) {
@@ -1140,14 +1458,14 @@
         document.getElementById('form-container').classList.add('hidden');
         document.getElementById('success-container').classList.remove('hidden');
         document.getElementById('success-title').innerText = fPismo("Saglasnost je potvrđena!");
-        document.getElementById('success-desc').innerText = fPismo(t.opisDa(`${childFirst} ${childLast}`, parentEmail, aktuelniProjekat));
-        
+        document.getElementById('success-desc').innerText = trenutnoPismo === 'cir'
+          ? `Успешно сте пријавили дете ${childFirst} ${childLast} за програм „${aktuelniProjekat}“. Бесплатна чланска картица је послата на адресу ${parentEmail}. Молимо вас да не попуњавате форму поново за исто дете како не би настале дупле картице.`
+          : `Uspešno ste prijavili dete ${childFirst} ${childLast} za program „${aktuelniProjekat}“. Besplatna članska kartica je poslata na adresu ${parentEmail}. Molimo vas da ne popunjavate formu ponovo za isto dete kako ne bi nastale duple kartice.`;
+
         document.getElementById('card-preview-box').classList.remove('hidden');
         document.getElementById('issued-card-number').innerText = noviClanskiBroj;
         document.getElementById('issued-child-name').innerText = `${childFirst} ${childLast}`;
         document.getElementById('issued-school-info').innerText = punaGrupa;
-
-        if (jeUciteljPregled) window.osveziPregledUcitelja();
       } catch (err) {
         prikaziGresku("Došlo je do greške pri povezivanju sa bazom. Pokušajte ponovo.");
         btnSubmit.disabled = false;
@@ -1211,11 +1529,11 @@
           document.getElementById('post-note-input').value = obj.poruka || '';
           poslednjaAutoPoruka = '';
           izabraneSlike = obj.stavke
-            .filter(s => s && s.imageBase64)
+            .filter(s => s && jeBezbednaSlika(s.imageBase64))
             .map((s, idx) => ({
-              id: s.id || `IMG-${Date.now()}-${idx}`,
+              id: ocistiId(s.id) || `IMG-${Date.now()}-${idx}`,
               dataUrl: s.imageBase64,
-              childCard: s.childCard ? String(s.childCard) : ''
+              childCard: s.childCard ? ocistiId(s.childCard) : ''
             }));
 
           osveziUpozorenjeZamene();
@@ -1240,11 +1558,11 @@
       document.getElementById('post-note-input').value = obj.poruka || '';
       poslednjaAutoPoruka = '';
       izabraneSlike = (obj.stavke || [])
-        .filter(s => s && s.imageBase64)
+        .filter(s => s && jeBezbednaSlika(s.imageBase64))
         .map((s, idx) => ({
-          id: s.id || `IMG-${Date.now()}-${idx}`,
+          id: ocistiId(s.id) || `IMG-${Date.now()}-${idx}`,
           dataUrl: s.imageBase64,
-          childCard: s.childCard ? String(s.childCard) : ''
+          childCard: s.childCard ? ocistiId(s.childCard) : ''
         }));
 
       osveziUpozorenjeZamene();
@@ -1257,8 +1575,11 @@
       if (!obj || !obj.id) return;
       const potvrda = confirm(fPismo(`Želite li da uklonite aktivnu objavu „${obj.naziv}“ iz baze?\n\nAko će vam ponovo trebati, preporučujemo da je prvo sačuvate na uređaj (.json).`));
       if (!potvrda) return;
+      if (!uciteljVerifikovan || !auth.currentUser || auth.currentUser.isAnonymous) {
+        alert(fPismo('Potrebna je prijava ovlašćenog učitelja.'));
+        return;
+      }
       try {
-        await signInAnonymously(auth).catch(() => {});
         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'objave_grupa', obj.id));
         aktivneObjavePoRezimu[rezim] = null;
         osveziUpozorenjeZamene();
@@ -1532,8 +1853,14 @@
       btn.disabled = true;
       btn.innerText = fPismo('Čuvanje objave...');
 
+      if (!uciteljVerifikovan || !auth.currentUser || auth.currentUser.isAnonymous) {
+        errEl.innerText = fPismo('Potrebna je prijava ovlašćenog učitelja.');
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        osveziUpozorenjeZamene();
+        return;
+      }
       try {
-        await signInAnonymously(auth).catch(() => {});
         const objavaId = dobijIdSlotaObjave(rezimObjave);
         const punaGrupa = `${paramUstanova} • ${paramRazred}`;
         const sad = new Date();
@@ -1675,8 +2002,8 @@
         return;
       }
 
+      if (!uciteljVerifikovan || !auth.currentUser || auth.currentUser.isAnonymous) return;
       try {
-        await signInAnonymously(auth).catch(() => {});
         const [snapDnevna, snapProjekat] = await Promise.all([
           getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'objave_grupa', dobijIdSlotaObjave('grupna'))),
           getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'objave_grupa', dobijIdSlotaObjave('projekat')))
@@ -1692,25 +2019,25 @@
     };
 
     window.osveziPregledUcitelja = async function() {
+      if (!uciteljVerifikovan || !auth.currentUser || auth.currentUser.isAnonymous) return;
+      if (!paramUstanova || !paramRazred) return;
       const panel = document.getElementById('teacher-overview-panel');
       const listEl = document.getElementById('teacher-responses-list');
       if (!panel || !listEl) return;
       panel.classList.remove('hidden');
 
       try {
-        await signInAnonymously(auth).catch(() => {});
-        const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'saglasnosti'));
-        const sviOdgovori = [];
-        snap.forEach(d => sviOdgovori.push(d.data()));
-
-        const filtrirani = sviOdgovori.filter(item => {
-          if (paramUstanova && (item.ustanova || '').toLowerCase() !== paramUstanova.toLowerCase()) return false;
-          if (paramRazred && (item.razred || '').toLowerCase() !== paramRazred.toLowerCase()) return false;
-          return true;
-        });
+        const upit = query(
+          collection(db, 'artifacts', appId, 'public', 'data', 'saglasnosti'),
+          where('ustanova', '==', paramUstanova),
+          where('razred', '==', paramRazred)
+        );
+        const snap = await getDocs(upit);
+        const filtrirani = [];
+        snap.forEach(d => filtrirani.push({ id: d.id, ...d.data() }));
 
         filtrirani.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-        decaSaSaglasnoscu = filtrirani.filter(x => x.odgovor === 'DA');
+        decaSaSaglasnoscu = filtrirani.filter(x => x.odgovor === 'DA' && !!x.card);
 
         document.getElementById('stat-total-resp').innerText = filtrirani.length;
         document.getElementById('stat-yes-resp').innerText = decaSaSaglasnoscu.length;
@@ -1750,6 +2077,7 @@
     };
 
     window.osveziSvePodatkeGrupe = function() {
+      if (!uciteljVerifikovan) return;
       window.osveziPregledUcitelja();
       window.ucitajPrethodneObjave();
     };
@@ -1759,14 +2087,27 @@
       document.getElementById('choice-wrapper').classList.add('hidden');
     }
     window.promeniTipUstanove(tipUstanove);
+    document.getElementById('parent-email')?.addEventListener('input', osveziUpozorenjeZaGmail);
     inicijalizacijaZavrsena = true;
 
     if (jeUciteljPregled) {
       document.getElementById('form-container')?.classList.add('hidden');
-      window.osveziSvePodatkeGrupe();
+      document.getElementById('teacher-overview-panel')?.classList.add('hidden');
+      if (paramUstanova && paramRazred) {
+        document.getElementById('teacher-auth-gate')?.classList.remove('hidden');
+      }
+    } else if (paramUstanova && paramRazred) {
+      proveriLinkGrupe().then((provera) => {
+        if (!provera.dozvoljen) {
+          const warnBox = document.getElementById('missing-link-warning');
+          const warnDesc = document.getElementById('lbl-missing-link-desc');
+          if (warnDesc) warnDesc.innerText = fPismo(provera.poruka);
+          warnBox?.classList.remove('hidden');
+          document.getElementById('choice-wrapper')?.classList.add('hidden');
+        }
+      });
     }
   </script>
-
    <script>
     (function () {
       const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e293b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M16 32h32M32 16c6 6 6 26 0 32M32 16c-6 6-6 26 0 32' fill='none' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E";
@@ -1802,6 +2143,5 @@
       }
     })();
   </script>
-  
 </body>
 </html>
