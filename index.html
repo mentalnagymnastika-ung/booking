@@ -2541,19 +2541,14 @@
         return;
       }
 
-      if (clanObj.securityPinRequired === true) {
-        await window.pokreniPinProveruClana(clanObj, 'Aktivna PIN provera', onUspeh);
-        return;
-      }
-
       const prijavljeniEmail = (state.googleUser && !state.googleUser.isAnonymous && state.googleUser.email)
         ? state.googleUser.email.toLowerCase().trim()
         : '';
 
       if (!prijavljeniEmail) {
         window.prikaziBezbednosnoUpozorenje({
-          naslov: 'Članski broj je unet, potvrdite email',
-          poruka: 'Da biste nastavili sa korišćenjem članskog broja, potvrdite svoj email prijavom putem Google naloga na koji je članarina izdata.',
+          naslov: 'Potrebna je prijava Google nalogom',
+          poruka: 'Da biste koristili ovaj članski broj, prvo se prijavite Google nalogom na koji je članarina izdata.',
           prikaziGooglePrijavu: true,
           onGoogleSuccess: () => window.proveriVlasnistvoClanskeKartice(clanObj, onUspeh)
         });
@@ -2566,16 +2561,17 @@
         clanObj.securityFailedAttempts = greske;
         await window.azurirajBezbednostClana(clanObj.card, { securityFailedAttempts: greske });
 
-        if (greske >= 2) {
-          await window.pokreniPinProveruClana(clanObj, `Pokušaj pristupa sa drugog naloga (${prijavljeniEmail})`, onUspeh);
-        } else {
-          window.prikaziBezbednosnoUpozorenje({
-            naslov: 'Pogrešan Google nalog',
-            poruka: 'Prijavljeni Google nalog ne odgovara ovom članskom broju. Prijavite se originalnim nalogom na koji je članarina izdata.',
-            prikaziGooglePrijavu: true,
-            onGoogleSuccess: () => window.proveriVlasnistvoClanskeKartice(clanObj, onUspeh)
-          });
-        }
+        window.prikaziBezbednosnoUpozorenje({
+          naslov: 'Zahtev je odbijen',
+          poruka: `Trenutno ste prijavljeni sa adresom ${prijavljeniEmail}, koja nije povezana sa ovim članskim brojem. Prijavite se prvo email adresom na koju je članski broj izdat.`,
+          prikaziGooglePrijavu: true,
+          onGoogleSuccess: () => window.proveriVlasnistvoClanskeKartice(clanObj, onUspeh)
+        });
+        return;
+      }
+
+      if (clanObj.securityPinRequired === true) {
+        await window.pokreniPinProveruClana(clanObj, 'Aktivna PIN provera', onUspeh);
         return;
       }
 
@@ -7724,20 +7720,50 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
           const domenInfoKartica = window.uzmiOznakuDomenaPonude(evt);
           const nivoiKartica = window.uzmiDozvoljeneNivoePonude(evt);
-          const punNaslovOznake = evt.schoolGroupTag
-            ? `${evt.schoolGroupTag} • ${nivoiKartica.tekstOznake}`
-            : nivoiKartica.tekstOznake;
+          const bojeTackicaMapa = {
+            projektni: 'bg-sky-500',
+            podmladak: 'bg-emerald-500',
+            redovni: 'bg-amber-400',
+            svi: 'bg-blue-600'
+          };
+          const listaTackica = nivoiKartica.nivoi.includes('svi') ? ['svi'] : nivoiKartica.nivoi.slice(0, 3);
+          const opisPristupaBezNavodnika = nivoiKartica.tekstOznake.replace(/'/g, "\\'");
 
-          const unutrasnjostKarticeHtml = `
-            <div class="relative z-20 bg-white border-t border-slate-950 px-3.5 pt-3.5 pb-3.5 flex-1 flex flex-col justify-between gap-1.5 overflow-visible">
-              <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92%] flex justify-center pointer-events-none">
-                <div title="${punNaslovOznake}" class="inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-slate-950 border border-slate-950 text-white shadow-sm leading-tight max-w-full overflow-hidden">
-                  ${evt.schoolGroupTag ? `<span class="text-amber-300 truncate max-w-[135px]">${evt.schoolGroupTag}</span><span class="text-slate-500 shrink-0">•</span>` : ''}
-                  <span class="truncate">${nivoiKartica.tekstOznake}</span>
+          let tackiceUnutraHtml = '';
+          if (listaTackica.length === 1) {
+            tackiceUnutraHtml = `<span class="w-5 h-5 rounded-full ${bojeTackicaMapa[listaTackica[0]] || 'bg-slate-500'} shadow-xs"></span>`;
+          } else if (listaTackica.length === 2) {
+            tackiceUnutraHtml = `
+              <div class="flex items-center justify-center gap-1">
+                <span class="w-3 h-3 rounded-full ${bojeTackicaMapa[listaTackica[0]] || 'bg-slate-500'} shadow-xs"></span>
+                <span class="w-3 h-3 rounded-full ${bojeTackicaMapa[listaTackica[1]] || 'bg-slate-500'} shadow-xs"></span>
+              </div>
+            `;
+          } else {
+            tackiceUnutraHtml = `
+              <div class="flex flex-col items-center justify-center gap-0.5">
+                <span class="w-2.5 h-2.5 rounded-full ${bojeTackicaMapa[listaTackica[0]] || 'bg-slate-500'} shadow-xs"></span>
+                <div class="flex items-center justify-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-full ${bojeTackicaMapa[listaTackica[1]] || 'bg-slate-500'} shadow-xs"></span>
+                  <span class="w-2.5 h-2.5 rounded-full ${bojeTackicaMapa[listaTackica[2]] || 'bg-slate-500'} shadow-xs"></span>
                 </div>
               </div>
-              <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2 cursor-pointer group pt-0.5">
-                <span class="text-xs font-black bg-slate-800 text-slate-100 border-slate-900 px-2 py-0.5 rounded-lg shrink-0 border shadow-2xs">#${evt.ordinalNumber || '01'}</span>
+            `;
+          }
+
+          const bedzeviUgaoHtml = `
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+              ${evt.schoolGroupTag ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-slate-900/90 text-amber-300 border border-white/60 shadow-md truncate max-w-[165px]">${evt.schoolGroupTag}</span>` : '<span></span>'}
+              <span class="text-xs font-black bg-slate-900/90 text-white border border-white/40 px-2 py-0.5 rounded-lg shadow-md shrink-0">#${evt.ordinalNumber || '01'}</span>
+            </div>
+          `;
+
+          const unutrasnjostKarticeHtml = `
+            <div class="relative z-20 bg-white border-t border-slate-200 px-3.5 pt-3 pb-3.5 flex-1 flex flex-col justify-between gap-1.5 overflow-visible">
+              <div onclick="event.stopPropagation(); openInfoModal('${evt.id}')" class="flex items-center gap-2.5 cursor-pointer group">
+                <button type="button" onclick="event.stopPropagation(); showNotification('Otključano za: ${opisPristupaBezNavodnika}', 'info')" title="Otključano za: ${nivoiKartica.tekstOznake}" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs transition active:scale-95 cursor-pointer">
+                  ${tackiceUnutraHtml}
+                </button>
                 <h3 class="text-xl sm:text-[22px] font-black text-slate-950 group-hover:text-indigo-600 leading-[1.12] tracking-tight line-clamp-2 transition flex-1">
                   ${evt.title}
                 </h3>
@@ -7780,6 +7806,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                     `}
 
                     ${gornjiBedzHtml}
+                    ${bedzeviUgaoHtml}
 
                     <div class="absolute top-3 right-3 z-20 flex items-start gap-2 select-none">
                       ${(jeAktivno && evt.hasPromo1plus1) ? `
