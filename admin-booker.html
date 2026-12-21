@@ -1900,7 +1900,7 @@
       toast.classList.remove('hidden');
       setTimeout(() => toast.classList.add('hidden'), 3000);
     }
-
+    
     window.showNotification = showNotification;
 
     // Google prijava za Super Admina
@@ -1931,6 +1931,10 @@
         document.getElementById('super-admin-login-screen').classList.add('hidden');
         document.getElementById('super-admin-workspace').classList.remove('hidden');
         document.getElementById('super-admin-email-label').innerText = `Prijavljeni ste kao: ${email}`;
+        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', '_admini'), {
+          allowedEmails: SUPER_ADMIN_EMAILS.map(e => e.toLowerCase().trim()),
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
         pokreniRealtimeBazu();
       } else {
         const errEl = document.getElementById('super-login-error');
@@ -2579,6 +2583,38 @@
       }
     };
 
+    function napraviKljucGrupeAdmin(ustanova, razred) {
+      const normalizuj = (s) => String(s || '')
+        .toLowerCase()
+        .replace(/č|ć/g, 'c')
+        .replace(/ž/g, 'z')
+        .replace(/š/g, 's')
+        .replace(/đ/g, 'dj')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return `${normalizuj(ustanova)}__${normalizuj(razred)}`.slice(0, 120);
+    }
+
+    function generisiBezbednosniKodGrupe() {
+      const karakteri = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const niz = new Uint8Array(6);
+      window.crypto.getRandomValues(niz);
+      let kod = '';
+      for (let i = 0; i < niz.length; i++) {
+        kod += karakteri[niz[i] % karakteri.length];
+      }
+      return kod;
+    }
+
+    function parsirajGmailAdrese(unos) {
+      return Array.from(new Set(
+        String(unos || '')
+          .split(/[,;\s]+/)
+          .map(e => e.trim().toLowerCase())
+          .filter(e => e.endsWith('@gmail.com') || e.endsWith('@googlemail.com'))
+      ));
+    }
+
     window.generisiPozivSaglasnostiUciteljici = function() {
       const tipIzbor = prompt("Izaberite tip:\n1 = Škola\n2 = Vrtić\n3 = Opšte (klub, udruženje, događaj)", "1");
       if (tipIzbor === null) return;
@@ -2612,20 +2648,63 @@
       const tema = prompt("Unesite temu aktivnosti:", podrazumevanaTema);
       if (tema === null) return;
 
-      const rok = prompt("Unesite rok za odgovor roditelja (npr. petak do 18h):", "petak do 18h");
+      const rok = prompt("Unesite rok za odgovor (npr. petak do 18h):", "petak do 18h");
       if (rok === null) return;
+
+      const saradnikGmailUnos = prompt(
+        "Unesite ovlašćenu Gmail adresu saradnika za pristup alatu (više adresa odvojite zarezom, ili ostavite prazno ako pristup imate samo vi):",
+        ""
+      );
+      if (saradnikGmailUnos === null) return;
+      const allowedEmails = parsirajGmailAdrese(saradnikGmailUnos);
+      if (saradnikGmailUnos.trim() && allowedEmails.length === 0) {
+        showNotification("Unesite ispravnu Gmail adresu (@gmail.com) za saradnika.", "warning");
+        return;
+      }
+
+      const datumIstekaUnos = prompt("Opcioni datum isteka linka (YYYY-MM-DD, npr. 2027-01-31, prazno = bez roka):", "");
+      if (datumIstekaUnos === null) return;
+      const expiresAt = /^\d{4}-\d{2}-\d{2}$/.test(datumIstekaUnos.trim()) ? datumIstekaUnos.trim() : '';
+
+      const maxClanovaUnos = prompt("Opcioni maksimalan broj prijava za ovu grupu (prazno = bez ograničenja):", "");
+      if (maxClanovaUnos === null) return;
+      const maxMembers = Math.max(0, parseInt(maxClanovaUnos.trim() || '0', 10) || 0);
 
       const cistProjekat = nazivProjekta.trim();
       const cistaTema = tema.trim() || podrazumevanaTema;
       const cistRok = rok.trim() || 'petak do 18h';
+      const inviteCode = generisiBezbednosniKodGrupe();
+      const groupKey = napraviKljucGrupeAdmin(ustanova.trim(), razred.trim());
 
       const baza = window.location.origin + window.location.pathname.replace(/[^\/]*$/, FAJL_SAGLASNOST);
-      const linkRoditelji = `${baza}?ustanova=${encodeURIComponent(ustanova.trim())}&razred=${encodeURIComponent(razred.trim())}&tip=${tipParam}&projekat=${encodeURIComponent(cistProjekat)}`;
+      const linkRoditelji = `${baza}?ustanova=${encodeURIComponent(ustanova.trim())}&razred=${encodeURIComponent(razred.trim())}&tip=${tipParam}&projekat=${encodeURIComponent(cistProjekat)}&kod=${encodeURIComponent(inviteCode)}`;
       const linkUciteljica = `${linkRoditelji}&ucitelj=1`;
+
+      const sadIso = new Date().toISOString();
+      setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', groupKey), {
+        id: groupKey,
+        ustanova: ustanova.trim(),
+        razred: razred.trim(),
+        tipUstanove: tipParam,
+        projekat: cistProjekat,
+        inviteCode,
+        allowedEmails,
+        active: true,
+        expiresAt,
+        maxMembers,
+        registrationsCount: 0,
+        updatedAt: sadIso
+      }, { merge: true }).catch(() => {});
 
       const linkDocId = `LNK-${ustanova.trim()}_${razred.trim()}`.toLowerCase().replace(/[^a-z0-9čćžšđ]+/g, '_').slice(0, 60);
       setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', linkDocId), {
         id: linkDocId,
+        groupKey,
+        inviteCode,
+        allowedEmails,
+        active: true,
+        expiresAt,
+        maxMembers,
         tipUstanove: tipParam,
         projekat: cistProjekat,
         ustanova: ustanova.trim(),
@@ -2634,15 +2713,18 @@
         rok: cistRok,
         linkRoditelji,
         linkUciteljica,
-        timestamp: new Date().toISOString()
+        timestamp: sadIso
       }).catch(() => {});
 
       const poruka1 = jeVrtic
-        ? `Poštovani roditelji,\r\nnaša grupa učestvuje u besplatnom programu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Kroz igru i kreativnu aktivnost sa temom: ${cistaTema}, deca će stvarati radove koje ćemo objediniti u zaštićeni pregled naše vaspitne grupe na platformi @Booker.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu email adresu odmah stiže besplatna kartica za zaštićeni pristup grupi na platformi @Booker. Ime deteta se prikazuje uz rad samo ako to posebno označite u obrascu. Dete koje ne učestvuje nastavlja sa redovnim aktivnostima u grupi.`
-        : `Poštovani roditelji,\r\nnaše odeljenje učestvuje u projektu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Na času će deca u grupama osmisliti zagonetke sa temom: ${cistaTema}. U saradnji sa Udruženjem Mentalna Gimnastika iz Novog Sada, od njih ćemo napraviti igru po ugledu na finski model časova Škola u pokretu, koju će prvi probati njihovi vršnjaci. Svaka grupa će osmisliti trostepenu zagonetku i izazov, kao i ilustracije uz njih. Aktivnost ću ja voditi u školi. Po završetku, sve zagonetke objavljujemo u digitalnoj knjizi razreda i škole, a radovi ostaju nama i školi kao trajno dobro.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu email adresu odmah stiže njegova digitalna članska kartica za pristup platformi @Booker. Odgovorom „da“ dajete saglasnost da se zagonetke koje dete smisli koriste u igri, dok se ime deteta objavljuje samo ako to posebno označite u obrascu. Dete koje ne učestvuje radi redovne zadatke predviđene za oblast i čas.`;
+        ? `Poštovani roditelji,\r\nnaša grupa učestvuje u besplatnom programu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Kroz igru i kreativnu aktivnost sa temom: ${cistaTema}, deca će stvarati radove koje ćemo objediniti u zaštićeni pregled naše vaspitne grupe na platformi @Booker.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu Gmail adresu odmah stiže besplatna kartica za zaštićeni pristup grupi na platformi @Booker. Ime deteta se prikazuje uz rad samo ako to posebno označite u obrascu. Dete koje ne učestvuje nastavlja sa redovnim aktivnostima u grupi.`
+        : (jeOpste
+          ? `Poštovani učesnici i roditelji,\r\nnaša grupa učestvuje u besplatnom programu „${cistProjekat}“ Udruženja Mentalna Gimnastika sa temom: ${cistaTema}. Sve materijale i radove objedinićemo u zaštićeni pregled grupe na platformi @Booker.\r\n\r\nPotvrdite učešće do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom dobijate status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu Gmail adresu odmah stiže besplatna kartica za zaštićeni pristup grupi na platformi @Booker.`
+          : `Poštovani roditelji,\r\nnaše odeljenje učestvuje u projektu „${cistProjekat}“ Udruženja Mentalna Gimnastika. Na času će deca u grupama osmisliti zagonetke sa temom: ${cistaTema}. U saradnji sa Udruženjem Mentalna Gimnastika iz Novog Sada, od njih ćemo napraviti igru po ugledu na finski model časova Škola u pokretu, koju će prvi probati njihovi vršnjaci. Svaka grupa će osmisliti trostepenu zagonetku i izazov, kao i ilustracije uz njih. Aktivnost ću ja voditi u školi. Po završetku, sve zagonetke objavljujemo u digitalnoj knjizi razreda i škole, a radovi ostaju nama i školi kao trajno dobro.\r\n\r\nDa li želite da vaše dete učestvuje u ovoj aktivnosti? Odgovorite sa da ili ne do ${cistRok} na linku:\r\n${linkRoditelji}\r\n\r\nUčešće je potpuno besplatno i bez ikakvih obaveza. Prijavom i davanjem saglasnosti dete dobija status Projektnog člana Udruženja Mentalna Gimnastika, a na vašu Gmail adresu odmah stiže njegova digitalna članska kartica za pristup platformi @Booker. Odgovorom „da“ dajete saglasnost da se zagonetke koje dete smisli koriste u igri, dok se ime deteta objavljuje samo ako to posebno označite u obrascu. Dete koje ne učestvuje radi redovne zadatke predviđene za oblast i čas.`);
 
-      const sadrzajDokumenta = `UPUTSTVO I PORUKA ZA UČITELJA / VASPITAČA\r\nTip ustanove: ${o.tipUstanove === 'vrtic' ? 'Vrtić' : (o.tipUstanove === 'opste' ? 'Opšte' : 'Škola')}
-\r\nProjekat: ${cistProjekat}\r\nUstanova: ${ustanova.trim()}\r\n${jeVrtic ? 'Vaspitna grupa' : 'Odeljenje'}: ${razred.trim()}\r\n====================================================\r\n\r\n1. LINK ZA VAŠ UVID (SPISAK ODGOVORA I ALAT ZA OBJAVU RADOVA):\r\n${linkUciteljica}\r\n\r\n====================================================\r\n\r\n2. PORUKA ZA RODITELJE (KOPIRAJTE I POŠALJITE U GRUPU):\r\n\r\n${poruka1}`;
+      const nazivTipaDokument = tipParam === 'vrtic' ? 'Vrtić' : (tipParam === 'opste' ? 'Opšte' : 'Škola');
+      const nazivGrupeLabel = jeVrtic ? 'Vaspitna grupa' : (jeOpste ? 'Grupa / Termin' : 'Odeljenje');
+      const sadrzajDokumenta = `UPUTSTVO I PORUKA ZA SARADNIKA\r\nTip: ${nazivTipaDokument}\r\nProjekat: ${cistProjekat}\r\nUstanova / Organizacija: ${ustanova.trim()}\r\n${nazivGrupeLabel}: ${razred.trim()}\r\nBezbednosni kod linka: ${inviteCode}\r\nOvlašćeni Gmail za alat: ${allowedEmails.length ? allowedEmails.join(', ') : 'Samo admin'}\r\n====================================================\r\n\r\n1. LINK ZA VAŠ UVID (SPISAK ODGOVORA I ALAT ZA OBJAVU RADOVA):\r\n${linkUciteljica}\r\n\r\n====================================================\r\n\r\n2. PORUKA ZA RODITELJE / UČESNIKE (KOPIRAJTE I POŠALJITE U GRUPU):\r\n\r\n${poruka1}`;
 
       // Preuzimanje .txt fajla koji se odmah otvara u Notepad / WordPad programu
       const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
@@ -4717,7 +4799,7 @@ window.vremeUMinute24h = function(str) {
       showNotification("Objava je uklonjena iz baze.", "info");
     };
 
-        window.renderujIzlazneLinkoveAdmin = function() {
+    window.renderujIzlazneLinkoveAdmin = function() {
       const box = document.getElementById('admin-izlazni-linkovi-list');
       if (!box) return;
       const lista = state.savedLinks || [];
@@ -4725,20 +4807,103 @@ window.vremeUMinute24h = function(str) {
         box.innerHTML = `<p class="text-xs text-slate-400 font-bold text-center py-4">Još uvek nema sačuvanih izlaznih linkova.</p>`;
         return;
       }
-      box.innerHTML = lista.map(item => `
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div class="min-w-0 space-y-0.5">
-            <p class="font-black text-slate-900 truncate">${escAdminHtml(item.ustanova)} • ${escAdminHtml(item.razred)}</p>
-            <p class="text-slate-500 font-semibold truncate">${item.tipUstanove === 'vrtic' ? 'Vrtić' : 'Škola'} • ${escAdminHtml(item.projekat || '')}</p>
+      box.innerHTML = lista.map(item => {
+        const tipTekst = item.tipUstanove === 'vrtic' ? 'Vrtić' : (item.tipUstanove === 'opste' ? 'Opšte' : 'Škola');
+        const jeAktivan = item.active !== false;
+        const emailovi = Array.isArray(item.allowedEmails) && item.allowedEmails.length > 0
+          ? item.allowedEmails.join(', ')
+          : 'Samo admin';
+        const kodBedz = item.inviteCode
+          ? `<span class="font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">${escAdminHtml(item.inviteCode)}</span>`
+          : `<span class="text-amber-700 font-bold">Bez koda</span>`;
+        const statusBedz = jeAktivan
+          ? `<span class="text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-black">Aktivan</span>`
+          : `<span class="text-rose-800 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded font-black">Zatvoren</span>`;
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <p class="font-black text-slate-900 truncate">${escAdminHtml(item.ustanova)} • ${escAdminHtml(item.razred)}</p>
+                ${statusBedz}
+                ${kodBedz}
+              </div>
+              <p class="text-slate-500 font-semibold truncate">${tipTekst} • ${escAdminHtml(item.projekat || '')}</p>
+              <p class="text-[11px] text-slate-600 font-semibold truncate">Saradnik: ${escAdminHtml(emailovi)}${item.expiresAt ? ` • Važi do: ${escAdminHtml(item.expiresAt)}` : ''}${Number(item.maxMembers || 0) > 0 ? ` • Limit: ${Number(item.maxMembers)}` : ''}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              <a href="${escAdminHtml(item.linkUciteljica)}" target="_blank" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black transition">Otvori alat</a>
+              <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkUciteljica)}', 'Link za saradnika je kopiran.')" class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-xl font-black cursor-pointer">Kopiraj saradniku</button>
+              <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkRoditelji)}', 'Link za roditelje je kopiran.')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-xl font-black cursor-pointer">Kopiraj roditeljima</button>
+              <button type="button" onclick="window.urediPristupIzlaznogLinka('${escAdminHtml(item.id)}')" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl font-black cursor-pointer">Pristup</button>
+              <button type="button" onclick="window.obrisiIzlazniLinkAdmin('${escAdminHtml(item.id)}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl font-black cursor-pointer">Ukloni</button>
+            </div>
           </div>
-          <div class="flex flex-wrap gap-1.5 shrink-0">
-            <a href="${escAdminHtml(item.linkUciteljica)}" target="_blank" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black transition">Otvori alat</a>
-            <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkUciteljica)}', 'Link za vaspitača je kopiran.')" class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-xl font-black cursor-pointer">Kopiraj vaspitaču</button>
-            <button type="button" onclick="window.kopirajTekstLinkaAdmin('${escAdminHtml(item.linkRoditelji)}', 'Link za roditelje je kopiran.')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-xl font-black cursor-pointer">Kopiraj roditeljima</button>
-            <button type="button" onclick="window.obrisiIzlazniLinkAdmin('${escAdminHtml(item.id)}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl font-black cursor-pointer">Ukloni</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    };
+
+    window.urediPristupIzlaznogLinka = async function(id) {
+      const item = (state.savedLinks || []).find(x => x.id === id);
+      if (!item) return;
+      const akcija = prompt(
+        `Podešavanje za ${item.ustanova} • ${item.razred}:\n1 = Izmeni ovlašćene Gmail adrese saradnika\n2 = ${item.active === false ? 'Ponovo aktiviraj link' : 'Zatvori prijavu na ovom linku'}\n3 = Zameni bezbednosni kod (stari link prestaje da važi)`,
+        "1"
+      );
+      if (!akcija) return;
+
+      const groupKey = item.groupKey || napraviKljucGrupeAdmin(item.ustanova, item.razred);
+      const izbor = akcija.trim();
+
+      if (izbor === '1') {
+        const trenutni = Array.isArray(item.allowedEmails) ? item.allowedEmails.join(', ') : '';
+        const noviUnos = prompt("Unesite Gmail adrese saradnika odvojene zarezom (prazno = samo admin):", trenutni);
+        if (noviUnos === null) return;
+        const allowedEmails = parsirajGmailAdrese(noviUnos);
+        if (noviUnos.trim() && allowedEmails.length === 0) {
+          showNotification("Unesite ispravnu Gmail adresu (@gmail.com).", "warning");
+          return;
+        }
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', groupKey), {
+          allowedEmails,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', id), {
+          groupKey,
+          allowedEmails
+        });
+        showNotification("Ovlašćene Gmail adrese su ažurirane.", "success");
+      } else if (izbor === '2') {
+        const noviStatus = item.active === false;
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', groupKey), {
+          active: noviStatus,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', id), {
+          groupKey,
+          active: noviStatus
+        });
+        showNotification(noviStatus ? "Link je ponovo aktiviran." : "Prijava na ovom linku je zatvorena.", "success");
+      } else if (izbor === '3') {
+        const noviKod = generisiBezbednosniKodGrupe();
+        const baza = window.location.origin + window.location.pathname.replace(/[^\/]*$/, FAJL_SAGLASNOST);
+        const noviLinkRoditelji = `${baza}?ustanova=${encodeURIComponent(item.ustanova)}&razred=${encodeURIComponent(item.razred)}&tip=${item.tipUstanove || 'skola'}&projekat=${encodeURIComponent(item.projekat || '')}&kod=${encodeURIComponent(noviKod)}`;
+        const noviLinkUcitelj = `${noviLinkRoditelji}&ucitelj=1`;
+
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', groupKey), {
+          inviteCode: noviKod,
+          active: true,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', id), {
+          groupKey,
+          inviteCode: noviKod,
+          active: true,
+          linkRoditelji: noviLinkRoditelji,
+          linkUciteljica: noviLinkUcitelj
+        });
+        showNotification(`Novi kod (${noviKod}) je aktivan! Stari link više ne važi.`, "success");
+      }
     };
 
     window.kopirajTekstLinkaAdmin = function(tekst, poruka) {
@@ -4748,9 +4913,17 @@ window.vremeUMinute24h = function(str) {
     };
 
     window.obrisiIzlazniLinkAdmin = async function(id) {
-      if (!confirm("Ukloniti ovaj sačuvani link sa spiska?")) return;
+      const item = (state.savedLinks || []).find(x => x.id === id);
+      if (!confirm("Ukloniti ovaj sačuvani link sa spiska i zatvoriti prijave za njega?")) return;
+      if (item) {
+        const groupKey = item.groupKey || napraviKljucGrupeAdmin(item.ustanova, item.razred);
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'grupe_dozvole', groupKey), {
+          active: false,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      }
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa', id));
-      showNotification("Link je uklonjen.", "info");
+      showNotification("Link je uklonjen i prijava je zatvorena.", "info");
     };
 
 
