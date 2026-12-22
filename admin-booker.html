@@ -3178,14 +3178,57 @@
       }
     };
 
+        window.togglePeriodSatnica = function(ukljuceno) {
+      const detailsEl = document.getElementById('period-schedule-details');
+      if (detailsEl) detailsEl.classList.toggle('hidden', !ukljuceno);
+      if (!ukljuceno) {
+        window.periodGenerisaniRaspored = {};
+        window.iscrtajPeriodTermine();
+      }
+    };
+
+    window.uskladiVremePerioda = function(promenjenPocetak) {
+      const fromEl = document.getElementById('period-start-time');
+      const toEl = document.getElementById('period-end-time');
+      if (!fromEl || !toEl) return;
+      const startMin = window.vremeUMinute24h(fromEl.value || '17:00');
+      let endMin = window.vremeUMinute24h(toEl.value || '20:00');
+      if (promenjenPocetak || endMin <= startMin) {
+        endMin = Math.min(1440, startMin + 120);
+      }
+      window.popuni24hOpcijeVremena(toEl, Math.min(1440, startMin + 15), 1440, window.minuteUVreme24h(endMin));
+    };
+
+
+       window.togglePeriodSatnica = function(ukljuceno) {
+      const detailsEl = document.getElementById('period-schedule-details');
+      if (detailsEl) detailsEl.classList.toggle('hidden', !ukljuceno);
+      if (!ukljuceno) {
+        window.periodGenerisaniRaspored = {};
+        window.iscrtajPeriodTermine();
+      }
+    };
+
+    window.uskladiVremePerioda = function(promenjenPocetak) {
+      const fromEl = document.getElementById('period-start-time');
+      const toEl = document.getElementById('period-end-time');
+      if (!fromEl || !toEl) return;
+      const startMin = window.vremeUMinute24h(fromEl.value || '17:00');
+      let endMin = window.vremeUMinute24h(toEl.value || '20:00');
+      if (promenjenPocetak || endMin <= startMin) {
+        endMin = Math.min(1440, startMin + 120);
+      }
+      window.popuni24hOpcijeVremena(toEl, Math.min(1440, startMin + 15), 1440, window.minuteUVreme24h(endMin));
+    };
+
     window.izracunajTermineZaPeriod = function() {
       const startDate = document.getElementById('event-start-date')?.value || '';
       const endDate = document.getElementById('event-end-date')?.value || '';
-      const ukupnoMesta = Math.max(1, parseInt(document.getElementById('event-total-seats')?.value || '1', 10));
       const stikliraniDani = new Set(
         Array.from(document.querySelectorAll('.period-day-cb:checked')).map(cb => cb.value)
       );
       const pocetakSati = document.getElementById('period-start-time')?.value || '17:00';
+      const krajSati = document.getElementById('period-end-time')?.value || '20:00';
       const trajanjeMin = parseInt(document.getElementById('period-treatment-duration')?.value || '30', 10);
       const pauzaMin = Math.max(0, parseInt(document.getElementById('period-treatment-pause')?.value || '0', 10) || 0);
 
@@ -3199,6 +3242,13 @@
       }
       if (!trajanjeMin || trajanjeMin < 5) {
         showNotification("Unesite trajanje tretmana u minutima (minimum 5 min).", "warning");
+        return;
+      }
+
+      const startMin = window.vremeUMinute24h(pocetakSati);
+      const endMin = window.vremeUMinute24h(krajSati);
+      if (endMin <= startMin || (endMin - startMin) < trajanjeMin) {
+        showNotification("Kraj rada mora biti posle početka rada za bar jedno trajanje tretmana.", "warning");
         return;
       }
 
@@ -3220,30 +3270,21 @@
         return;
       }
 
-      const brojPoDanu = new Map(odgovarajuciDatumi.map(dt => [dt, 0]));
-      for (let i = 0; i < ukupnoMesta; i++) {
-        const dt = odgovarajuciDatumi[i % odgovarajuciDatumi.length];
-        brojPoDanu.set(dt, brojPoDanu.get(dt) + 1);
-      }
-
-      const startMin = window.vremeUMinute24h(pocetakSati);
       const noviRaspored = {};
+      let ukupnoGenerisano = 0;
 
       odgovarajuciDatumi.forEach(dt => {
-        const komada = brojPoDanu.get(dt) || 0;
-        if (komada <= 0) return;
         const slotObjects = [];
-        for (let k = 0; k < komada; k++) {
-          const tMin = startMin + k * (trajanjeMin + pauzaMin);
-          if (tMin + trajanjeMin <= 1440) {
-            slotObjects.push({ time: window.minuteUVreme24h(tMin), status: 'open' });
-          }
+        let tMin = startMin;
+        while (tMin + trajanjeMin <= endMin && slotObjects.length < 48) {
+          slotObjects.push({ time: window.minuteUVreme24h(tMin), status: 'open' });
+          tMin += trajanjeMin + pauzaMin;
         }
         if (slotObjects.length > 0) {
-          const poslednjiMin = window.vremeUMinute24h(slotObjects[slotObjects.length - 1].time) + trajanjeMin;
+          ukupnoGenerisano += slotObjects.length;
           noviRaspored[dt] = {
             timeFrom: pocetakSati,
-            timeTo: window.minuteUVreme24h(Math.min(1440, poslednjiMin)),
+            timeTo: krajSati,
             durationMin: trajanjeMin,
             pauseMin: pauzaMin,
             slots: slotObjects.map(s => s.time),
@@ -3253,8 +3294,13 @@
       });
 
       window.periodGenerisaniRaspored = noviRaspored;
+      const glavniSeatsEl = document.getElementById('event-total-seats');
+      const periodSeatsEl = document.getElementById('period-total-seats-input');
+      if (glavniSeatsEl) glavniSeatsEl.value = String(ukupnoGenerisano);
+      if (periodSeatsEl) periodSeatsEl.value = String(ukupnoGenerisano);
+
       window.iscrtajPeriodTermine();
-      showNotification(`Izračunato ${ukupnoMesta} termina raspoređenih na ${Object.keys(noviRaspored).length} dana!`, "success");
+      showNotification(`Izračunato ${ukupnoGenerisano} termina na ${Object.keys(noviRaspored).length} dana u okviru radnog vremena!`, "success");
     };
 
     window.promeniStatusPeriodSlota = function(dt, idx) {
@@ -3386,7 +3432,18 @@
         }
 
         const pocetniSat = (prviDanPodaci && prviDanPodaci.timeFrom) ? prviDanPodaci.timeFrom : (document.getElementById('period-start-time')?.value || '17:00');
+        const pocetniMin = window.vremeUMinute24h(pocetniSat);
+        const krajnjiSat = (prviDanPodaci && prviDanPodaci.timeTo && window.vremeUMinute24h(prviDanPodaci.timeTo) > pocetniMin)
+          ? prviDanPodaci.timeTo
+          : window.minuteUVreme24h(Math.min(1440, pocetniMin + 120));
+
         window.popuni24hOpcijeVremena(document.getElementById('period-start-time'), 0, 1425, pocetniSat);
+        window.popuni24hOpcijeVremena(document.getElementById('period-end-time'), Math.min(1440, pocetniMin + 15), 1440, krajnjiSat);
+
+        const cbSatnica = document.getElementById('period-use-schedule-cb');
+        const imaSacuvanuSatnicu = sacuvaniDani.length > 0;
+        if (cbSatnica) cbSatnica.checked = imaSacuvanuSatnicu;
+        window.togglePeriodSatnica(imaSacuvanuSatnicu);
         window.iscrtajPeriodTermine();
       }
       window.osveziOgranicenjaKalendaraAdmin();
