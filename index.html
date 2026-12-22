@@ -7888,6 +7888,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             </div>
           `;
         }).join('');
+
+        if (window.okrenuteKarticeSet && window.okrenuteKarticeSet.size > 0) {
+          window.okrenuteKarticeSet.forEach(flippedId => {
+            window.pokreniStoryNaKartici(flippedId);
+          });
+        }
       }
 
       window.spilKarataRasiren = window.spilKarataRasiren || false;
