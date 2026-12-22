@@ -847,68 +847,88 @@
                 <input type="hidden" id="pevent-seats" value="7" />
               </div>
 
-              <div class="bg-slate-50 border border-indigo-100 rounded-xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <label class="text-xs font-black text-slate-700">Koji dani u nedelji?</label>
-                  <label class="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg cursor-pointer select-none">
-                    <input type="checkbox" id="pperiod-day-all" onchange="window.oznaciSveDaneUNedeljiPeriodaPartner(this.checked)" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Svi dani</span>
-                  </label>
+              <label class="flex items-center gap-2.5 bg-slate-50 hover:bg-indigo-50/50 p-3 rounded-xl border border-indigo-200 cursor-pointer select-none transition">
+                <input type="checkbox" id="pperiod-use-schedule-cb" onchange="window.togglePeriodSatnicaPartner(this.checked)" class="w-5 h-5 rounded border-slate-300 accent-indigo-600 cursor-pointer" />
+                <span class="text-xs sm:text-sm font-black text-indigo-950">Koristi satnicu po terminima</span>
+              </label>
+
+              <div id="pperiod-schedule-details" class="hidden space-y-3 pt-2 border-t border-indigo-100">
+                <div class="bg-slate-50 border border-indigo-100 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-black text-slate-700">Koji dani u nedelji?</label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+                      <input type="checkbox" id="pperiod-day-all" onchange="window.oznaciSveDaneUNedeljiPeriodaPartner(this.checked)" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Svi dani</span>
+                    </label>
+                  </div>
+                  <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="1" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Pon</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="2" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Uto</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="3" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Sre</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="4" checked onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Čet</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="5" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Pet</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="6" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Sub</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
+                      <input type="checkbox" value="0" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                      <span>Ned</span>
+                    </label>
+                  </div>
                 </div>
-                <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="1" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Pon</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="2" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Uto</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="3" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Sre</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="4" checked onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Čet</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="5" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Pet</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="6" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Sub</span>
-                  </label>
-                  <label class="flex items-center justify-center gap-1 bg-white border border-slate-200 rounded-xl py-2 px-1 text-xs font-black text-slate-800 cursor-pointer select-none hover:border-indigo-400">
-                    <input type="checkbox" value="0" onchange="window.osveziStatusSvihDanaPeriodaPartner()" class="pperiod-day-cb w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-                    <span>Ned</span>
-                  </label>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Početak rada:</label>
+                    <select id="pperiod-start-time" onchange="window.uskladiVremePeriodaPartner(true)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2.5 text-xs font-black text-slate-800"></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kraj rada:</label>
+                    <select id="pperiod-end-time" onchange="window.uskladiVremePeriodaPartner(false)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2.5 text-xs font-black text-slate-800"></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Trajanje (min):</label>
+                    <input id="pperiod-treatment-duration" type="number" min="5" max="480" value="30" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-black text-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Pauza (min):</label>
+                    <input id="pperiod-treatment-pause" type="number" min="0" max="120" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800" />
+                  </div>
                 </div>
+
+                <button type="button" onclick="window.izracunajTermineZaPeriodPartner()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition cursor-pointer">
+                  ⚡ Izračunaj termine za izabrani period
+                </button>
+
+                <div id="pperiod-generated-slots-container" class="space-y-2"></div>
               </div>
-
-              <div class="grid grid-cols-3 gap-1.5">
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Početak (sati):</label>
-                  <select id="pperiod-start-time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2.5 text-xs font-black text-slate-800"></select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Trajanje (min):</label>
-                  <input id="pperiod-treatment-duration" type="number" min="5" max="480" value="30" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-black text-slate-900" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Pauza (min):</label>
-                  <input id="pperiod-treatment-pause" type="number" min="0" max="120" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800" />
-                </div>
-              </div>
-
-              <button type="button" onclick="window.izracunajTermineZaPeriodPartner()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition cursor-pointer">
-                ⚡ Izračunaj termine za izabrani period
-              </button>
-
-              <div id="pperiod-generated-slots-container" class="space-y-2"></div>
             </div>
           </div>
+
+                      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
+              <label for="pevent-service-max-qty" class="block text-xs font-black text-slate-700">Maksimalan broj karata / termina po jednoj prijavi:</label>
+              <select id="pevent-service-max-qty" class="w-full bg-slate-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-black text-indigo-950">
+                <option value="1" selected>1 karta / termin po prijavi</option>
+                <option value="2">Do 2 karte / termina po prijavi</option>
+              </select>
+            </div>
+
 
           <!-- =============================================================== -->
           <!-- KORAK 7: FINALNI PREGLED KARTICE I OBJAVA                       -->
@@ -1548,7 +1568,18 @@
         }
 
         const pocetniSat = (prviDanPodaci && prviDanPodaci.timeFrom) ? prviDanPodaci.timeFrom : (document.getElementById('pperiod-start-time')?.value || '17:00');
+        const pocetniMin = window.vremeUMinute24hPartner(pocetniSat);
+        const krajnjiSat = (prviDanPodaci && prviDanPodaci.timeTo && window.vremeUMinute24hPartner(prviDanPodaci.timeTo) > pocetniMin)
+          ? prviDanPodaci.timeTo
+          : window.minuteUVreme24hPartner(Math.min(1440, pocetniMin + 120));
+
         window.popuni24hOpcijeVremenaPartner(document.getElementById('pperiod-start-time'), 0, 1425, pocetniSat);
+        window.popuni24hOpcijeVremenaPartner(document.getElementById('pperiod-end-time'), Math.min(1440, pocetniMin + 15), 1440, krajnjiSat);
+
+        const cbSatnica = document.getElementById('pperiod-use-schedule-cb');
+        const imaSacuvanuSatnicu = sacuvaniDani.length > 0;
+        if (cbSatnica) cbSatnica.checked = imaSacuvanuSatnicu;
+        window.togglePeriodSatnicaPartner(imaSacuvanuSatnicu);
         window.iscrtajPeriodTerminePartner();
       }
       window.osveziOgranicenjaKalendaraPartner();
@@ -1827,17 +1858,35 @@
       }
     };
 
+        window.togglePeriodSatnicaPartner = function(ukljuceno) {
+      const detailsEl = document.getElementById('pperiod-schedule-details');
+      if (detailsEl) detailsEl.classList.toggle('hidden', !ukljuceno);
+      if (!ukljuceno) {
+        window.partnerPeriodRaspored = {};
+        window.iscrtajPeriodTerminePartner();
+      }
+    };
+
+    window.uskladiVremePeriodaPartner = function(promenjenPocetak) {
+      const fromEl = document.getElementById('pperiod-start-time');
+      const toEl = document.getElementById('pperiod-end-time');
+      if (!fromEl || !toEl) return;
+      const startMin = window.vremeUMinute24hPartner(fromEl.value || '17:00');
+      let endMin = window.vremeUMinute24hPartner(toEl.value || '20:00');
+      if (promenjenPocetak || endMin <= startMin) {
+        endMin = Math.min(1440, startMin + 120);
+      }
+      window.popuni24hOpcijeVremenaPartner(toEl, Math.min(1440, startMin + 15), 1440, window.minuteUVreme24hPartner(endMin));
+    };
+
     window.izracunajTermineZaPeriodPartner = function(tihiRezim = false) {
       const startDate = document.getElementById('pevent-start-date')?.value || '';
       const endDate = document.getElementById('pevent-end-date')?.value || '';
-      const ukupnoMesta = Math.max(1, parseInt(document.getElementById('pperiod-total-seats-input')?.value || document.getElementById('pevent-seats')?.value || '1', 10));
-      const seatsEl = document.getElementById('pevent-seats');
-      if (seatsEl) seatsEl.value = String(ukupnoMesta);
-
       const stikliraniDani = new Set(
         Array.from(document.querySelectorAll('.pperiod-day-cb:checked')).map(cb => cb.value)
       );
       const pocetakSati = document.getElementById('pperiod-start-time')?.value || '17:00';
+      const krajSati = document.getElementById('pperiod-end-time')?.value || '20:00';
       const trajanjeMin = parseInt(document.getElementById('pperiod-treatment-duration')?.value || '30', 10);
       const pauzaMin = Math.max(0, parseInt(document.getElementById('pperiod-treatment-pause')?.value || '0', 10) || 0);
 
@@ -1851,6 +1900,13 @@
       }
       if (!trajanjeMin || trajanjeMin < 5) {
         if (!tihiRezim) showNotification("Unesite trajanje tretmana u minutima (minimum 5 min).", "warning");
+        return false;
+      }
+
+      const startMin = window.vremeUMinute24hPartner(pocetakSati);
+      const endMin = window.vremeUMinute24hPartner(krajSati);
+      if (endMin <= startMin || (endMin - startMin) < trajanjeMin) {
+        if (!tihiRezim) showNotification("Kraj rada mora biti posle početka rada za bar jedno trajanje tretmana.", "warning");
         return false;
       }
 
@@ -1872,30 +1928,21 @@
         return false;
       }
 
-      const brojPoDanu = new Map(odgovarajuciDatumi.map(dt => [dt, 0]));
-      for (let i = 0; i < ukupnoMesta; i++) {
-        const dt = odgovarajuciDatumi[i % odgovarajuciDatumi.length];
-        brojPoDanu.set(dt, brojPoDanu.get(dt) + 1);
-      }
-
-      const startMin = window.vremeUMinute24hPartner(pocetakSati);
       const noviRaspored = {};
+      let ukupnoGenerisano = 0;
 
       odgovarajuciDatumi.forEach(dt => {
-        const komada = brojPoDanu.get(dt) || 0;
-        if (komada <= 0) return;
         const slotObjects = [];
-        for (let k = 0; k < komada; k++) {
-          const tMin = startMin + k * (trajanjeMin + pauzaMin);
-          if (tMin + trajanjeMin <= 1440) {
-            slotObjects.push({ time: window.minuteUVreme24hPartner(tMin), status: 'open' });
-          }
+        let tMin = startMin;
+        while (tMin + trajanjeMin <= endMin && slotObjects.length < 48) {
+          slotObjects.push({ time: window.minuteUVreme24hPartner(tMin), status: 'open' });
+          tMin += trajanjeMin + pauzaMin;
         }
         if (slotObjects.length > 0) {
-          const poslednjiMin = window.vremeUMinute24hPartner(slotObjects[slotObjects.length - 1].time) + trajanjeMin;
+          ukupnoGenerisano += slotObjects.length;
           noviRaspored[dt] = {
             timeFrom: pocetakSati,
-            timeTo: window.minuteUVreme24hPartner(Math.min(1440, poslednjiMin)),
+            timeTo: krajSati,
             durationMin: trajanjeMin,
             pauseMin: pauzaMin,
             slots: slotObjects.map(s => s.time),
@@ -1905,9 +1952,14 @@
       });
 
       window.partnerPeriodRaspored = noviRaspored;
+      const seatsEl = document.getElementById('pevent-seats');
+      const periodSeatsEl = document.getElementById('pperiod-total-seats-input');
+      if (seatsEl) seatsEl.value = String(ukupnoGenerisano);
+      if (periodSeatsEl) periodSeatsEl.value = String(ukupnoGenerisano);
+
       window.iscrtajPeriodTerminePartner();
       if (!tihiRezim) {
-        showNotification(`Izračunato ${ukupnoMesta} termina raspoređenih na ${Object.keys(noviRaspored).length} dana!`, "success");
+        showNotification(`Izračunato ${ukupnoGenerisano} termina na ${Object.keys(noviRaspored).length} dana u okviru radnog vremena!`, "success");
       }
       return true;
     };
@@ -2182,10 +2234,11 @@
             showNotification("Izaberite krajnji datum perioda (posle početnog).", "warning");
             return false;
           }
-          if (Object.keys(window.partnerPeriodRaspored || {}).length === 0) {
+          const koristiSatnicu = document.getElementById('pperiod-use-schedule-cb')?.checked === true;
+          if (koristiSatnicu && Object.keys(window.partnerPeriodRaspored || {}).length === 0) {
             const ok = window.izracunajTermineZaPeriodPartner(true);
             if (!ok) {
-              showNotification("Proverite dane u nedelji i kliknite na dugme 'Izračunaj termine'.", "warning");
+              showNotification("Proverite dane u nedelji, radno vreme i kliknite na dugme 'Izračunaj termine'.", "warning");
               return false;
             }
           }
@@ -3085,6 +3138,7 @@
       document.getElementById('pevent-price').value = ev.price ?? 0;
       document.getElementById('pevent-member-price').value = ev.memberPrice ?? '';
       document.getElementById('pevent-promo-1plus1').checked = ev.hasPromo1plus1 === true;
+      if (document.getElementById('pevent-service-max-qty')) document.getElementById('pevent-service-max-qty').value = String(ev.serviceMaxQty || 1);
       document.getElementById('pevent-digital-url').value = ev.digitalUrl || '';
       document.getElementById('pevent-location').value = ev.location || '';
       document.getElementById('pevent-instructor-phone').value = ev.instructorPhone || '';
@@ -3202,6 +3256,7 @@
           scheduleMode,
           specificDates: sviIzabraniDatumi,
           customDateSchedules: aktivniCustomRaspored,
+          serviceMaxQty: parseInt(document.getElementById('pevent-service-max-qty')?.value || '1', 10),
           time: vremeTekst,
           useTimeSchedule,
           startDate: startDate,
