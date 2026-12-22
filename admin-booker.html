@@ -4158,6 +4158,83 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('modal-event').classList.remove('hidden');
     });
 
+        window.tempStoryImages = ['', '', ''];
+
+    window.osveziPrikazSlikeSlajda = function(broj) {
+      const preview = document.getElementById(`story-img-preview-${broj}`);
+      if (!preview) return;
+      const imgSrc = window.tempStoryImages[broj - 1] || '';
+      if (imgSrc) {
+        preview.innerHTML = `<img src="${imgSrc}" class="w-full h-full object-cover" />`;
+      } else {
+        preview.innerHTML = `📷 ${broj}`;
+      }
+    };
+
+    window.ucitajSlikuSlajda = function(broj, event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 800;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          window.tempStoryImages[broj - 1] = canvas.toDataURL('image/jpeg', 0.72);
+          window.osveziPrikazSlikeSlajda(broj);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.obrisiSlajd = function(broj) {
+      window.tempStoryImages[broj - 1] = '';
+      const textEl = document.getElementById(`story-text-${broj}`);
+      const fileEl = document.getElementById(`story-img-file-${broj}`);
+      if (textEl) textEl.value = '';
+      if (fileEl) fileEl.value = '';
+      window.osveziPrikazSlikeSlajda(broj);
+    };
+
+    window.popuniStoryPolja = function(ev) {
+      const slajdovi = Array.isArray(ev?.storySlides) ? ev.storySlides : [];
+      window.tempStoryImages = ['', '', ''];
+      for (let i = 1; i <= 3; i++) {
+        const s = slajdovi[i - 1] || {};
+        window.tempStoryImages[i - 1] = s.image || '';
+        const textEl = document.getElementById(`story-text-${i}`);
+        const fileEl = document.getElementById(`story-img-file-${i}`);
+        if (textEl) textEl.value = s.text || '';
+        if (fileEl) fileEl.value = '';
+        window.osveziPrikazSlikeSlajda(i);
+      }
+      const videoEl = document.getElementById('event-video-url');
+      if (videoEl) videoEl.value = ev?.videoUrl || '';
+    };
+
+    window.uzmiStorySlajdove = function() {
+      const rezultat = [];
+      for (let i = 1; i <= 3; i++) {
+        const text = (document.getElementById(`story-text-${i}`)?.value || '').trim();
+        const image = window.tempStoryImages[i - 1] || '';
+        if (text || image) {
+          rezultat.push({ text, image });
+        }
+      }
+      return rezultat;
+    };
+
+
     window.openEditEventModal = function(eventId) {
       const ev = state.events.find(e => e.id === eventId);
       if (!ev) return;
@@ -4181,6 +4258,7 @@ window.vremeUMinute24h = function(str) {
       if (document.getElementById('event-cal-bg-color')) document.getElementById('event-cal-bg-color').value = ev.calBgColor || '#4f46e5';
       if (document.getElementById('event-cal-text-color')) document.getElementById('event-cal-text-color').value = ev.calTextColor || '#ffffff';
       document.getElementById('event-description').value = ev.description || '';
+      window.popuniStoryPolja(ev);
       document.getElementById('event-total-seats').value = ev.totalSeats || 10;
       document.getElementById('event-price').value = ev.price || 0;
       window.proveriPrikazPlacanja(ev.price || 0);
@@ -4456,7 +4534,9 @@ window.vremeUMinute24h = function(str) {
         isFrozen: postojeci.isFrozen || false,
         isPinned: postojeci.isPinned || false,
         updatedAt: new Date().toISOString(),
-        image: state.tempEventImageBase64 || postojeci.image || ''
+        image: state.tempEventImageBase64 || postojeci.image || '',
+        storySlides: window.uzmiStorySlajdove(),
+        videoUrl: document.getElementById('event-video-url')?.value.trim() || ''
       };
 
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', eventId), eventData);
