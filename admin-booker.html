@@ -1370,9 +1370,14 @@
               </select>
             </div>
             <div id="box-print-delivery-note" class="hidden bg-white p-3 rounded-xl border border-emerald-200 space-y-2">
+              <div>
+                <label class="block text-xs font-black text-slate-800 mb-1">Grad / zona lokalne isporuke (opciono):</label>
+                <input id="event-print-delivery-city" type="text" placeholder="Npr. Novi Sad (ostavite prazno za sva mesta)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900" />
+                <p class="text-[11px] font-semibold text-slate-600 mt-1">Ako upišete grad, polje grada u prijavi biće zaključano na tu lokaciju. Ako ostavite prazno, kupac sam unosi svoje mesto.</p>
+              </div>
               <label class="block text-xs font-black text-slate-800">Napomena o dostavi za korisnika (prikazuje se uz obaveznu saglasnost):</label>
               <textarea id="event-print-delivery-note" rows="2" placeholder="Knjiga je poklon donatora, plaća se samo trošak isporuke. Bićete kontaktirani na ostavljeni broj telefona radi potvrde vremena dostave." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 resize-none"></textarea>
-              <p class="text-[11px] font-bold text-emerald-700">Napomena: Izborom štampanog izdanja sistem automatski uključuje obavezan telefon i adresu u formi prijave.</p>
+              <p class="text-[11px] font-bold text-emerald-700">Napomena: Izborom štampanog izdanja sistem automatski uključuje obavezan telefon, ulicu mesta isporuke i grad u formi prijave.</p>
             </div>
           </div>
 
@@ -4256,6 +4261,7 @@ window.vremeUMinute24h = function(str) {
       window.zagonetnaSobaEtape = [];
       if (document.getElementById('event-resource-format')) document.getElementById('event-resource-format').value = 'pdf';
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = '';
+      if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = '';
       window.prilagodiFormuObuke('radionica');
       window.prilagodiDomenPonude('clanovi');
       window.promeniRezimProjektneKvote('none');
@@ -4431,7 +4437,8 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('event-recipient-name').value = ev.recipientName || '';
 
       const imaOnlineSacuvano = ev.hasOnlineAddon === true || ev.activityType === 'online';
-      const imaPdfSacuvano = ev.hasPdfAddon === true || ev.activityType === 'digitalni_resurs' || (!!ev.digitalUrl && !imaOnlineSacuvano);
+      const jeStampanoSacuvano = ev.resourceFormat === 'print';
+      const imaPdfSacuvano = ev.hasPdfAddon === true || (ev.activityType === 'digitalni_resurs' && !jeStampanoSacuvano) || (!!ev.digitalUrl && !imaOnlineSacuvano);
       const imaVideoSacuvano = ev.hasVideoAddon === true || ev.activityType === 'video_prezentacija' || !!ev.videoResourceUrl;
 
       if (document.getElementById('toggle-addon-online')) document.getElementById('toggle-addon-online').checked = imaOnlineSacuvano;
@@ -4443,6 +4450,7 @@ window.vremeUMinute24h = function(str) {
       const sacuvaniFormat = ev.resourceFormat || 'pdf';
       if (document.getElementById('event-resource-format')) document.getElementById('event-resource-format').value = sacuvaniFormat;
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = ev.printDeliveryNote || '';
+      if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = ev.printDeliveryCity || '';
       window.promeniFormatIzdanja(sacuvaniFormat, false);
       if (document.getElementById('event-video-resource-url')) document.getElementById('event-video-resource-url').value = ev.videoResourceUrl || '';
       if (document.getElementById('event-digital-url-2')) document.getElementById('event-digital-url-2').value = ev.digitalUrl2 || '';
@@ -4607,6 +4615,7 @@ window.vremeUMinute24h = function(str) {
         hasVideoAddon,
         resourceFormat: document.getElementById('event-resource-format')?.value || 'pdf',
         printDeliveryNote: (document.getElementById('event-print-delivery-note')?.value || '').trim(),
+        printDeliveryCity: (document.getElementById('event-print-delivery-city')?.value || '').trim(),
         digitalUrl: (hasOnlineAddon || hasPdfAddon) ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url').value) : '',
         videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
         digitalUrl2: hasPdfAddon ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url-2')?.value || '') : '',
