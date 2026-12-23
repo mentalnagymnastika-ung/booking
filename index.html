@@ -419,17 +419,29 @@
               <span><strong>Klub Članova:</strong> Ekskluzivne sveske, staze i radionice (0 din za Pridružene i Redovne članove).</span>
             </div>
             <div class="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200">
-              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 flex items-center justify-center shrink-0">
+              <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>
               </span>
               <span><strong>Partnerske ponude:</strong> Usluge i događaji naših partnera uz posebne pogodnosti za članove.</span>
             </div>
             <div class="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200">
-              <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
+              <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               </span>
               <span><strong>Otvoreno za sve:</strong> Javni programi i dešavanja dostupna svim posetiocima.</span>
             </div>
+            <div class="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200">
+              <span class="w-8 h-8 rounded-lg bg-violet-50 text-violet-900 border border-violet-200 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/><circle cx="12" cy="11" r="1.5"/></svg>
+              </span>
+              <span><strong>Kućne igre:</strong> Kućni sefovi i zagonetne sobe za rešavanje kod kuće.</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 border-t border-indigo-200/70 text-[11px] sm:text-xs font-bold text-slate-700">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Projektni</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Podmladak</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Redovni</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Otvoreno za sve</span>
           </div>
         </div>
 
@@ -446,7 +458,7 @@
           <span class="text-2xl shrink-0 mt-0.5">💳</span>
           <div>
             <p class="text-base sm:text-lg font-black text-slate-950">Plaćanje i članarina</p>
-            <p class="mt-1 leading-relaxed">Za programe sa kotizacijom, donacijom ili članarinom, na karti se prikazuju podaci za uplatu (račun primaoca, iznos i poziv na broj) koje možete kopirati jednim klikom. Članovi sa aktivnim članskim brojem preuzimaju članske programe besplatno (0 din).</p>
+            <p class="mt-1 leading-relaxed">Za programe sa vaučerom, donacijom ili članarinom, na karti se prikazuju podaci za uplatu (račun primaoca, iznos i poziv na broj) koje možete kopirati jednim klikom. Članovi sa aktivnim članskim brojem preuzimaju članske programe besplatno (0 din).</p>
           </div>
         </div>
 
@@ -776,6 +788,12 @@
             <input id="booking-address" type="text" placeholder="Ulica, Grad" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
           </div>
 
+          <div id="wrapper-booking-city" class="hidden">
+            <label class="block text-xs sm:text-sm font-black text-slate-800 mb-1">Grad / mesto isporuke *</label>
+            <input id="booking-city" type="text" placeholder="Npr. Novi Sad" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
+          </div>
+
+
           <div id="modal-booking-price-box" class="flex justify-center pt-1">
             <div class="bg-slate-100 border-2 border-slate-200 rounded-2xl px-6 py-3 text-center shadow-2xs">
               <span id="modal-booking-enrollment-pill" class="text-base sm:text-lg font-black text-slate-900">Učlanjenje: 850 din</span>
@@ -796,8 +814,12 @@
               <input id="member-print-phone" type="tel" placeholder="06X XXX XXXX" class="w-full bg-white border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
             </div>
             <div>
-              <label class="block text-xs font-black text-slate-800 mb-1">Adresa i grad za dostavu *</label>
-              <input id="member-print-address" type="text" placeholder="Ulica, broj, grad" class="w-full bg-white border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
+              <label class="block text-xs font-black text-slate-800 mb-1">Ulica i broj mesta isporuke *</label>
+              <input id="member-print-address" type="text" placeholder="Ulica i broj gde želite isporuku" class="w-full bg-white border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-800 mb-1">Grad / mesto isporuke *</label>
+              <input id="member-print-city" type="text" placeholder="Npr. Novi Sad" class="w-full bg-white border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
             </div>
           </div>
           <div class="space-y-1">
@@ -1972,7 +1994,7 @@
         projektni: 'bg-sky-100 text-sky-900 border-sky-300',
         podmladak: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         redovni: 'bg-amber-100 text-amber-950 border-amber-400',
-        svi: 'bg-indigo-100 text-indigo-900 border-indigo-300'
+        svi: 'bg-rose-100 text-rose-900 border-rose-300'
       };
       const tekstOznake = nivoi.includes('svi')
         ? 'Otvoreno za sve • Članovi (0 din)'
@@ -2007,16 +2029,16 @@
           ikonica: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>`,
           naziv: 'Partnerska ponuda',
           opis: 'Partnerska ponuda — redovna cena ili popust uz članski broj',
-          karticaKlasa: 'bg-amber-50 text-amber-900 border-amber-200',
-          modalKlasa: 'bg-amber-950/90 text-amber-100 border-amber-400/50'
+          karticaKlasa: 'bg-rose-50 text-rose-900 border-rose-200',
+          modalKlasa: 'bg-rose-950/90 text-rose-100 border-rose-400/50'
         };
       }
       return {
         ikonica: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
         naziv: 'Otvoreno za sve',
         opis: 'Otvoreno za sve — javni program dostupan svim posetiocima',
-        karticaKlasa: 'bg-slate-100 text-slate-700 border-slate-200',
-        modalKlasa: 'bg-slate-900/85 text-white border-white/25'
+        karticaKlasa: 'bg-rose-50 text-rose-900 border-rose-200',
+        modalKlasa: 'bg-rose-950/90 text-rose-100 border-rose-400/50'
       };
     };
 
@@ -3450,13 +3472,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             ? `${izabraniDanPill.split('-')[2]}.${izabraniDanPill.split('-')[1]}.${izabraniDanPill.split('-')[0]}.`
             : izabraniDanPill;
           const izabraniTerminPill = (document.getElementById('booking-selected-time')?.value || '').trim();
+          const jeStampanoPill = event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print';
+          const oznakaTerminaPill = jeStampanoPill ? 'Termin prijema zahteva' : 'Termin';
           const terminRedHtml = lepDanPill
-            ? `<span class="block text-xs sm:text-sm font-black text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 mb-2">📅 Termin: ${lepDanPill}${izabraniTerminPill ? ` u ${izabraniTerminPill}h` : ''}</span>`
+            ? `<span class="block text-xs sm:text-sm font-black text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 mb-2">📅 ${oznakaTerminaPill}: ${lepDanPill}${izabraniTerminPill ? ` u ${izabraniTerminPill}h` : ''}</span>`
             : '';
 
           if (jeOtvorenPartnerskiProgram) {
             const bonusLinija = imaSlobodnogBonusa
-              ? `<span class="block text-xs sm:text-sm font-extrabold text-indigo-700 mt-1.5 leading-snug">🎁 Bonus uz kartu: status Projektnog člana Udruženja Mentalne Gimnastike</span>`
+              ? `<span class="block text-xs sm:text-sm font-extrabold text-indigo-700 mt-1.5 leading-snug">🎁 Bonus uz kartu: status Projektnog člana Udruženja Mentalna Gimnastika, koji otvara mnoge ponude za vas i vašu porodicu na @Bookeru koje smo vam spremili.</span>`
               : '';
             pillEl.innerHTML = `
               ${terminRedHtml}
@@ -3846,10 +3870,35 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (addressWrapper) {
         addressWrapper.style.display = reqAddress ? 'block' : 'none';
         const lbl = addressWrapper.querySelector('label');
-        if (lbl) lbl.innerText = (jeStampanoIzdanje || stAddress === 'required' || stAddress === true) ? 'Adresa i Grad *' : 'Adresa i Grad (opciono)';
+        if (lbl) {
+          lbl.innerText = jeStampanoIzdanje
+            ? 'Ulica i broj mesta isporuke *'
+            : ((stAddress === 'required' || stAddress === true) ? 'Adresa i Grad *' : 'Adresa i Grad (opciono)');
+        }
       }
       const addressInput = document.getElementById('booking-address');
-      if (addressInput) addressInput.required = false;
+      if (addressInput) {
+        addressInput.required = false;
+        addressInput.placeholder = jeStampanoIzdanje ? 'Ulica i broj gde želite isporuku' : 'Ulica, Grad';
+      }
+
+      const cityWrapper = document.getElementById('wrapper-booking-city');
+      const cityInput = document.getElementById('booking-city');
+      const mCityInput = document.getElementById('member-print-city');
+      const zakucanGrad = (event.printDeliveryCity || '').trim();
+      if (cityWrapper) cityWrapper.classList.toggle('hidden', !jeStampanoIzdanje);
+      [cityInput, mCityInput].forEach(el => {
+        if (!el) return;
+        if (jeStampanoIzdanje && zakucanGrad) {
+          el.value = zakucanGrad;
+          el.readOnly = true;
+          el.classList.add('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+        } else {
+          el.value = '';
+          el.readOnly = false;
+          el.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+        }
+      });
 
       const consentWrap = document.getElementById('wrapper-print-delivery-consent');
       const consentNote = document.getElementById('print-delivery-note-text');
@@ -3954,9 +4003,17 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           phoneCheckEl?.focus();
           return;
         }
+        const cityCheckEl = aktivniClan
+          ? document.getElementById('member-print-city')
+          : document.getElementById('booking-city');
         if (!addrCheckEl || !addrCheckEl.value.trim()) {
-          showNotification("Za dostavu štampanog izdanja unesite adresu i grad.", "warning");
+          showNotification("Unesite ulicu i broj mesta isporuke.", "warning");
           addrCheckEl?.focus();
+          return;
+        }
+        if (!cityCheckEl || !cityCheckEl.value.trim()) {
+          showNotification("Unesite grad odnosno mesto isporuke.", "warning");
+          cityCheckEl?.focus();
           return;
         }
         if (!consentCheckEl || !consentCheckEl.checked) {
@@ -4486,8 +4543,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         phone: (jeStampanoIzdanjeSubmit && aktivniClan)
           ? (document.getElementById('member-print-phone')?.value.trim() || finalPhone)
           : finalPhone,
-        address: (jeStampanoIzdanjeSubmit && aktivniClan)
-          ? (document.getElementById('member-print-address')?.value.trim() || finalAddress)
+        address: jeStampanoIzdanjeSubmit
+          ? (() => {
+              const ulica = aktivniClan
+                ? (document.getElementById('member-print-address')?.value.trim() || '')
+                : (document.getElementById('booking-address')?.value.trim() || '');
+              const grad = aktivniClan
+                ? (document.getElementById('member-print-city')?.value.trim() || '')
+                : (document.getElementById('booking-city')?.value.trim() || '');
+              return [ulica, grad].filter(Boolean).join(', ') || finalAddress;
+            })()
           : finalAddress,
         school: finalSchool,
         ambassador: linkAmbasador || oznakaGrupeIliAmb || '',
@@ -6249,7 +6314,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const jeAktivnaPlacenaKarta = placenoProvera && !jeMrtvaKarta;
       const pridruzeniEvKarta = state.events.find(e => e.id === booking.eventId);
       const prepoznatTipKarte = booking.activityType || (pridruzeniEvKarta ? pridruzeniEvKarta.activityType : '') || (booking.trailCode ? 'teren' : (booking.digitalUrl ? 'digitalni_resurs' : 'radionica'));
-      const imaPdfSadrzaj = booking.hasPdfAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasPdfAddon === true) || prepoznatTipKarte === 'digitalni_resurs' || (!!(booking.digitalUrl || (pridruzeniEvKarta && pridruzeniEvKarta.digitalUrl)) && prepoznatTipKarte !== 'online' && !booking.hasOnlineAddon);
+      const jeStampanoKarta = booking.resourceFormat === 'print' || (pridruzeniEvKarta && pridruzeniEvKarta.resourceFormat === 'print');
+      const imaPdfSadrzaj = booking.hasPdfAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasPdfAddon === true) || (prepoznatTipKarte === 'digitalni_resurs' && !jeStampanoKarta) || (!!(booking.digitalUrl || (pridruzeniEvKarta && pridruzeniEvKarta.digitalUrl)) && prepoznatTipKarte !== 'online' && !booking.hasOnlineAddon);
       const linkVideoMaterijala = (booking.videoResourceUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.videoResourceUrl : '') || '').trim();
       const imaVideoSadrzaj = booking.hasVideoAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasVideoAddon === true) || prepoznatTipKarte === 'video_prezentacija' || linkVideoMaterijala !== '';
       const jePdfKarta = imaPdfSadrzaj || imaVideoSadrzaj;
@@ -6409,6 +6475,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         document.getElementById('ticket-gift-container')?.classList.add('hidden');
         document.getElementById('ticket-qr-canvas')?.classList.add('hidden');
         document.getElementById('payment-switch-container')?.classList.add('hidden');
+        document.getElementById('ticket-direct-confirm-wrapper')?.classList.add('hidden');
         if (sliderWrapEl) sliderWrapEl.classList.add('hidden');
 
         const titleElUcl = document.getElementById('ticket-event-title');
@@ -6838,11 +6905,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
           const btnVideo = document.getElementById('btn-open-video-single');
           if (btnVideo) {
-            btnVideo.onclick = () => {
+            btnVideo.onclick = (e) => {
+              e.stopPropagation();
               safeStorage.setItem(kljucVideoPogledan, '1');
               zabeleziOtvaranjeUBazi('videoOpened');
+              window.open(linkVideoMaterijala, '_blank', 'noopener,noreferrer');
               osveziIzgledPdfKocki();
-              window.open(linkVideoMaterijala, '_blank');
             };
           }
 
@@ -7570,15 +7638,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         const jeKucniSefDogadjaj = (e) => e.activityType === 'kucni_sef';
         const jeZagonetnaSobaDogadjaj = (e) => e.activityType === 'zagonetna_soba';
-        const jeSamostalniIzazov = (e) => jeZagonetnaSobaDogadjaj(e) || (jeKucniSefDogadjaj(e) && !e.parentProjectId);
+        const jeSamostalniIzazov = (e) => jeZagonetnaSobaDogadjaj(e) || jeKucniSefDogadjaj(e);
 
         const pripadaDomenu = (e, domenKey) => {
           if (domenKey === 'all') return true;
           if (domenKey === 'kucni_sef_sekcija') return jeSamostalniIzazov(e);
-          if (jeZagonetnaSobaDogadjaj(e)) return false;
-          if (jeKucniSefDogadjaj(e)) {
-            return domenKey === 'registrovani_proba' && Boolean(e.parentProjectId);
-          }
+          if (jeZagonetnaSobaDogadjaj(e) || jeKucniSefDogadjaj(e)) return false;
           const t = e.accessTarget || 'svi';
           if (domenKey === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (domenKey === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
@@ -7654,19 +7719,36 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           `;
         }
 
+        const stiloviDugmadiMenija = {
+          all: {
+            aktivno: 'bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-500/30',
+            neaktivno: 'bg-slate-700/80 text-white border-slate-600 hover:bg-slate-700'
+          },
+          registrovani_proba: {
+            aktivno: 'bg-sky-500 text-white border-sky-200 shadow-lg shadow-sky-500/30',
+            neaktivno: 'bg-slate-700/80 text-sky-400 border-sky-400/60 hover:bg-slate-700 hover:border-sky-400'
+          },
+          clanovi: {
+            aktivno: 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-500/30',
+            neaktivno: 'bg-slate-700/80 text-emerald-400 border-emerald-400/60 hover:bg-slate-700 hover:border-emerald-400'
+          },
+          partnerski: {
+            aktivno: 'bg-rose-500 text-white border-rose-200 shadow-[0_0_16px_rgba(244,63,94,0.45)]',
+            neaktivno: 'bg-slate-700/80 text-rose-400 border-rose-400/60 shadow-[0_0_12px_rgba(244,63,94,0.2)] hover:bg-slate-700 hover:border-rose-400'
+          },
+          kucni_sef_sekcija: {
+            aktivno: 'bg-violet-600 text-white border-violet-300 shadow-lg shadow-violet-500/30',
+            neaktivno: 'bg-slate-700/80 text-violet-300 border-violet-400/60 hover:bg-slate-700 hover:border-violet-400'
+          }
+        };
+
         filterContainer.innerHTML = `
           <div class="grid grid-cols-5 gap-1.5 w-full">
             ${GLAVNA_DUGMAD_MENIJA.map(btn => {
               const jeAktivan = state.activeDomain === btn.id;
-              const jePartnerDugme = btn.id === 'partnerski';
-              const klasaAktivnog = jePartnerDugme
-                ? 'bg-indigo-600 text-amber-300 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
-                : 'bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-500/30';
-              const klasaNeaktivnog = jePartnerDugme
-                ? 'bg-slate-700/80 text-amber-400 border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.2)] hover:bg-slate-700 hover:border-amber-400'
-                : 'bg-slate-700/80 text-white border-slate-600 hover:bg-slate-700';
+              const stil = stiloviDugmadiMenija[btn.id] || stiloviDugmadiMenija.all;
               return `
-                <button type="button" onclick="window.izaberiGlavniDomenMenija('${btn.id}')" title="${btn.title}" class="h-14 sm:h-16 w-full rounded-2xl transition-all flex items-center justify-center border-2 active:scale-95 cursor-pointer ${jeAktivan ? klasaAktivnog : klasaNeaktivnog}">
+                <button type="button" onclick="window.izaberiGlavniDomenMenija('${btn.id}')" title="${btn.title}" class="h-14 sm:h-16 w-full rounded-2xl transition-all flex items-center justify-center border-2 active:scale-95 cursor-pointer ${jeAktivan ? stil.aktivno : stil.neaktivno}">
                   ${btn.icon}
                 </button>
               `;
@@ -7678,17 +7760,14 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       const jeKucniSefEvt = (e) => e.activityType === 'kucni_sef';
       const jeZagonetnaSobaEvt = (e) => e.activityType === 'zagonetna_soba';
-      const jeSamostalniIzazovEvt = (e) => jeZagonetnaSobaEvt(e) || (jeKucniSefEvt(e) && !e.parentProjectId);
+      const jeSamostalniIzazovEvt = (e) => jeZagonetnaSobaEvt(e) || jeKucniSefEvt(e);
       let filteredEvents = state.events.filter(e => !e.isFrozen);
 
       if (state.activeDomain === 'kucni_sef_sekcija') {
         filteredEvents = filteredEvents.filter(e => jeSamostalniIzazovEvt(e));
       } else if (state.activeDomain !== 'all') {
         filteredEvents = filteredEvents.filter(e => {
-          if (jeZagonetnaSobaEvt(e)) return false;
-          if (jeKucniSefEvt(e)) {
-            return state.activeDomain === 'registrovani_proba' && Boolean(e.parentProjectId);
-          }
+          if (jeZagonetnaSobaEvt(e) || jeKucniSefEvt(e)) return false;
           const t = e.accessTarget || 'svi';
           if (state.activeDomain === 'registrovani_proba') return t === 'registrovani_proba' || e.activityType === 'projektni_program';
           if (state.activeDomain === 'clanovi') return t === 'clanovi' || (!e.accessTarget && e.paymentType === 'clanarina');
@@ -7930,7 +8009,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             projektni: 'bg-sky-500',
             podmladak: 'bg-emerald-500',
             redovni: 'bg-amber-400',
-            svi: 'bg-blue-600'
+            svi: 'bg-rose-500'
           };
           const listaTackica = nivoiKartica.nivoi.includes('svi') ? ['svi'] : nivoiKartica.nivoi.slice(0, 3);
           const opisPristupaBezNavodnika = nivoiKartica.tekstOznake.replace(/'/g, "\\'");
@@ -8412,21 +8491,32 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Pusti video' : 'Uplati program';
               akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-fuchsia-500 to-purple-500 text-white shadow-[0_6px_16px_rgba(168,85,247,0.24)]' : 'bg-amber-400 text-slate-950';
             } else if (tipAktivnosti === 'digitalni_resurs' || b.hasPdfAddon) {
+              const jeStampanoKartica = b.resourceFormat === 'print';
               const jeDemoIgra = (b.eventTitle || '').toLowerCase().includes('demo') || b.accessTarget === 'registrovani_proba';
-              if (jeDemoIgra) {
-                podlogaZaglavlja = 'bg-gradient-to-r from-sky-100/95 via-blue-100/85 to-indigo-100/90 text-sky-950';
-                krugIkoneStil = 'bg-gradient-to-br from-sky-400 to-blue-500 text-white shadow-sm';
-                trakaKategorije = 'Projektna sveska';
-                akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-sky-500 to-blue-500 text-white shadow-[0_6px_16px_rgba(14,165,233,0.24)]' : 'bg-amber-400 text-slate-950';
+              if (jeStampanoKartica) {
+                podlogaZaglavlja = 'bg-gradient-to-r from-emerald-100/95 via-teal-100/85 to-green-100/90 text-emerald-950';
+                krugIkoneStil = 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm';
+                trakaKategorije = 'Štampano izdanje';
+                ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+                ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+                akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Detalji dostave' : 'Uplati isporuku';
+                akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_6px_16px_rgba(16,185,129,0.24)]' : 'bg-amber-400 text-slate-950';
               } else {
-                podlogaZaglavlja = 'bg-gradient-to-r from-rose-100/95 via-pink-100/85 to-orange-100/90 text-rose-950';
-                krugIkoneStil = 'bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-sm';
-                trakaKategorije = 'PDF radna sveska';
-                akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-[0_6px_16px_rgba(244,63,94,0.24)]' : 'bg-amber-400 text-slate-950';
+                if (jeDemoIgra) {
+                  podlogaZaglavlja = 'bg-gradient-to-r from-sky-100/95 via-blue-100/85 to-indigo-100/90 text-sky-950';
+                  krugIkoneStil = 'bg-gradient-to-br from-sky-400 to-blue-500 text-white shadow-sm';
+                  trakaKategorije = 'Projektna sveska';
+                  akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-sky-500 to-blue-500 text-white shadow-[0_6px_16px_rgba(14,165,233,0.24)]' : 'bg-amber-400 text-slate-950';
+                } else {
+                  podlogaZaglavlja = 'bg-gradient-to-r from-rose-100/95 via-pink-100/85 to-orange-100/90 text-rose-950';
+                  krugIkoneStil = 'bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-sm';
+                  trakaKategorije = 'PDF radna sveska';
+                  akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-[0_6px_16px_rgba(244,63,94,0.24)]' : 'bg-amber-400 text-slate-950';
+                }
+                ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+                ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+                akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Čitaj svesku' : 'Uplati program';
               }
-              ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
-              ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
-              akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Čitaj svesku' : 'Uplati program';
             } else if (tipAktivnosti === 'teren') {
               podlogaZaglavlja = 'bg-gradient-to-r from-cyan-100/95 via-sky-100/85 to-teal-100/90 text-cyan-950';
               krugIkoneStil = 'bg-gradient-to-br from-cyan-400 to-teal-500 text-white shadow-sm';
