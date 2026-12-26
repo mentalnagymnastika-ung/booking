@@ -7782,26 +7782,28 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           `;
         }
 
+        const ikonaSveAktivno = `<svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="#0ea5e9" fill="#0ea5e9"></rect><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="#fbbf24" fill="#fbbf24"></rect><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="#10b981" fill="#10b981"></rect><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="#f43f5e" fill="#f43f5e"></rect></svg>`;
+
         const stiloviDugmadiMenija = {
           all: {
-            aktivno: 'bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-500/30',
-            neaktivno: 'bg-slate-700/80 text-white border-slate-600 hover:bg-slate-700'
+            aktivno: 'bg-slate-900 text-white border-white shadow-lg shadow-white/15',
+            neaktivno: 'bg-slate-900/90 text-white border-slate-500 hover:border-slate-300'
           },
           registrovani_proba: {
-            aktivno: 'bg-sky-500 text-white border-sky-200 shadow-lg shadow-sky-500/30',
-            neaktivno: 'bg-slate-700/80 text-sky-400 border-sky-400/60 hover:bg-slate-700 hover:border-sky-400'
+            aktivno: 'bg-sky-500 text-white border-white shadow-lg shadow-sky-500/40',
+            neaktivno: 'bg-slate-900/90 text-white border-sky-500 hover:bg-sky-500/20'
           },
           clanovi: {
-            aktivno: 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-500/30',
-            neaktivno: 'bg-slate-700/80 text-emerald-400 border-emerald-400/60 hover:bg-slate-700 hover:border-emerald-400'
+            aktivno: 'bg-emerald-500 text-white border-white shadow-lg shadow-emerald-500/40',
+            neaktivno: 'bg-slate-900/90 text-white border-emerald-500 hover:bg-emerald-500/20'
           },
           partnerski: {
-            aktivno: 'bg-rose-500 text-white border-rose-200 shadow-[0_0_16px_rgba(244,63,94,0.45)]',
-            neaktivno: 'bg-slate-700/80 text-rose-400 border-rose-400/60 shadow-[0_0_12px_rgba(244,63,94,0.2)] hover:bg-slate-700 hover:border-rose-400'
+            aktivno: 'bg-rose-500 text-white border-white shadow-lg shadow-rose-500/40',
+            neaktivno: 'bg-slate-900/90 text-white border-rose-500 hover:bg-rose-500/20'
           },
           kucni_sef_sekcija: {
-            aktivno: 'bg-violet-600 text-white border-violet-300 shadow-lg shadow-violet-500/30',
-            neaktivno: 'bg-slate-700/80 text-violet-300 border-violet-400/60 hover:bg-slate-700 hover:border-violet-400'
+            aktivno: 'bg-violet-600 text-white border-white shadow-lg shadow-violet-600/40',
+            neaktivno: 'bg-slate-900/90 text-white border-violet-500 hover:bg-violet-600/20'
           }
         };
 
@@ -7810,9 +7812,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             ${GLAVNA_DUGMAD_MENIJA.map(btn => {
               const jeAktivan = state.activeDomain === btn.id;
               const stil = stiloviDugmadiMenija[btn.id] || stiloviDugmadiMenija.all;
+              const prikazIkone = (btn.id === 'all' && jeAktivan) ? ikonaSveAktivno : btn.icon;
               return `
                 <button type="button" onclick="window.izaberiGlavniDomenMenija('${btn.id}')" title="${btn.title}" class="h-14 sm:h-16 w-full rounded-2xl transition-all flex items-center justify-center border-2 active:scale-95 cursor-pointer ${jeAktivan ? stil.aktivno : stil.neaktivno}">
-                  ${btn.icon}
+                  ${prikazIkone}
                 </button>
               `;
             }).join('')}
