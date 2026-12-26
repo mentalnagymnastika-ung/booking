@@ -7124,6 +7124,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (topFlagEl) topFlagEl.classList.add('hidden');
           if (sliderWrapEl) sliderWrapEl.classList.remove('hidden');
           if (nonQrEl) nonQrEl.className = "w-full bg-emerald-50/40 border-2 border-emerald-300 rounded-3xl p-5 text-center space-y-2 shadow-inner";
+          if (launchBtnEl) {
+            launchBtnEl.classList.add('hidden');
+            launchBtnEl.classList.remove('flex');
+          }
         }
       }
 
