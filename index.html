@@ -4512,9 +4512,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         printDeliveryConsentAt: (event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print')
           ? new Date().toISOString()
           : '',
+        onlineResourceUrl: event.onlineResourceUrl || '',
         digitalUrl: event.digitalUrl || '',
         digitalUrl2: event.digitalUrl2 || '',
         videoResourceUrl: event.videoResourceUrl || '',
+        hasWebAddon: event.hasWebAddon === true,
+        webResourceUrl: event.webResourceUrl || '',
+        webResourceLabel: event.webResourceLabel || '',
         parentProjectId: event.parentProjectId || '',
         schoolGroupTag: event.schoolGroupTag || '',
         vaultStages: event.vaultStages || (event.vaultPassword2 ? '2' : '1'),
@@ -6318,7 +6322,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const imaPdfSadrzaj = booking.hasPdfAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasPdfAddon === true) || (prepoznatTipKarte === 'digitalni_resurs' && !jeStampanoKarta) || (!!(booking.digitalUrl || (pridruzeniEvKarta && pridruzeniEvKarta.digitalUrl)) && prepoznatTipKarte !== 'online' && !booking.hasOnlineAddon);
       const linkVideoMaterijala = (booking.videoResourceUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.videoResourceUrl : '') || '').trim();
       const imaVideoSadrzaj = booking.hasVideoAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasVideoAddon === true) || prepoznatTipKarte === 'video_prezentacija' || linkVideoMaterijala !== '';
-      const jePdfKarta = imaPdfSadrzaj || imaVideoSadrzaj;
+      const linkWebStranice = (booking.webResourceUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.webResourceUrl : '') || '').trim();
+      const nazivWebDugmeta = (booking.webResourceLabel || (pridruzeniEvKarta ? pridruzeniEvKarta.webResourceLabel : '') || 'OTVORI STRANICU').trim();
+      const imaWebSadrzaj = (booking.hasWebAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasWebAddon === true)) && linkWebStranice !== '';
+      const linkOnlineSusreta = (booking.onlineResourceUrl || (pridruzeniEvKarta ? pridruzeniEvKarta.onlineResourceUrl : '') || '').trim();
+      const imaOnlineDodatak = (booking.hasOnlineAddon === true || (pridruzeniEvKarta && pridruzeniEvKarta.hasOnlineAddon === true)) && linkOnlineSusreta !== '';
+      const jePdfKarta = imaPdfSadrzaj || imaVideoSadrzaj || imaWebSadrzaj;
       const jePrimalacPoklona = window.aktivanRezimPrimaocaPoklona === booking.id || safeStorage.getItem(`primljen_poklon_${booking.id}`) === '1';
 
       const punoImeVlasnika = `${booking.firstName || ''} ${booking.lastName || ''}`.trim();
@@ -6775,11 +6784,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const kljucPreuzeto1 = `preuzet_pdf1_${booking.id}`;
         const kljucPreuzeto2 = `preuzet_pdf2_${booking.id}`;
         const kljucVideoPogledan = `pogledan_video_${booking.id}`;
+        const kljucWebOtvoren = `otvoren_web_${booking.id}`;
 
         const osveziIzgledPdfKocki = () => {
           const jePreuzet1 = safeStorage.getItem(kljucPreuzeto1) === '1';
           const jePreuzet2 = safeStorage.getItem(kljucPreuzeto2) === '1';
           const jePogledanVideo = safeStorage.getItem(kljucVideoPogledan) === '1';
+          const jeOtvorenWeb = safeStorage.getItem(kljucWebOtvoren) === '1';
           const poklonJePoslat = booking.giftShared === true || safeStorage.getItem(`poklon_poslat_${booking.id}`) === '1';
           const poklonJeOtvoren = booking.giftOpened === true;
 
@@ -6839,6 +6850,38 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                   </span>
                 </span>
                 <span class="text-xl font-black ${jePogledanVideo ? 'text-purple-600' : 'text-purple-400'}">${jePogledanVideo ? '✓' : '▶'}</span>
+              </button>
+            `;
+          }
+
+          // 2b. Dugme za Link / Web stranicu
+          if (imaWebSadrzaj && linkWebStranice) {
+            dugmadHtml += `
+              <button type="button" id="btn-open-web-single" class="w-full py-4 px-5 rounded-2xl border-2 ${jeOtvorenWeb ? 'border-sky-400 bg-sky-50/30' : 'border-sky-300 bg-sky-50/60 hover:bg-sky-50'} active:scale-[0.99] flex items-center justify-between text-slate-950 shadow-sm transition cursor-pointer">
+                <span class="flex items-center gap-3 text-left">
+                  <span class="text-2xl">🌐</span>
+                  <span>
+                    <span class="block text-base font-black leading-tight text-sky-950 uppercase">${nazivWebDugmeta}</span>
+                    <span class="block text-xs font-bold text-slate-600">${jeOtvorenWeb ? 'Već otvarano, kliknite za ponovni pristup' : 'Otvorite stranicu u novom prozoru'}</span>
+                  </span>
+                </span>
+                <span class="text-xl font-black ${jeOtvorenWeb ? 'text-sky-600' : 'text-sky-400'}">${jeOtvorenWeb ? '✓' : '↗'}</span>
+              </button>
+            `;
+          }
+
+          // 2c. Dugme za Online susret uživo (kada je uključen zajedno sa ostalim dodacima)
+          if (imaOnlineDodatak && linkOnlineSusreta) {
+            dugmadHtml += `
+              <button type="button" id="btn-open-online-addon" class="w-full py-4 px-5 rounded-2xl border-2 border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50 active:scale-[0.99] flex items-center justify-between text-slate-950 shadow-sm transition cursor-pointer">
+                <span class="flex items-center gap-3 text-left">
+                  <span class="text-2xl">🎥</span>
+                  <span>
+                    <span class="block text-base font-black leading-tight text-emerald-950">PRISTUPI ONLINE SUSRETU</span>
+                    <span class="block text-xs font-bold text-slate-600">Google Meet, Zoom ili Webinar link</span>
+                  </span>
+                </span>
+                <span class="text-xl font-black text-emerald-500">↗</span>
               </button>
             `;
           }
@@ -6911,6 +6954,26 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               zabeleziOtvaranjeUBazi('videoOpened');
               window.open(linkVideoMaterijala, '_blank', 'noopener,noreferrer');
               osveziIzgledPdfKocki();
+            };
+          }
+
+          const btnWeb = document.getElementById('btn-open-web-single');
+          if (btnWeb) {
+            btnWeb.onclick = (e) => {
+              e.stopPropagation();
+              safeStorage.setItem(kljucWebOtvoren, '1');
+              zabeleziOtvaranjeUBazi('webOpened');
+              window.open(linkWebStranice, '_blank', 'noopener,noreferrer');
+              osveziIzgledPdfKocki();
+            };
+          }
+
+          const btnOnlineAddon = document.getElementById('btn-open-online-addon');
+          if (btnOnlineAddon) {
+            btnOnlineAddon.onclick = (e) => {
+              e.stopPropagation();
+              zabeleziOtvaranjeUBazi('onlineOpened');
+              window.open(linkOnlineSusreta, '_blank', 'noopener,noreferrer');
             };
           }
 
