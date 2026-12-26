@@ -4901,7 +4901,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
     }
 
     function jePreranoZaPonistavanje(booking) {
-      const danasnjiDan = new Date().toISOString().split('T')[0];
+      const sadLokal = new Date();
+      const danasnjiDan = `${sadLokal.getFullYear()}-${String(sadLokal.getMonth() + 1).padStart(2, '0')}-${String(sadLokal.getDate()).padStart(2, '0')}`;
       const datumTermina = booking.selectedDate || booking.eventDate;
       if (!datumTermina) return { prerano: false };
 
@@ -7087,7 +7088,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const subEl = document.getElementById('ticket-badge-subtext');
         const launchBtnEl = document.getElementById('btn-launch-trail');
 
-        const danasIso = new Date().toISOString().split('T')[0];
+        const sadStaza = new Date();
+        const danasIso = `${sadStaza.getFullYear()}-${String(sadStaza.getMonth() + 1).padStart(2, '0')}-${String(sadStaza.getDate()).padStart(2, '0')}`;
         const datumIgreIso = (booking.selectedDate || booking.eventDate || '').split('T')[0];
         const jePreranoZaStazu = (prepoznatTipKarte === 'teren' || !!booking.trailCode) && datumIgreIso && datumIgreIso > danasIso;
         const lepDatumStaze = datumIgreIso ? datumIgreIso.split('-').reverse().join('.') + '.' : '';
