@@ -5811,10 +5811,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const novoSkenirano = (tipAktivnosti === 'teren') ? maxUlaza : Math.min(maxUlaza, (pronadjena.scannedCount || 0) + 1);
       const noviStatus = novoSkenirano >= maxUlaza ? 'iskorišćena' : 'delimično';
 
+      const vremeAktivacijeIso = new Date().toISOString();
       pronadjena.scannedCount = novoSkenirano;
       pronadjena.status = noviStatus;
+      pronadjena.scannedAt = vremeAktivacijeIso;
 
-      state.bookings = state.bookings.map(b => b.id === bookingId ? { ...b, scannedCount: novoSkenirano, status: noviStatus } : b);
+      state.bookings = state.bookings.map(b => b.id === bookingId ? { ...b, scannedCount: novoSkenirano, status: noviStatus, scannedAt: vremeAktivacijeIso } : b);
       safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
 
       const tip = pronadjena.activityType || (pronadjena.trailCode ? 'teren' : 'radionica');
@@ -5860,7 +5862,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         try {
           await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId), {
             scannedCount: novoSkenirano,
-            status: noviStatus
+            status: noviStatus,
+            scannedAt: vremeAktivacijeIso
           });
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'scans', scanUniqueId), novoOcitavanje);
         } catch (err) {
@@ -6017,8 +6020,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           else if (brojMesta === 1 && pkg === 1) paketOpis = "Solo paket (1 osoba)";
 
           if (badgeSubtext) {
-            badgeSubtext.innerText = stazaPokrenuta
-              ? "Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj."
+            badgeSubtext.innerHTML = stazaPokrenuta
+              ? `Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj.<br><span class="block mt-1.5 text-amber-800 font-black">⏳ Karta je validna narednih 24 sata i u tom roku se mora iskoristiti.</span>`
               : `${paketOpis} • Prevucite klizač iznad za kod i start avanture`;
           }
         } else if (tipAktivnosti === 'digitalni_resurs') {
@@ -6056,7 +6059,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                   </button>
                 `;
               }
-              if (badgeSubtext) badgeSubtext.innerText = "Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj.";
+              if (badgeSubtext) {
+                badgeSubtext.innerHTML = `Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj.<br><span class="block mt-1.5 text-amber-800 font-black">⏳ Karta je validna narednih 24 sata i u tom roku se mora iskoristiti.</span>`;
+              }
             } else {
               if (badgeMainCode) badgeMainCode.innerText = booking.id;
               if (booking.pairedBookingId) {
