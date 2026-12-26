@@ -1382,11 +1382,11 @@
           </div>
 
 
-          <!-- Nezavisni dodaci uz bilo koji program (Online susret uživo, PDF sveska, Video / Prezentacija) -->
+          <!-- Nezavisni dodaci uz bilo koji program (Online susret uživo, PDF sveska, Video / Prezentacija, Link / Web stranica) -->
           <div id="box-digital-addons-wrapper" class="border border-indigo-200 bg-indigo-50/60 rounded-2xl p-4 space-y-3">
             <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Prateći digitalni sadržaji (možete uključiti jedan ili više zajedno):</p>
             
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
                 <span class="text-xs font-black text-slate-800">🎥 Online susret uživo</span>
                 <input type="checkbox" id="toggle-addon-online" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
@@ -1399,18 +1399,43 @@
                 <span class="text-xs font-black text-slate-800">🎬 Video / Prezentacija</span>
                 <input type="checkbox" id="toggle-addon-video" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
               </label>
+              <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-sky-300 cursor-pointer select-none">
+                <span class="text-xs font-black text-sky-950">🌐 Link / Web stranica</span>
+                <input type="checkbox" id="toggle-addon-web" onchange="window.osveziPrikazDigitalnihDodataka()" class="w-4 h-4 rounded border-slate-300 text-sky-600" />
+              </label>
+            </div>
+
+            <div id="box-online-resource-settings" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70">
+              <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za Online susret uživo (Google Meet, Zoom, Webinar):</p>
+              <input id="event-online-resource-url" type="url" placeholder="https://meet.google.com/..." class="w-full bg-white border border-indigo-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800" />
+              <p class="text-[11px] text-indigo-900 font-medium">Link ostaje zaključan na karti sve do dana održavanja susreta.</p>
             </div>
 
             <div id="box-digital-resource-settings" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70">
-              <p id="label-digital-url-title" class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za pristup (Google Meet, Zoom ili PDF 1):</p>
+              <p id="label-digital-url-title" class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za PDF 1 radnu svesku / Flipbook:</p>
               <input id="event-digital-url" type="url" placeholder="https://..." class="w-full bg-white border border-indigo-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800" />
-              <p id="label-digital-url-desc" class="text-[11px] text-indigo-900 font-medium"></p>
+              <p id="label-digital-url-desc" class="text-[11px] text-indigo-900 font-medium">Otvara se u zaštićenom @Booker čitaču uz poštovanje zabrana štampe i preuzimanja.</p>
             </div>
 
             <div id="box-video-resource-settings" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70">
               <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Link za Video ili Prezentaciju (YouTube, MP4, Google Slides, Canva):</p>
               <input id="event-video-resource-url" type="url" placeholder="https://youtu.be/... ili direktan link do videa / prezentacije" class="w-full bg-white border border-indigo-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800" />
               <p class="text-[11px] text-indigo-900 font-medium">Korisnik će na svojoj karti dobiti posebno dugme za otvaranje ili preuzimanje ovog videa/prezentacije.</p>
+            </div>
+
+            <div id="box-web-resource-settings" class="hidden space-y-2 pt-2 border-t border-indigo-200/70">
+              <p class="text-xs font-black text-sky-950 uppercase tracking-wide">Link ka našoj stranici ili obrascu (npr. poziv za priključenje mreži):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Adresa stranice (URL) *</label>
+                  <input id="event-web-resource-url" type="url" placeholder="https://zdrava-aktivnost.web.app/postani_autor.html" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Tekst na dugmetu (opciono)</label>
+                  <input id="event-web-resource-label" type="text" placeholder="npr. PRIDRUŽI SE MREŽI" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800" />
+                </div>
+              </div>
+              <p class="text-[11px] text-sky-900 font-medium">Dugme je uvek otključano na karti i otvara izabranu stranicu direktno u novom prozoru.</p>
             </div>
 
             <div id="box-pdf-protection-options" class="hidden pt-2 border-t border-indigo-200/70 space-y-3">
@@ -1467,7 +1492,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p class="text-sm font-black text-slate-800">Model plaćanja (NBS IPS standard):</p>
               <select id="event-payment-type" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-indigo-700">
-                <option value="kotizacija">Kotizacija (šifra 289)</option>
+                <option value="kotizacija">Vaučer (šifra 289)</option>
                 <option value="donacija">Donacija udruženju (šifra 287)</option>
                 <option value="clanarina">Članarina za pridružene članove</option>
               </select>
@@ -3994,26 +4019,13 @@ window.vremeUMinute24h = function(str) {
       const imaOnline = document.getElementById('toggle-addon-online')?.checked === true;
       const imaPdf = document.getElementById('toggle-addon-pdf')?.checked === true;
       const imaVideo = document.getElementById('toggle-addon-video')?.checked === true;
+      const imaWeb = document.getElementById('toggle-addon-web')?.checked === true;
 
-      const boxDigital = document.getElementById('box-digital-resource-settings');
-      const boxPdf = document.getElementById('box-pdf-protection-options');
-      const boxVideo = document.getElementById('box-video-resource-settings');
-      const titleDigital = document.getElementById('label-digital-url-title');
-      const descDigital = document.getElementById('label-digital-url-desc');
-
-      if (boxDigital) boxDigital.classList.toggle('hidden', !imaOnline && !imaPdf);
-      if (boxPdf) boxPdf.classList.toggle('hidden', !imaPdf);
-      if (boxVideo) boxVideo.classList.toggle('hidden', !imaVideo);
-
-      if (titleDigital && descDigital) {
-        if (imaOnline && !imaPdf) {
-          titleDigital.innerText = 'Link za Online susret uživo (Google Meet, Zoom, Webinar):';
-          descDigital.innerText = 'Link ostaje zaključan na karti sve do dana održavanja susreta.';
-        } else {
-          titleDigital.innerText = 'Link za PDF 1 radnu svesku / Flipbook:';
-          descDigital.innerText = 'Otvara se u zaštićenom @Booker čitaču uz poštovanje zabrana štampe i preuzimanja.';
-        }
-      }
+      document.getElementById('box-online-resource-settings')?.classList.toggle('hidden', !imaOnline);
+      document.getElementById('box-digital-resource-settings')?.classList.toggle('hidden', !imaPdf);
+      document.getElementById('box-pdf-protection-options')?.classList.toggle('hidden', !imaPdf);
+      document.getElementById('box-video-resource-settings')?.classList.toggle('hidden', !imaVideo);
+      document.getElementById('box-web-resource-settings')?.classList.toggle('hidden', !imaWeb);
     };
 
     window.zagonetnaSobaEtape = [];
@@ -4174,9 +4186,11 @@ window.vremeUMinute24h = function(str) {
       const cbOnline = document.getElementById('toggle-addon-online');
       const cbPdf = document.getElementById('toggle-addon-pdf');
       const cbVideo = document.getElementById('toggle-addon-video');
+      const cbWeb = document.getElementById('toggle-addon-web');
       if (cbOnline) cbOnline.checked = (tip === 'online');
       if (cbPdf) cbPdf.checked = (tip === 'digitalni_resurs');
       if (cbVideo) cbVideo.checked = (tip === 'video_prezentacija');
+      if (cbWeb) cbWeb.checked = false;
       window.osveziPrikazDigitalnihDodataka();
 
       const jeKucniSef = tip === 'kucni_sef';
@@ -4436,23 +4450,30 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('event-bank-account').value = ev.bankAccount || '';
       document.getElementById('event-recipient-name').value = ev.recipientName || '';
 
-      const imaOnlineSacuvano = ev.hasOnlineAddon === true || ev.activityType === 'online';
+      const imaOnlineSacuvano = ev.hasOnlineAddon === true || ev.activityType === 'online' || !!ev.onlineResourceUrl;
       const jeStampanoSacuvano = ev.resourceFormat === 'print';
       const imaPdfSacuvano = ev.hasPdfAddon === true || (ev.activityType === 'digitalni_resurs' && !jeStampanoSacuvano) || (!!ev.digitalUrl && !imaOnlineSacuvano);
       const imaVideoSacuvano = ev.hasVideoAddon === true || ev.activityType === 'video_prezentacija' || !!ev.videoResourceUrl;
+      const imaWebSacuvano = ev.hasWebAddon === true || !!ev.webResourceUrl;
 
       if (document.getElementById('toggle-addon-online')) document.getElementById('toggle-addon-online').checked = imaOnlineSacuvano;
       if (document.getElementById('toggle-addon-pdf')) document.getElementById('toggle-addon-pdf').checked = imaPdfSacuvano;
       if (document.getElementById('toggle-addon-video')) document.getElementById('toggle-addon-video').checked = imaVideoSacuvano;
+      if (document.getElementById('toggle-addon-web')) document.getElementById('toggle-addon-web').checked = imaWebSacuvano;
       window.osveziPrikazDigitalnihDodataka();
 
-      document.getElementById('event-digital-url').value = ev.digitalUrl || '';
+      const sacuvaniOnlineUrl = ev.onlineResourceUrl || (imaOnlineSacuvano && !ev.hasPdfAddon ? (ev.digitalUrl || '') : '');
+      const sacuvaniPdfUrl = imaPdfSacuvano ? (ev.digitalUrl || '') : '';
+      if (document.getElementById('event-online-resource-url')) document.getElementById('event-online-resource-url').value = sacuvaniOnlineUrl;
+      document.getElementById('event-digital-url').value = sacuvaniPdfUrl;
       const sacuvaniFormat = ev.resourceFormat || 'pdf';
       if (document.getElementById('event-resource-format')) document.getElementById('event-resource-format').value = sacuvaniFormat;
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = ev.printDeliveryNote || '';
       if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = ev.printDeliveryCity || '';
       window.promeniFormatIzdanja(sacuvaniFormat, false);
       if (document.getElementById('event-video-resource-url')) document.getElementById('event-video-resource-url').value = ev.videoResourceUrl || '';
+      if (document.getElementById('event-web-resource-url')) document.getElementById('event-web-resource-url').value = ev.webResourceUrl || '';
+      if (document.getElementById('event-web-resource-label')) document.getElementById('event-web-resource-label').value = ev.webResourceLabel || '';
       if (document.getElementById('event-digital-url-2')) document.getElementById('event-digital-url-2').value = ev.digitalUrl2 || '';
       if (document.getElementById('event-pdf-max-qty')) document.getElementById('event-pdf-max-qty').value = String(ev.pdfMaxQty || '2');
       if (document.getElementById('event-pdf-second-price')) document.getElementById('event-pdf-second-price').value = ev.pdfSecondPrice ?? '';
@@ -4571,6 +4592,8 @@ window.vremeUMinute24h = function(str) {
       const hasOnlineAddon = document.getElementById('toggle-addon-online')?.checked === true;
       const hasPdfAddon = document.getElementById('toggle-addon-pdf')?.checked === true;
       const hasVideoAddon = document.getElementById('toggle-addon-video')?.checked === true;
+      const hasWebAddon = document.getElementById('toggle-addon-web')?.checked === true;
+      const onlineResourceUrl = hasOnlineAddon ? (document.getElementById('event-online-resource-url')?.value.trim() || '') : '';
 
       const hasInstructorContact = document.getElementById('toggle-instructor-section')?.checked === true;
       const sviOtvoreniTermini = Array.from(new Set(
@@ -4613,11 +4636,15 @@ window.vremeUMinute24h = function(str) {
         hasOnlineAddon,
         hasPdfAddon,
         hasVideoAddon,
+        hasWebAddon,
         resourceFormat: document.getElementById('event-resource-format')?.value || 'pdf',
         printDeliveryNote: (document.getElementById('event-print-delivery-note')?.value || '').trim(),
         printDeliveryCity: (document.getElementById('event-print-delivery-city')?.value || '').trim(),
-        digitalUrl: (hasOnlineAddon || hasPdfAddon) ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url').value) : '',
+        onlineResourceUrl,
+        digitalUrl: hasPdfAddon ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url').value) : onlineResourceUrl,
         videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
+        webResourceUrl: hasWebAddon ? (document.getElementById('event-web-resource-url')?.value.trim() || '') : '',
+        webResourceLabel: hasWebAddon ? (document.getElementById('event-web-resource-label')?.value.trim() || '') : '',
         digitalUrl2: hasPdfAddon ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url-2')?.value || '') : '',
         pdfMaxQty: 1,
         pdfSecondPrice: document.getElementById('event-pdf-second-price')?.value !== '' ? parseFloat(document.getElementById('event-pdf-second-price').value) : 0,
@@ -5266,8 +5293,10 @@ window.vremeUMinute24h = function(str) {
             : '🔑 Kućni sef';
 
           const dodaciOznake = [
-            (evt.hasPdfAddon || evt.activityType === 'digitalni_resurs') ? '<span class="text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md">📖 PDF</span>' : '',
+            (evt.hasOnlineAddon || evt.onlineResourceUrl) ? '<span class="text-[10px] font-black bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-md">🎥 Online</span>' : '',
+            (evt.hasPdfAddon || (evt.activityType === 'digitalni_resurs' && evt.resourceFormat !== 'print')) ? '<span class="text-[10px] font-black bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md">📖 PDF</span>' : '',
             (evt.hasVideoAddon || evt.activityType === 'video_prezentacija' || evt.videoResourceUrl) ? '<span class="text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md">🎬 Video</span>' : '',
+            (evt.hasWebAddon || evt.webResourceUrl) ? '<span class="text-[10px] font-black bg-cyan-50 text-cyan-900 border border-cyan-200 px-2 py-0.5 rounded-md">🌐 Web link</span>' : '',
             (evt.activityType === 'kucni_sef') ? `<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">${sefBedzTekst}</span>` : '',
             (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : ''
           ].filter(Boolean).join('');
@@ -5409,7 +5438,7 @@ window.vremeUMinute24h = function(str) {
                   <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Linkovi:</span>
                   <button onclick="window.kopirajDirektanLinkPonude('${evt.id}')" title="Generiše personalizovani link za ovu ponudu (vaspitačica / grupa) i meri koliko je roditelja preko njega otvorilo i rezervisalo" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-xl text-xs font-black cursor-pointer">📤 Link ponude (vaspitač / grupa)</button>
                   <button onclick="window.kopirajLinkZaUvidOrganizatora('${evt.id}')" title="Kopira zaštićeni link uživo za partnera ili pozorište da prate broj prodatih ulaznica" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-black cursor-pointer">📊 Uvid prodaje (za partnera)</button>
-                  <button onclick="window.generisiPozivSaglasnostiUciteljici()" title="Kreira tekst i link za saglasnost roditelja u školi (učlanjenje u projekat) i poseban link za uvid učiteljice" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer"> li📋 Kreiraj link za Saglasnost</button>
+                  <button onclick="window.generisiPozivSaglasnostiUciteljici()" title="Kreira tekst i link za saglasnost roditelja u školi (učlanjenje u projekat) i poseban link za uvid učiteljice" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-black cursor-pointer">📋 Kreiraj link za Saglasnost</button>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5">
