@@ -6018,14 +6018,33 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (badgeMainCode) badgeMainCode.innerText = booking.id;
           if (badgeSubtext) badgeSubtext.innerText = "Digitalna radna sveska (Online pristup)";
         } else if (tipAktivnosti === 'individualno') {
+          const proveraPrerano = jePreranoZaPonistavanje(booking);
+          const jeIgraNaStazi = !!booking.trailCode;
+          const igraNijePokrenuta = jeIgraNaStazi && !jeIskoriscenaKarta && !jeOtkazanaKarta;
+
           if (badgeTypeLabel) badgeTypeLabel.innerText = "VAUČER zakazanog termina";
-          if (badgeMainCode) badgeMainCode.innerText = booking.id;
-          if (booking.pairedBookingId) {
-            if (badgeSubtext) {
-              badgeSubtext.innerHTML = `Zakazan termin u <strong>${booking.eventTime}h</strong> <button type="button" onclick="window.viewTicket('${booking.pairedBookingId}')" class="ml-1.5 text-indigo-700 underline font-black cursor-pointer">👉 Otvori 2. pozivnicu (${booking.pairedBookingId})</button>`;
+
+          if (proveraPrerano.prerano && !jeNevazecaKarta) {
+            if (badgeMainCode) {
+              badgeMainCode.className = "text-xl sm:text-2xl font-black text-slate-700 tracking-wide";
+              badgeMainCode.innerText = "🔒 KOD ZAKLJUČAN";
             }
+            if (badgeSubtext) badgeSubtext.innerText = "Broj vaučera postaje vidljiv najranije 1 sat pre termina";
+          } else if (igraNijePokrenuta) {
+            if (badgeMainCode) {
+              badgeMainCode.className = "text-xl sm:text-2xl font-black text-slate-700 tracking-wide";
+              badgeMainCode.innerText = "🔒 PREVUCI ZA KOD";
+            }
+            if (badgeSubtext) badgeSubtext.innerText = "Prevucite klizač iznad da otključate broj vaučera i pokrenete igru";
           } else {
-            if (badgeSubtext) badgeSubtext.innerText = "Rezervisana usluga / pregled";
+            if (badgeMainCode) badgeMainCode.innerText = booking.id;
+            if (booking.pairedBookingId) {
+              if (badgeSubtext) {
+                badgeSubtext.innerHTML = `Zakazan termin u <strong>${booking.eventTime}h</strong> <button type="button" onclick="window.viewTicket('${booking.pairedBookingId}')" class="ml-1.5 text-indigo-700 underline font-black cursor-pointer">👉 Otvori 2. pozivnicu (${booking.pairedBookingId})</button>`;
+              }
+            } else {
+              if (badgeSubtext) badgeSubtext.innerText = "Rezervisana usluga / pregled";
+            }
           }
         }
       }
@@ -7105,7 +7124,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           btnShareSmall.className = "w-16 h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-sm flex items-center justify-center transition cursor-pointer active:scale-95";
         }
         if (idBadgeEl) {
-          if (jeTerenKarta) {
+          const sakrijKodDonji = jeTerenKarta || (jePreranoZaPonistavanje(booking).prerano && tipAktivnosti !== 'digitalni_resurs' && !jeKartaUclanjenja && !jeKartaKucnogSefa);
+          if (sakrijKodDonji) {
             idBadgeEl.className = "hidden";
           } else {
             idBadgeEl.className = "text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg tracking-wider";
@@ -7219,7 +7239,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (typeof html2canvas !== 'undefined') {
         html2canvas(card, { scale: 2 }).then(canvas => {
           const link = document.createElement('a');
-          link.download = `@Booker_Karta_${state.activeViewingTicket?.id || 'rezervacija'}.png`;
+          const sakrijImeFajla = state.activeViewingTicket && (jePreranoZaPonistavanje(state.activeViewingTicket).prerano || !!state.activeViewingTicket.trailCode);
+          link.download = `@Booker_Karta_${sakrijImeFajla ? 'vaucer' : (state.activeViewingTicket?.id || 'rezervacija')}.png`;
           link.href = canvas.toDataURL('image/png');
           link.click();
 
