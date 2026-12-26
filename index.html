@@ -4926,7 +4926,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             const satOtkljucavanja = `${String(h - 1).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}h`;
             return { 
               prerano: true, 
-              razlog: `⏳ Poništavanje zakazanog termina moguće je najranije 1 sat prije dolaska (od ${satOtkljucavanja}).` 
+              razlog: `⏳ Poništavanje zakazanog termina moguće je najranije 1 sat pre dolaska (od ${satOtkljucavanja}).` 
             };
           }
         }
