@@ -6419,8 +6419,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const kartaOkvirEl = document.getElementById('physical-ticket-card');
+      const titleKartaEl = document.getElementById('ticket-event-title');
       const jeTerenKarta = prepoznatTipKarte === 'teren' || !!booking.trailCode;
-      const jePokrenutaStaza = jeTerenKarta && jeIskoriscenaKarta && !jeOtkazanaKarta;
+      const vremeAktKarte = booking.scannedAt || booking.activatedAt || booking.usedAt || booking.openedAt;
+      const proslo24hOdAktivacije = vremeAktKarte
+        ? (Date.now() - new Date(vremeAktKarte).getTime() >= 24 * 60 * 60 * 1000)
+        : false;
+      const jePokrenutaStaza = jeTerenKarta && jeIskoriscenaKarta && !jeOtkazanaKarta && !proslo24hOdAktivacije;
 
       if (jeMrtvaKarta && !jePokrenutaStaza) {
         if (stampEl) stampEl.classList.remove('hidden');
@@ -6436,6 +6441,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (stampEl) stampEl.classList.add('hidden');
         if (kartaOkvirEl) {
           kartaOkvirEl.className = "border-2 border-slate-200 rounded-3xl bg-white p-4 text-left space-y-3 relative shadow-xs overflow-hidden";
+        }
+        if (titleKartaEl) {
+          titleKartaEl.className = "text-xl sm:text-2xl font-black text-slate-950 leading-tight";
         }
       }
 
@@ -8588,6 +8596,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (b.status === 'otkazano') return true;
           if (jeIstekaoRokKarte(b)) return true;
           const jeTeren = b.activityType === 'teren' || !!b.trailCode;
+          if (jeTeren && jeZavrsenaKarta(b)) {
+            const vremeAkt = b.scannedAt || b.activatedAt || b.usedAt || b.openedAt;
+            if (!vremeAkt) return false;
+            const aktMs = new Date(vremeAkt).getTime();
+            return !isNaN(aktMs) && (Date.now() - aktMs >= 24 * 60 * 60 * 1000);
+          }
           if (!jeTeren && jeZavrsenaKarta(b)) return true;
           return false;
         };
