@@ -7209,30 +7209,43 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const rezervacija = state.bookings.find(b => b.id === bookingId);
       if (!rezervacija) return;
 
-      rezervacija.status = 'otkazano';
-      rezervacija.cancelledAt = new Date().toISOString();
-
-      safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+      const otkazanoAt = new Date().toISOString();
+      let serverUspeh = true;
 
       if (state.isOnline && firebaseActive) {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId);
         try {
-          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId);
-          await updateDoc(docRef, { 
-            status: 'otkazano', 
-            cancelledAt: rezervacija.cancelledAt 
-          });
-        } catch (err) {
-          console.error("Greška pri otkazivanju na serveru:", err);
+          await deleteDoc(docRef);
+        } catch (errDelete) {
+          try {
+            await updateDoc(docRef, {
+              status: 'otkazano',
+              cancelledAt: otkazanoAt
+            });
+          } catch (errUpdate) {
+            serverUspeh = false;
+            console.error("Greška pri otkazivanju na serveru:", errDelete, errUpdate);
+            showNotification(`Otkazivanje nije uspelo na serveru (${errUpdate.code || errDelete.code || 'greška'}).`, "warning");
+            return;
+          }
         }
       }
 
-      showNotification("Rezervacija je uspešno otkazana!", "info");
-      renderUI();
+      if (!serverUspeh) return;
 
-      setTimeout(() => {
-        const modal = document.getElementById('modal-ticket');
-        if (modal) modal.classList.add('hidden');
-      }, 1200);
+      state.bookings = state.bookings.filter(b => b.id !== bookingId);
+      safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+
+      state.syncQueue = (state.syncQueue || []).filter(q => q.id !== bookingId);
+      safeStorage.setItem('edubooker_sync_queue', JSON.stringify(state.syncQueue));
+
+      let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
+      myTickets = myTickets.filter(tId => tId !== bookingId);
+      safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
+
+      showNotification("Rezervacija je uspešno otkazana i obrisana!", "info");
+      document.getElementById('modal-ticket')?.classList.add('hidden');
+      renderUI();
     };
 
     safeAddEventListener('btn-share-ticket', 'click', async () => {
