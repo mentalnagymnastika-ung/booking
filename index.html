@@ -6037,13 +6037,22 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             }
             if (badgeSubtext) badgeSubtext.innerText = "Prevucite klizač iznad da otključate broj vaučera i pokrenete igru";
           } else {
-            if (badgeMainCode) badgeMainCode.innerText = booking.id;
-            if (booking.pairedBookingId) {
-              if (badgeSubtext) {
-                badgeSubtext.innerHTML = `Zakazan termin u <strong>${booking.eventTime}h</strong> <button type="button" onclick="window.viewTicket('${booking.pairedBookingId}')" class="ml-1.5 text-indigo-700 underline font-black cursor-pointer">👉 Otvori 2. pozivnicu (${booking.pairedBookingId})</button>`;
+            if (jeIgraNaStazi && jeIskoriscenaKarta && !jeOtkazanaKarta) {
+              if (badgeTypeLabel) badgeTypeLabel.innerText = "Aktivan kod za stazu";
+              if (badgeMainCode) {
+                badgeMainCode.className = "text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all";
+                badgeMainCode.innerText = booking.id;
               }
+              if (badgeSubtext) badgeSubtext.innerText = "Unesite ovaj kod u aplikaciju Zdrava Aktivnost";
             } else {
-              if (badgeSubtext) badgeSubtext.innerText = "Rezervisana usluga / pregled";
+              if (badgeMainCode) badgeMainCode.innerText = booking.id;
+              if (booking.pairedBookingId) {
+                if (badgeSubtext) {
+                  badgeSubtext.innerHTML = `Zakazan termin u <strong>${booking.eventTime}h</strong> <button type="button" onclick="window.viewTicket('${booking.pairedBookingId}')" class="ml-1.5 text-indigo-700 underline font-black cursor-pointer">👉 Otvori 2. pozivnicu (${booking.pairedBookingId})</button>`;
+                }
+              } else {
+                if (badgeSubtext) badgeSubtext.innerText = "Rezervisana usluga / pregled";
+              }
             }
           }
         }
@@ -7069,8 +7078,18 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               topFlagEl.innerHTML = booking.status === 'otkazano' ? `🚫 Karta je otkazana` : `✓ Karta je iskorišćena`;
             }
           }
-          if (launchBtnEl) launchBtnEl.classList.add('hidden');
-        } else if (!jeAktivnaPlacenaKarta) {
+          if (launchBtnEl) {
+            if (jePokrenutaStaza) {
+              launchBtnEl.href = "https://zdrava-aktivnost.web.app/index.html";
+              launchBtnEl.classList.remove('hidden');
+              launchBtnEl.classList.add('flex');
+            } else {
+              launchBtnEl.classList.add('hidden');
+              launchBtnEl.classList.remove('flex');
+            }
+          }
+        }
+ else if (!jeAktivnaPlacenaKarta) {
           if (sliderWrapEl) sliderWrapEl.classList.add('hidden');
           if (topFlagEl) {
             topFlagEl.classList.remove('hidden');
@@ -7150,10 +7169,14 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           btnShareSmall.className = "w-16 h-11 rounded-2xl bg-slate-400 text-white font-black flex items-center justify-center opacity-60 cursor-not-allowed";
         }
         if (idBadgeEl) {
-          idBadgeEl.className = jeMrtvaKarta
-            ? "text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg tracking-wider line-through"
-            : "text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg tracking-wider";
-          idBadgeEl.innerText = jeMrtvaKarta ? `ISKORIŠĆENO (${booking.id})` : `POZIV: ${booking.paymentReference || 'ČEKA UPLATU'}`;
+          if (jePokrenutaStaza) {
+            idBadgeEl.className = "hidden";
+          } else {
+            idBadgeEl.className = jeMrtvaKarta
+              ? "text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg tracking-wider line-through"
+              : "text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg tracking-wider";
+            idBadgeEl.innerText = jeMrtvaKarta ? `ISKORIŠĆENO (${booking.id})` : `POZIV: ${booking.paymentReference || 'ČEKA UPLATU'}`;
+          }
         }
         if (trashCircleBtn) {
           const dozvoljenoBrisanje = pridruzeniEv ? pridruzeniEv.allowUserDelete === true : false;
