@@ -612,10 +612,75 @@
               <div id="spell-box-desc" class="hidden"></div>
             </div>
 
-            <!-- Digitalni link (samo za Online / PDF) -->
-            <div id="pevent-digital-box" class="hidden bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 space-y-2">
-              <label for="pevent-digital-url" class="block text-xs font-black text-sky-950 uppercase">🔗 Link za pristup (Google Meet, Zoom ili PDF) *</label>
-              <input id="pevent-digital-url" type="url" placeholder="https://meet.google.com/... ili link do PDF-a" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+            <!-- Format izdanja (samo kada je izabran PDF / Resurs) -->
+            <div id="pevent-resource-format-box" class="hidden bg-emerald-50/80 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-black text-emerald-950 uppercase tracking-wide">Format izdanja (PDF ili Štampa)</p>
+                  <p class="text-[11px] text-emerald-800 font-semibold">Izaberite da li korisnik dobija digitalni fajl ili fizičku dostavu.</p>
+                </div>
+                <select id="pevent-resource-format" onchange="window.promeniFormatIzdanjaPartner(this.value)" class="bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs font-black text-emerald-950">
+                  <option value="pdf" selected>📄 PDF / Digitalno izdanje</option>
+                  <option value="print">📦 Štampano izdanje (dostava)</option>
+                </select>
+              </div>
+              <div id="pevent-print-delivery-box" class="hidden bg-white p-3 rounded-xl border border-emerald-200 space-y-2.5">
+                <div>
+                  <label class="block text-xs font-black text-slate-800 mb-1">Grad / zona lokalne isporuke (opciono):</label>
+                  <input id="pevent-print-delivery-city" type="text" placeholder="Npr. Novi Sad (prazno = sva mesta)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-800 mb-1">Napomena o dostavi za korisnika:</label>
+                  <textarea id="pevent-print-delivery-note" rows="2" placeholder="Bićete kontaktirani na ostavljeni broj telefona radi potvrde vremena dostave." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 resize-none"></textarea>
+                </div>
+                <p class="text-[11px] font-bold text-emerald-700">Prijava za štampano izdanje automatski traži telefon, adresu i grad isporuke.</p>
+              </div>
+            </div>
+
+            <!-- 4 nezavisna prateća digitalna sadržaja -->
+            <div id="pevent-digital-addons-box" class="bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-4 space-y-3">
+              <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Prateći digitalni sadržaji (možete uključiti jedan ili više):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                  <span class="text-xs font-black text-slate-800">🎥 Online susret uživo</span>
+                  <input type="checkbox" id="ptoggle-addon-online" onchange="window.osveziDigitalneDodatkePartner()" class="w-4 h-4 rounded accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                  <span class="text-xs font-black text-slate-800">📖 PDF radna sveska</span>
+                  <input type="checkbox" id="ptoggle-addon-pdf" onchange="window.osveziDigitalneDodatkePartner()" class="w-4 h-4 rounded accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-indigo-200 cursor-pointer select-none">
+                  <span class="text-xs font-black text-slate-800">🎬 Video / Prezentacija</span>
+                  <input type="checkbox" id="ptoggle-addon-video" onchange="window.osveziDigitalneDodatkePartner()" class="w-4 h-4 rounded accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-sky-300 cursor-pointer select-none">
+                  <span class="text-xs font-black text-sky-950">🌐 Link / Web stranica</span>
+                  <input type="checkbox" id="ptoggle-addon-web" onchange="window.osveziDigitalneDodatkePartner()" class="w-4 h-4 rounded accent-sky-600" />
+                </label>
+              </div>
+
+              <div id="pbox-addon-online" class="hidden space-y-1 pt-2 border-t border-indigo-200/70">
+                <label for="pevent-online-resource-url" class="block text-xs font-black text-indigo-950 uppercase">Link za Online susret uživo (Meet, Zoom) *</label>
+                <input id="pevent-online-resource-url" type="url" placeholder="https://meet.google.com/..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div id="pbox-addon-pdf" class="hidden space-y-1 pt-2 border-t border-indigo-200/70">
+                <label for="pevent-digital-url" class="block text-xs font-black text-indigo-950 uppercase">Link za PDF radnu svesku / materijal *</label>
+                <input id="pevent-digital-url" type="url" placeholder="https://..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div id="pbox-addon-video" class="hidden space-y-1 pt-2 border-t border-indigo-200/70">
+                <label for="pevent-video-resource-url" class="block text-xs font-black text-indigo-950 uppercase">Link za Video / Prezentaciju (YouTube, Canva, MP4) *</label>
+                <input id="pevent-video-resource-url" type="url" placeholder="https://youtu.be/..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div id="pbox-addon-web" class="hidden space-y-2 pt-2 border-t border-indigo-200/70">
+                <label class="block text-xs font-black text-sky-950 uppercase">Link ka vašoj stranici ili prijavi *</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="pevent-web-resource-url" type="url" placeholder="https://..." class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-sky-500" />
+                  <input id="pevent-web-resource-label" type="text" placeholder="Tekst dugmeta (npr. OTVORI STRANICU)" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:border-sky-500" />
+                </div>
+              </div>
             </div>
 
             <!-- Opcioni Story slajdovi / Video -->
@@ -1074,12 +1139,14 @@
           </div>
         </div>
 
-        <div class="relative bg-white border-t border-slate-950 px-4 pt-4 pb-4 space-y-3">
+        <div class="relative bg-white border-t border-slate-200 px-4 pt-4 pb-4 space-y-3">
           <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-            <span class="inline-block text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-slate-950 text-white">Otvoreno za sve • Članovi</span>
+            <span class="inline-block text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">Otvoreno za sve • Članovi</span>
           </div>
-          <div class="flex items-center gap-2 pt-1">
-            <span class="text-xs font-black bg-slate-800 text-white px-2 py-0.5 rounded-lg">#01</span>
+          <div class="flex items-center gap-2.5 pt-1">
+            <span class="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+              <span class="w-4 h-4 rounded-full bg-rose-500"></span>
+            </span>
             <h4 id="homepage-preview-title" class="text-lg font-black text-slate-950 leading-tight line-clamp-2">Naziv vaše ponude</h4>
           </div>
           <div class="border-2 border-indigo-400/80 rounded-full p-1 grid grid-cols-2 items-center gap-1">
@@ -2025,7 +2092,40 @@
     // =========================================================================
     // INSTAGRAM-STIL ČAROBNJAK (7 KORAKA: NAVIGACIJA, VALIDACIJA I PREGLED)
     // =========================================================================
-    window.iscrtajKarticeKoraka1 = function(zeljeniTip = null, zeljenaOblast = null) {
+    window.normalizujGitHubPdfLinkPartner = function(url) {
+      if (!url) return '';
+      let cistUrl = String(url).trim();
+      if (cistUrl.includes('github.com/') && !cistUrl.includes('/releases/')) {
+        cistUrl = cistUrl
+          .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+          .replace('http://github.com/', 'https://raw.githubusercontent.com/')
+          .replace('/blob/', '/');
+      }
+      return cistUrl;
+    };
+
+    window.osveziDigitalneDodatkePartner = function() {
+      const imaOnline = document.getElementById('ptoggle-addon-online')?.checked === true;
+      const imaPdf = document.getElementById('ptoggle-addon-pdf')?.checked === true;
+      const imaVideo = document.getElementById('ptoggle-addon-video')?.checked === true;
+      const imaWeb = document.getElementById('ptoggle-addon-web')?.checked === true;
+      document.getElementById('pbox-addon-online')?.classList.toggle('hidden', !imaOnline);
+      document.getElementById('pbox-addon-pdf')?.classList.toggle('hidden', !imaPdf);
+      document.getElementById('pbox-addon-video')?.classList.toggle('hidden', !imaVideo);
+      document.getElementById('pbox-addon-web')?.classList.toggle('hidden', !imaWeb);
+    };
+
+    window.promeniFormatIzdanjaPartner = function(format, autoUgasiPdf = true) {
+      const jeStampa = format === 'print';
+      document.getElementById('pevent-print-delivery-box')?.classList.toggle('hidden', !jeStampa);
+      if (autoUgasiPdf) {
+        const cbPdf = document.getElementById('ptoggle-addon-pdf');
+        if (cbPdf) cbPdf.checked = !jeStampa;
+        window.osveziDigitalneDodatkePartner();
+      }
+    };
+
+    window.iscrtajKarticeKoraka1 = function(zeljeniTip = null, zeljenaOblast = null, autoPodesiDodatke = true) {
       const partner = state.activePartner || {};
       const dozvoljeniTipoviIds = (Array.isArray(partner.allowedActivityTypes) && partner.allowedActivityTypes.length > 0)
         ? partner.allowedActivityTypes
@@ -2080,10 +2180,20 @@
       }
       if (subSec) subSec.classList.toggle('hidden', opcijeOblasti.length === 0);
 
-      const dBox = document.getElementById('pevent-digital-box');
-      if (dBox) {
-        const trebaLink = izabraniTip === 'online' || izabraniTip === 'digitalni_resurs';
-        dBox.classList.toggle('hidden', !trebaLink);
+      const jeResurs = izabraniTip === 'digitalni_resurs';
+      document.getElementById('pevent-resource-format-box')?.classList.toggle('hidden', !jeResurs);
+      if (jeResurs) {
+        const fmt = document.getElementById('pevent-resource-format')?.value || 'pdf';
+        window.promeniFormatIzdanjaPartner(fmt, false);
+      }
+
+      if (autoPodesiDodatke) {
+        const fmt = document.getElementById('pevent-resource-format')?.value || 'pdf';
+        const cbOn = document.getElementById('ptoggle-addon-online');
+        const cbPdf = document.getElementById('ptoggle-addon-pdf');
+        if (cbOn) cbOn.checked = izabraniTip === 'online';
+        if (cbPdf) cbPdf.checked = jeResurs && fmt !== 'print';
+        window.osveziDigitalneDodatkePartner();
       }
     };
 
@@ -2201,11 +2311,29 @@
           document.getElementById('pevent-description')?.focus();
           return false;
         }
-        const tip = document.getElementById('pevent-activity-type')?.value;
-        const url = (document.getElementById('pevent-digital-url')?.value || '').trim();
-        if ((tip === 'online' || tip === 'digitalni_resurs') && !url) {
-          showNotification("Unesite link za Online susret ili PDF materijal.", "warning");
+        const imaOnline = document.getElementById('ptoggle-addon-online')?.checked === true;
+        const imaPdf = document.getElementById('ptoggle-addon-pdf')?.checked === true;
+        const imaVideo = document.getElementById('ptoggle-addon-video')?.checked === true;
+        const imaWeb = document.getElementById('ptoggle-addon-web')?.checked === true;
+
+        if (imaOnline && !(document.getElementById('pevent-online-resource-url')?.value || '').trim()) {
+          showNotification("Unesite link za Online susret uživo.", "warning");
+          document.getElementById('pevent-online-resource-url')?.focus();
+          return false;
+        }
+        if (imaPdf && !(document.getElementById('pevent-digital-url')?.value || '').trim()) {
+          showNotification("Unesite link za PDF materijal.", "warning");
           document.getElementById('pevent-digital-url')?.focus();
+          return false;
+        }
+        if (imaVideo && !(document.getElementById('pevent-video-resource-url')?.value || '').trim()) {
+          showNotification("Unesite link za Video ili Prezentaciju.", "warning");
+          document.getElementById('pevent-video-resource-url')?.focus();
+          return false;
+        }
+        if (imaWeb && !(document.getElementById('pevent-web-resource-url')?.value || '').trim()) {
+          showNotification("Unesite adresu web stranice.", "warning");
+          document.getElementById('pevent-web-resource-url')?.focus();
           return false;
         }
       } else if (korak === 4) {
@@ -3104,7 +3232,14 @@
       document.getElementById('pbox-edit-single-date-time')?.classList.add('hidden');
       document.getElementById('pstory-builder-body')?.classList.add('hidden');
 
-      window.iscrtajKarticeKoraka1();
+      if (document.getElementById('pevent-resource-format')) document.getElementById('pevent-resource-format').value = 'pdf';
+      if (document.getElementById('pevent-print-delivery-city')) document.getElementById('pevent-print-delivery-city').value = '';
+      if (document.getElementById('pevent-print-delivery-note')) document.getElementById('pevent-print-delivery-note').value = '';
+      ['ptoggle-addon-online', 'ptoggle-addon-pdf', 'ptoggle-addon-video', 'ptoggle-addon-web'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = false;
+      });
+      window.iscrtajKarticeKoraka1(null, null, true);
       window.promeniRezimDatumaPartner('period_total');
       window.prikaziKorakWizarda(1);
       document.getElementById('modal-partner-event').classList.remove('hidden');
@@ -3140,7 +3275,27 @@
       document.getElementById('pevent-member-price').value = ev.memberPrice ?? '';
       document.getElementById('pevent-promo-1plus1').checked = ev.hasPromo1plus1 === true;
       if (document.getElementById('pevent-service-max-qty')) document.getElementById('pevent-service-max-qty').value = String(ev.serviceMaxQty || 1);
-      document.getElementById('pevent-digital-url').value = ev.digitalUrl || '';
+      const sacuvaniFormat = ev.resourceFormat || 'pdf';
+      const jeStampano = sacuvaniFormat === 'print';
+      const imaOnlineSacuvano = ev.hasOnlineAddon === true || ev.activityType === 'online' || !!ev.onlineResourceUrl;
+      const imaPdfSacuvano = ev.hasPdfAddon === true || (ev.activityType === 'digitalni_resurs' && !jeStampano) || (!!ev.digitalUrl && !imaOnlineSacuvano);
+      const imaVideoSacuvano = ev.hasVideoAddon === true || !!ev.videoResourceUrl;
+      const imaWebSacuvano = ev.hasWebAddon === true || !!ev.webResourceUrl;
+
+      if (document.getElementById('pevent-resource-format')) document.getElementById('pevent-resource-format').value = sacuvaniFormat;
+      if (document.getElementById('pevent-print-delivery-city')) document.getElementById('pevent-print-delivery-city').value = ev.printDeliveryCity || '';
+      if (document.getElementById('pevent-print-delivery-note')) document.getElementById('pevent-print-delivery-note').value = ev.printDeliveryNote || '';
+      if (document.getElementById('ptoggle-addon-online')) document.getElementById('ptoggle-addon-online').checked = imaOnlineSacuvano;
+      if (document.getElementById('ptoggle-addon-pdf')) document.getElementById('ptoggle-addon-pdf').checked = imaPdfSacuvano;
+      if (document.getElementById('ptoggle-addon-video')) document.getElementById('ptoggle-addon-video').checked = imaVideoSacuvano;
+      if (document.getElementById('ptoggle-addon-web')) document.getElementById('ptoggle-addon-web').checked = imaWebSacuvano;
+
+      const sacuvaniOnlineUrl = ev.onlineResourceUrl || (imaOnlineSacuvano && !ev.hasPdfAddon ? (ev.digitalUrl || '') : '');
+      if (document.getElementById('pevent-online-resource-url')) document.getElementById('pevent-online-resource-url').value = sacuvaniOnlineUrl;
+      document.getElementById('pevent-digital-url').value = imaPdfSacuvano ? (ev.digitalUrl || '') : '';
+      if (document.getElementById('pevent-video-resource-url')) document.getElementById('pevent-video-resource-url').value = ev.videoResourceUrl || '';
+      if (document.getElementById('pevent-web-resource-url')) document.getElementById('pevent-web-resource-url').value = ev.webResourceUrl || '';
+      if (document.getElementById('pevent-web-resource-label')) document.getElementById('pevent-web-resource-label').value = ev.webResourceLabel || '';
       document.getElementById('pevent-location').value = ev.location || '';
       document.getElementById('pevent-instructor-phone').value = ev.instructorPhone || '';
       document.getElementById('pevent-start-date').value = ev.startDate || ev.date || '';
@@ -3159,7 +3314,9 @@
       window.partnerPeriodRaspored = schedMode === 'period_total' ? sacuvaniRaspored : {};
       document.getElementById('pbox-edit-single-date-time')?.classList.add('hidden');
 
-      window.iscrtajKarticeKoraka1(ev.activityType || 'individualno', ev.subCategory || null);
+      window.iscrtajKarticeKoraka1(ev.activityType || 'individualno', ev.subCategory || null, false);
+      window.promeniFormatIzdanjaPartner(sacuvaniFormat, false);
+      window.osveziDigitalneDodatkePartner();
       window.promeniRezimDatumaPartner(schedMode);
       window.prikaziKorakWizarda(1);
       document.getElementById('modal-partner-event').classList.remove('hidden');
@@ -3226,6 +3383,41 @@
         });
 
         const izabraniTip = document.getElementById('pevent-activity-type').value;
+        const izabranaOblast = document.getElementById('pevent-sub-category').value;
+        const dozvoljeniTipovi = state.activePartner.allowedActivityTypes;
+        const dozvoljeneOblasti = state.activePartner.allowedSubCategories;
+        if (Array.isArray(dozvoljeniTipovi) && dozvoljeniTipovi.length > 0 && !dozvoljeniTipovi.includes(izabraniTip)) {
+          showNotification("Izabrani tip usluge nije dodeljen vašem nalogu.", "warning");
+          return;
+        }
+        if (Array.isArray(dozvoljeneOblasti) && dozvoljeneOblasti.length > 0 && !dozvoljeneOblasti.includes(izabranaOblast)) {
+          showNotification("Izabrana oblast kataloga nije dodeljena vašem nalogu.", "warning");
+          return;
+        }
+
+        const hasOnlineAddon = document.getElementById('ptoggle-addon-online')?.checked === true;
+        const hasPdfAddon = document.getElementById('ptoggle-addon-pdf')?.checked === true;
+        const hasVideoAddon = document.getElementById('ptoggle-addon-video')?.checked === true;
+        const hasWebAddon = document.getElementById('ptoggle-addon-web')?.checked === true;
+        const resourceFormat = izabraniTip === 'digitalni_resurs'
+          ? (document.getElementById('pevent-resource-format')?.value || 'pdf')
+          : 'pdf';
+        const jeStampa = izabraniTip === 'digitalni_resurs' && resourceFormat === 'print';
+        const onlineResourceUrl = hasOnlineAddon ? (document.getElementById('pevent-online-resource-url')?.value.trim() || '') : '';
+        const pdfUrl = hasPdfAddon ? window.normalizujGitHubPdfLinkPartner(document.getElementById('pevent-digital-url')?.value || '') : '';
+
+        const postojecaPoljaForme = postojeci.formFields || {
+          name: 'required',
+          email: 'required',
+          phone: 'optional',
+          address: false,
+          school: false,
+          class: false
+        };
+        const formFields = jeStampa
+          ? { ...postojecaPoljaForme, name: 'required', email: 'required', phone: 'required', address: 'required' }
+          : postojecaPoljaForme;
+
         const eventData = {
           ...postojeci,
           id: eventId,
@@ -3237,7 +3429,8 @@
           projectBonusMode: postojeci.projectBonusMode || 'none',
           projectBonusLimit: postojeci.projectBonusLimit || 10,
           activityType: izabraniTip,
-          subCategory: document.getElementById('pevent-sub-category').value,
+          subCategory: izabranaOblast,
+          formFields,
           ordinalNumber: String(document.getElementById('pevent-ordinal').value || 1).padStart(2, '0'),
           title: document.getElementById('pevent-title').value.trim(),
           description: document.getElementById('pevent-description').value.trim(),
@@ -3245,9 +3438,18 @@
           price: parseFloat(document.getElementById('pevent-price').value) || 0,
           memberPrice: memberPrice,
           hasPromo1plus1: document.getElementById('pevent-promo-1plus1').checked === true,
-          hasOnlineAddon: izabraniTip === 'online',
-          hasPdfAddon: izabraniTip === 'digitalni_resurs',
-          digitalUrl: document.getElementById('pevent-digital-url').value.trim(),
+          hasOnlineAddon,
+          hasPdfAddon,
+          hasVideoAddon,
+          hasWebAddon,
+          resourceFormat,
+          printDeliveryCity: jeStampa ? (document.getElementById('pevent-print-delivery-city')?.value.trim() || '') : '',
+          printDeliveryNote: jeStampa ? (document.getElementById('pevent-print-delivery-note')?.value.trim() || '') : '',
+          onlineResourceUrl,
+          digitalUrl: pdfUrl || onlineResourceUrl,
+          videoResourceUrl: hasVideoAddon ? (document.getElementById('pevent-video-resource-url')?.value.trim() || '') : '',
+          webResourceUrl: hasWebAddon ? (document.getElementById('pevent-web-resource-url')?.value.trim() || '') : '',
+          webResourceLabel: hasWebAddon ? (document.getElementById('pevent-web-resource-label')?.value.trim() || '') : '',
           videoUrl: document.getElementById('pevent-video-url')?.value.trim() || '',
           storySlides: storySlides,
           location: document.getElementById('pevent-location').value.trim(),
@@ -3376,6 +3578,11 @@
     window.potvrdiUplatuPartnera = async function(bookingId) {
       const b = state.bookings.find(x => x.id === bookingId);
       if (!b) return;
+      const pripadaPartneru = state.events.some(e => e.id === b.eventId && e.category === state.activePartner?.id);
+      if (!pripadaPartneru) {
+        showNotification("Nemate ovlašćenje za izmenu ove prijave.", "warning");
+        return;
+      }
       const novoPlaceno = !b.isPaid;
       let dodeljenBroj = b.memberCode || '';
 
@@ -3923,6 +4130,11 @@
     window.potvrdiUlazPartner = async function(bookingId) {
       const b = state.bookings.find(x => x.id === bookingId);
       if (!b) return;
+      const pripadaPartneru = state.events.some(e => e.id === b.eventId && e.category === state.activePartner?.id);
+      if (!pripadaPartneru) {
+        showNotification("Ova karta ne pripada vašim ponudama.", "warning");
+        return;
+      }
       const maxUlaza = b.ticketsCount || 1;
       const novoSkenirano = Math.min(maxUlaza, (b.scannedCount || 0) + 1);
       const noviStatus = novoSkenirano >= maxUlaza ? 'iskorišćena' : 'delimično';
