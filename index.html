@@ -5997,10 +5997,18 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           const stazaPokrenuta = jeIskoriscenaKarta && !jeOtkazanaKarta;
           if (badgeTypeLabel) badgeTypeLabel.innerText = stazaPokrenuta ? "Aktivan kod za stazu" : "VIP Vaučer za stazu";
           if (badgeMainCode) {
-            badgeMainCode.className = stazaPokrenuta
-              ? "text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all"
-              : "text-xl sm:text-2xl font-black text-slate-700 tracking-wide";
-            badgeMainCode.innerText = stazaPokrenuta ? booking.id : "🔒 PREVUCI ZA KOD";
+            if (stazaPokrenuta) {
+              badgeMainCode.className = "flex items-center justify-center gap-2.5 flex-wrap";
+              badgeMainCode.innerHTML = `
+                <span class="text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all">${booking.id}</span>
+                <button type="button" onclick="window.kopirajKodStaze('${booking.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1">
+                  <span>📋</span> <span>Kopiraj</span>
+                </button>
+              `;
+            } else {
+              badgeMainCode.className = "text-xl sm:text-2xl font-black text-slate-700 tracking-wide";
+              badgeMainCode.innerText = "🔒 PREVUCI ZA KOD";
+            }
           }
           const brojMesta = booking.ticketsCount || 1;
           const pkg = booking.packageType || brojMesta;
@@ -6010,7 +6018,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
           if (badgeSubtext) {
             badgeSubtext.innerText = stazaPokrenuta
-              ? `${paketOpis} • Staza je otključana i spremna za igru`
+              ? "Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj."
               : `${paketOpis} • Prevucite klizač iznad za kod i start avanture`;
           }
         } else if (tipAktivnosti === 'digitalni_resurs') {
@@ -6040,10 +6048,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             if (jeIgraNaStazi && jeIskoriscenaKarta && !jeOtkazanaKarta) {
               if (badgeTypeLabel) badgeTypeLabel.innerText = "Aktivan kod za stazu";
               if (badgeMainCode) {
-                badgeMainCode.className = "text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all";
-                badgeMainCode.innerText = booking.id;
+                badgeMainCode.className = "flex items-center justify-center gap-2.5 flex-wrap";
+                badgeMainCode.innerHTML = `
+                  <span class="text-3xl sm:text-4xl font-mono font-black text-emerald-800 tracking-wider select-all">${booking.id}</span>
+                  <button type="button" onclick="window.kopirajKodStaze('${booking.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1">
+                    <span>📋</span> <span>Kopiraj</span>
+                  </button>
+                `;
               }
-              if (badgeSubtext) badgeSubtext.innerText = "Unesite ovaj kod u aplikaciju Zdrava Aktivnost";
+              if (badgeSubtext) badgeSubtext.innerText = "Kopiraj ovaj kod, pokreni aplikaciju preko dugmeta ispod i u delu VIP nalepi ovaj broj.";
             } else {
               if (badgeMainCode) badgeMainCode.innerText = booking.id;
               if (booking.pairedBookingId) {
@@ -7248,6 +7261,38 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (brojPokusaja > 25) clearInterval(tajmerPoklona);
       }, 400);
     })();
+
+        window.kopirajKodStaze = function(kod) {
+      if (!kod) return;
+      const uspeh = () => showNotification(`Kod ${kod} je kopiran! Otvorite aplikaciju i nalepite ga u delu VIP.`, "success");
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(kod).then(uspeh).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = kod;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          uspeh();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = kod;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        uspeh();
+      }
+    };
+
 
     window.viewTicket = function(bookingId) {
       const b = state.bookings.find(bk => bk.id === bookingId);
