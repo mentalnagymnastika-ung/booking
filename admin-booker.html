@@ -3127,9 +3127,15 @@
     };
 
     window.obrisiClana = async function(card) {
-      if (!confirm(`Obrisati člana ${card}?`)) return;
+      if (!confirm(`Obrisati člana ${card} i sve njegove preuzete karte?`)) return;
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', card));
-      showNotification("Član je obrisan", "info");
+      const karteClana = (state.bookings || []).filter(b =>
+        b.memberCode && String(b.memberCode).toUpperCase().trim() === String(card).toUpperCase().trim()
+      );
+      for (const k of karteClana) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', k.id)).catch(() => {});
+      }
+      showNotification(`Član ${card} i njegove preuzete karte (${karteClana.length}) su obrisani.`, "info");
     };
 
     window.proveriStatusClanaZaAdmin = function(clanObj) {
