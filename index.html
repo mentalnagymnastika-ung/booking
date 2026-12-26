@@ -2042,6 +2042,22 @@
       };
     };
 
+       window.jeTerminProsaoDanas = function(datumIso, vremeStr) {
+      if (!datumIso) return false;
+      const sad = new Date();
+      const danasIso = `${sad.getFullYear()}-${String(sad.getMonth() + 1).padStart(2, '0')}-${String(sad.getDate()).padStart(2, '0')}`;
+      if (datumIso < danasIso) return true;
+      if (datumIso > danasIso) return false;
+
+      const cistoVreme = String(vremeStr || '').replace(/h$/i, '').trim();
+      if (!cistoVreme.includes(':')) return false;
+      const [h, m] = cistoVreme.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return false;
+
+      const terminDatum = new Date(sad.getFullYear(), sad.getMonth(), sad.getDate(), h, m, 0, 0);
+      return terminDatum.getTime() <= sad.getTime();
+    };
+
     window.izracunajSlobodnaMestaPonude = function(evt, izabraniDatumIso = '') {
       if (!evt) return 0;
       const mode = evt.scheduleMode || 'period_total';
@@ -2051,7 +2067,7 @@
       const uzmiKapacitetZaDan = (dt) => {
         const danObj = mapaCustom ? mapaCustom[dt] : null;
         if (danObj && Array.isArray(danObj.slotObjects) && danObj.slotObjects.length > 0) {
-          const otvoreniBroj = danObj.slotObjects.filter(s => s && s.status === 'open').length;
+          const otvoreniBroj = danObj.slotObjects.filter(s => s && s.status === 'open' && !window.jeTerminProsaoDanas(dt, s.time)).length;
           if (otvoreniBroj === 0) return 0;
           if (mode === 'period_total' || danObj.slotObjects.length > 1 || evt.activityType === 'individualno') {
             return otvoreniBroj;
@@ -2059,9 +2075,10 @@
           return Number(evt.totalSeats || 1);
         }
         if (danObj && Array.isArray(danObj.slots)) {
-          if (danObj.slots.length === 0) return 0;
+          const validniSlotovi = danObj.slots.filter(t => !window.jeTerminProsaoDanas(dt, t));
+          if (validniSlotovi.length === 0) return 0;
           if (mode === 'period_total' || danObj.slots.length > 1 || evt.activityType === 'individualno') {
-            return danObj.slots.length;
+            return validniSlotovi.length;
           }
           return Number(evt.totalSeats || 1);
         }
@@ -3174,11 +3191,21 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         window.izabraniTerminiNiz = [];
 
         containerTime.innerHTML = slotovi.map(slot => {
+          const jeProslo = window.jeTerminProsaoDanas(izabraniDan, slot);
           const jePlaceno = placeniTermini.has(slot);
           const jeNaCekanju = !jePlaceno && naCekanjuTermini.has(slot);
-          const nijeDostupno = jePlaceno || jeNaCekanju;
+          const nijeDostupno = jeProslo || jePlaceno || jeNaCekanju;
 
           if (!nijeDostupno) slobodnaVremena.push(slot);
+
+          if (jeProslo) {
+            return `
+              <div class="py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-100 border border-slate-200 text-slate-400 select-none flex flex-col items-center justify-center opacity-70" title="Vreme za ovaj termin je prošlo">
+                <span class="line-through">${slot}h</span>
+                <span class="text-[9px] font-black text-slate-500 uppercase tracking-wider mt-0.5">Prošlo</span>
+              </div>
+            `;
+          }
 
           if (jePlaceno) {
             return `
@@ -4271,6 +4298,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         }
         if (event.activityType === 'individualno' && qty === 2 && (!window.izabraniTerminiNiz || window.izabraniTerminiNiz.length < 2)) {
           showNotification("Za 2 pregleda/usluge morate izabrati 2 različita vremena termina u kalendaru!", "warning");
+          return;
+        }
+        const terminiZaProveruVremena = (window.izabraniTerminiNiz && window.izabraniTerminiNiz.length > 0)
+          ? window.izabraniTerminiNiz
+          : [izabranoVreme];
+        if (terminiZaProveruVremena.some(t => window.jeTerminProsaoDanas(tacanDatumTermina, t))) {
+          showNotification("Vreme za izabrani termin je već prošlo. Molimo izaberite drugi termin ili dan.", "warning");
+          if (typeof window.azurirajPrikazTerminaSatnice === 'function') {
+            window.azurirajPrikazTerminaSatnice();
+          }
           return;
         }
       }
