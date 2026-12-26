@@ -3092,10 +3092,19 @@
 
       const GRANICA_DANA = 30;
       const granicaMs = Date.now() - (GRANICA_DANA * 86400000);
+      const granicaOtkazanoMs = Date.now() - (48 * 60 * 60 * 1000);
       const dogadjajiMapa = new Map(state.events.map(e => [e.id, e]));
       let obrisano = 0;
 
       for (const b of state.bookings) {
+        if (b.status === 'otkazano') {
+          const vremeOtkaza = new Date(b.cancelledAt || b.timestamp || 0).getTime();
+          if (!isNaN(vremeOtkaza) && vremeOtkaza > 0 && vremeOtkaza < granicaOtkazanoMs) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', b.id)).catch(() => {});
+            obrisano++;
+          }
+          continue;
+        }
         if (b.activityType === 'uclanjenje') continue;
         const ev = dogadjajiMapa.get(b.eventId);
         const referentniDatumStr = (ev && (ev.endDate || ev.startDate || ev.date)) || b.eventDate;
