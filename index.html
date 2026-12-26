@@ -8356,21 +8356,30 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const mojEmail = (state.googleUser && !state.googleUser.isAnonymous && state.googleUser.email)
           ? state.googleUser.email.toLowerCase().trim()
           : '';
-        const mojeClanskeKartice = new Set();
-        if (mojEmail) {
-          state.membersList.forEach(m => {
-            if (m.email && m.email.toLowerCase().trim() === mojEmail && m.card) {
-              mojeClanskeKartice.add(String(m.card).toUpperCase().trim());
-            }
-          });
-        }
+        const aktivniMojiClanovi = mojEmail
+          ? (state.membersList || [])
+              .filter(m => m.email && m.email.toLowerCase().trim() === mojEmail && m.card)
+              .slice(0, 3)
+          : [];
+        const mojeClanskeKartice = new Set(aktivniMojiClanovi.map(m => String(m.card).toUpperCase().trim()));
+        const dozvoljenaImenaClanova = new Set(aktivniMojiClanovi.map(m => (m.firstName || '').trim().toLowerCase()).filter(Boolean));
 
         const mojeDozvoljeneKarte = state.bookings.filter(b => {
           const nijePrebacenoDrugde = !b.activeDeviceId || b.activeDeviceId === mojUredjajId;
           const poklapaEmail = mojEmail && b.email && b.email.toLowerCase().trim() === mojEmail;
-          const poklapaClanskiBroj = mojEmail && b.memberCode && mojeClanskeKartice.has(String(b.memberCode).toUpperCase().trim());
+          const kodKarte = String(b.memberCode || '').toUpperCase().trim();
+          const poklapaClanskiBroj = mojEmail && kodKarte && mojeClanskeKartice.has(kodKarte);
           const poklapaLokalniSpisak = savedTicketIds.includes(b.id) && nijePrebacenoDrugde;
-          return poklapaEmail || poklapaClanskiBroj || poklapaLokalniSpisak;
+
+          if (mojEmail) {
+            if (aktivniMojiClanovi.length > 0) {
+              const imeKarte = (b.firstName || '').trim().toLowerCase();
+              const jeBezKarticeZaAktivnog = poklapaEmail && !kodKarte && dozvoljenaImenaClanova.has(imeKarte);
+              return poklapaClanskiBroj || jeBezKarticeZaAktivnog;
+            }
+            return poklapaEmail;
+          }
+          return poklapaLokalniSpisak;
         });
 
         if (filterPojam) {
@@ -8412,7 +8421,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             });
           }
         });
-        const listaVlasnika = Array.from(mapaVlasnika.values());
+        const listaVlasnika = Array.from(mapaVlasnika.values()).slice(0, 3);
 
         if (listaVlasnika.length > 0 && !mapaVlasnika.has(window.izabraniVlasnikNovcanika)) {
           window.izabraniVlasnikNovcanika = listaVlasnika[0].kljuc;
