@@ -1393,18 +1393,18 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-black text-slate-800 mb-1">Ime deteta *</label>
+            <label class="block text-xs font-black text-slate-800 mb-1">Ime *</label>
             <input id="central-first-name" type="text" required placeholder="Ime" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-black text-slate-800 mb-1">Prezime deteta *</label>
+            <label class="block text-xs font-black text-slate-800 mb-1">Prezime *</label>
             <input id="central-last-name" type="text" required placeholder="Prezime" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-black text-slate-800 mb-1">Email roditelja (za dostavu kartice) *</label>
-          <input id="central-email" type="email" required placeholder="roditelj@email.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          <label class="block text-xs font-black text-slate-800 mb-1">Email (za dostavu) *</label>
+          <input id="central-email" type="email" required placeholder="vas@email.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -5905,7 +5905,40 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       renderUI();
     };
 
+        window.sacuvajClanskuKarticuUNovcanik = async function() {
+      const karta = state.activeViewingTicket;
+      if (!karta || !karta.id) return;
 
+      karta.savedToWallet = true;
+      if (!state.bookings.some(b => b.id === karta.id)) {
+        state.bookings = [karta, ...state.bookings];
+      } else {
+        state.bookings = state.bookings.map(b => b.id === karta.id ? { ...b, savedToWallet: true } : b);
+      }
+      safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+
+      let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
+      if (!myTickets.includes(karta.id)) {
+        myTickets.push(karta.id);
+        safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
+      }
+
+      if (state.isOnline && firebaseActive) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', karta.id), karta, { merge: true });
+        } catch (err) {
+          console.warn("Greška pri čuvanju kartice u novčanik:", err);
+        }
+      }
+
+      const btn = document.getElementById('btn-save-card-to-wallet');
+      if (btn) {
+        btn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-black transition bg-emerald-100 text-emerald-900 border border-emerald-300";
+        btn.innerText = "✓ Kartica je sačuvana u novčaniku (@B)";
+      }
+      showNotification("Članska kartica je sačuvana u vašem novčaniku (@B)!", "success");
+      renderUI();
+    };
 
     function openTicketModal(booking) {
       state.activeViewingTicket = booking;
@@ -6660,8 +6693,19 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             codeEl.innerText = izdatiBroj;
           }
           if (subEl) {
-            subEl.className = "text-xs font-bold text-emerald-800 pt-1";
-            subEl.innerText = `Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih ${brojDanaClanarine} dana!`;
+            const sacuvaneKarteIds = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
+            const vecUNovcaniku = sacuvaneKarteIds.includes(booking.id) && state.bookings.some(x => x.id === booking.id && x.savedToWallet === true);
+            const tekstOpisa = booking.eventId === 'PROJEKTNI_CLAN_UMG'
+              ? 'Sa ovim brojem možete koristiti sve projektne programe i pogodnosti na @Bookeru.'
+              : `Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih ${brojDanaClanarine} dana!`;
+
+            subEl.className = "text-xs font-bold text-emerald-800 pt-1 space-y-2.5";
+            subEl.innerHTML = `
+              <span class="block">${tekstOpisa}</span>
+              <button type="button" id="btn-save-card-to-wallet" onclick="window.sacuvajClanskuKarticuUNovcanik()" class="w-full py-2.5 px-4 rounded-xl text-xs font-black transition cursor-pointer ${vecUNovcaniku ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'}">
+                ${vecUNovcaniku ? '✓ Kartica je sačuvana u novčaniku (@B)' : '📥 Sačuvaj karticu u novčanik (@B)'}
+              </button>
+            `;
           }
         }
       } else if (jeKartaZagonetneSobe) {
