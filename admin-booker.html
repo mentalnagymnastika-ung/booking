@@ -3080,6 +3080,61 @@
 
     };
 
+        window.izdajProjektnuKarticuIzPrijave = async function(bookingId) {
+      const b = state.bookings.find(x => x.id === bookingId);
+      if (!b) return;
+
+      const cistEmail = (b.email || '').trim();
+      if (!cistEmail || !cistEmail.includes('@')) {
+        showNotification('Prijava nema ispravnu email adresu.', 'warning');
+        return;
+      }
+
+      const postojeci = state.membersList.find(m => m.email && m.email.toLowerCase().trim() === cistEmail.toLowerCase());
+      if (postojeci) {
+        showNotification(`Ovaj email već ima člansku karticu (${postojeci.card}).`, 'info');
+        renderUI();
+        return;
+      }
+
+      // Automatski sledeći slobodni članski broj (npr. 2611116)
+      const numerickiBrojevi = state.membersList
+        .map(m => parseInt(String(m.card || '').replace(/\D/g, ''), 10))
+        .filter(n => !isNaN(n) && n >= 2600000);
+      const sledeciBroj = String(numerickiBrojevi.length > 0 ? Math.max(...numerickiBrojevi) + 1 : 2610001);
+
+      const danas = new Date();
+      const datumDanas = `${String(danas.getDate()).padStart(2, '0')}.${String(danas.getMonth() + 1).padStart(2, '0')}.${danas.getFullYear()}.`;
+
+      const noviClan = {
+        card: sledeciBroj,
+        firstName: (b.firstName || 'Polaznik').trim(),
+        lastName: (b.lastName || '').trim(),
+        email: cistEmail,
+        phone: (b.phone && b.phone !== 'Nije uneto') ? b.phone.trim() : 'Članska evidencija',
+        group: b.eventTitle ? `Projektni: ${b.eventTitle}` : 'Projektni član',
+        joinedDate: datumDanas,
+        validUntil: '',
+        membershipStatus: 'registrovan_saglasnost',
+        sourceBookingId: b.id,
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', sledeciBroj), noviClan);
+        state.membersList.unshift(noviClan);
+        if (typeof window.posaljiKarticePrekoGoogleSkripte === 'function') {
+          await window.posaljiKarticePrekoGoogleSkripte([noviClan]);
+        }
+        showNotification(`Izdata i poslata projektna kartica ${sledeciBroj} na ${cistEmail}.`, 'success');
+        renderUI();
+      } catch (err) {
+        console.error('Greška pri izdavanju projektne kartice:', err);
+        showNotification('Greška pri upisu kartice u bazu.', 'error');
+      }
+    };
+
+
     window.obrisiKartuTrajno = async function(id) {
       if (!confirm(`Trajno obrisati rezervaciju ${id}?`)) return;
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id));
@@ -5633,6 +5688,7 @@ window.vremeUMinute24h = function(str) {
           list = list.filter(b =>
             (b.id && b.id.toLowerCase().includes(q)) ||
             `${b.firstName} ${b.lastName}`.toLowerCase().includes(q) ||
+            (b.email && b.email.toLowerCase().includes(q)) ||
             (b.eventTitle && b.eventTitle.toLowerCase().includes(q)) ||
             (b.memberCode && String(b.memberCode).toLowerCase().includes(q))
           );
@@ -5644,14 +5700,29 @@ window.vremeUMinute24h = function(str) {
         } else {
           prijaveBody.innerHTML = list.map(b => {
             const placeno = b.isPaid || b.paymentType === 'clanarina_pokriveno' || (b.totalPrice || 0) === 0;
+            const cistEmail = (b.email && b.email !== 'Nije uneto' && b.email !== 'Članska evidencija' && b.email.includes('@')) ? b.email.trim() : '';
+            const imaPravoNaBonus = b.memberRole && b.memberRole.includes('Projektni član');
+            const vecPostojiClan = cistEmail
+              ? state.membersList.find(m => m.email && m.email.toLowerCase().trim() === cistEmail.toLowerCase())
+              : null;
+
             return `
               <tr class="hover:bg-slate-50">
                 <td class="py-3 px-4 font-mono font-black text-indigo-700 text-xs">${b.id}<span class="block text-[10px] text-slate-400 font-sans">${b.eventDate}</span></td>
-                <td class="py-3 px-4 font-black text-slate-900 text-xs">${b.firstName} ${b.lastName}<span class="block font-normal text-slate-500">${b.phone || ''}</span></td>
+                <td class="py-3 px-4 font-black text-slate-900 text-xs">
+                  ${b.firstName} ${b.lastName}
+                  ${b.phone && b.phone !== 'Nije uneto' ? `<span class="block font-normal text-slate-500">${b.phone}</span>` : ''}
+                  ${cistEmail ? `<span class="block font-normal text-indigo-600">${cistEmail}</span>` : ''}
+                  ${imaPravoNaBonus ? (vecPostojiClan
+                    ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Izdata kartica (${vecPostojiClan.card})</span>`
+                    : `<span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-50 text-sky-700 border border-sky-200">🎁 Projektni bonus</span>`
+                  ) : ''}
+                </td>
                 <td class="py-3 px-4 font-bold text-slate-700 text-xs">${b.eventTitle}</td>
                 <td class="py-3 px-4 text-center font-black text-xs">${b.totalPrice || 0} RSD</td>
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-xl text-[11px] font-black ${placeno ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${placeno ? '🟢 Plaćeno' : '⏳ Čeka uplatu'}</span></td>
                 <td class="py-3 px-4 text-right space-x-1">
+                  ${(imaPravoNaBonus && cistEmail && !vecPostojiClan) ? `<button onclick="window.izdajProjektnuKarticuIzPrijave('${b.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer" title="Upisuje u bazu članova i šalje projektnu karticu na email">+ Izdaj karticu</button>` : ''}
                   ${(b.totalPrice || 0) > 0 ? `<button onclick="window.potvrdiUplatuSaSpiska('${b.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer ${b.isPaid ? 'bg-slate-100 text-slate-700' : 'bg-emerald-600 text-white'}">${b.isPaid ? 'Poništi' : '✓ Potvrdi uplatu'}</button>` : ''}
                   <button onclick="window.obrisiKartuTrajno('${b.id}')" class="text-rose-600 p-1.5 text-xs cursor-pointer">🗑️</button>
                 </td>
