@@ -980,7 +980,7 @@
           </div>
 
           <div id="ticket-direct-confirm-wrapper" class="hidden w-full bg-slate-50 border border-indigo-100 rounded-2xl p-3 text-center space-y-2 mt-2">
-            <p class="text-[10px] font-black text-indigo-950 uppercase tracking-wide">Potvrda zakazanog termina</p>
+            <p class="text-[10px] font-black text-indigo-950 uppercase tracking-wide">Kontakt organizatora</p>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" id="btn-confirm-viber" class="py-2 px-3 bg-[#7360f2] text-white rounded-xl text-xs font-black">💬 Viber</button>
               <button type="button" id="btn-confirm-whatsapp" class="py-2 px-3 bg-[#25D366] text-white rounded-xl text-xs font-black">📱 WhatsApp</button>
@@ -988,16 +988,10 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-around pt-1 pb-1">
+        <div class="flex items-center justify-center pt-1 pb-1">
           <button type="button" id="btn-download-ticket-img" class="w-16 h-11 rounded-2xl font-black shadow-sm flex items-center justify-center transition cursor-pointer" title="Preuzmi kartu">
             <svg class="w-6 h-6 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v13m0 0-4-4m4 4 4-4M4 20h16"/>
-            </svg>
-          </button>
-          <button type="button" id="btn-share-ticket" class="w-16 h-11 rounded-2xl font-black shadow-sm flex items-center justify-center transition cursor-pointer" title="Podeli kartu ili pošalji poklon">
-            <svg class="w-6 h-6 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m22 2-7 20-4-9-9-4Z"/>
-              <path d="M22 2 11 13"/>
             </svg>
           </button>
         </div>
@@ -7469,25 +7463,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       document.getElementById('modal-ticket')?.classList.add('hidden');
       renderUI();
     };
-
-    safeAddEventListener('btn-share-ticket', 'click', async () => {
-      if (!state.activeViewingTicket) return;
-      const textToShare = `Evo moje karte za program ${state.activeViewingTicket.eventTitle}. Kod karte je: ${state.activeViewingTicket.id}`;
-      
-      if (navigator.share && /mobile|android|iphone|ipad/i.test(navigator.userAgent)) {
-        try {
-          await navigator.share({
-            title: 'EduBooker Karta',
-            text: textToShare,
-            url: window.location.href
-          });
-        } catch (err) {}
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(textToShare).then(() => {
-          showNotification("Podaci kopirani u memoriju", "success");
-        });
-      }
-    });
 
     window.obrisiKartuTrajno = async function(bookingId) {
       const id = bookingId || state.activeViewingTicket?.id;
