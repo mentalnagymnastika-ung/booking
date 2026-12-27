@@ -5905,41 +5905,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       renderUI();
     };
 
-        window.sacuvajClanskuKarticuUNovcanik = async function() {
-      const karta = state.activeViewingTicket;
-      if (!karta || !karta.id) return;
-
-      karta.savedToWallet = true;
-      if (!state.bookings.some(b => b.id === karta.id)) {
-        state.bookings = [karta, ...state.bookings];
-      } else {
-        state.bookings = state.bookings.map(b => b.id === karta.id ? { ...b, savedToWallet: true } : b);
-      }
-      safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
-
-      let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
-      if (!myTickets.includes(karta.id)) {
-        myTickets.push(karta.id);
-        safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
-      }
-
-      if (state.isOnline && firebaseActive) {
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', karta.id), karta, { merge: true });
-        } catch (err) {
-          console.warn("Greška pri čuvanju kartice u novčanik:", err);
-        }
-      }
-
-      const btn = document.getElementById('btn-save-card-to-wallet');
-      if (btn) {
-        btn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-black transition bg-emerald-100 text-emerald-900 border border-emerald-300";
-        btn.innerText = "✓ Kartica je sačuvana u novčaniku (@B)";
-      }
-      showNotification("Članska kartica je sačuvana u vašem novčaniku (@B)!", "success");
-      renderUI();
-    };
-
     function openTicketModal(booking) {
       state.activeViewingTicket = booking;
       const maxUlazaProvera = booking.ticketsCount || 1;
@@ -6693,19 +6658,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             codeEl.innerText = izdatiBroj;
           }
           if (subEl) {
-            const sacuvaneKarteIds = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
-            const vecUNovcaniku = sacuvaneKarteIds.includes(booking.id) && state.bookings.some(x => x.id === booking.id && x.savedToWallet === true);
-            const tekstOpisa = booking.eventId === 'PROJEKTNI_CLAN_UMG'
+            subEl.className = "text-xs font-bold text-emerald-800 pt-1";
+            subEl.innerText = booking.eventId === 'PROJEKTNI_CLAN_UMG'
               ? 'Sa ovim brojem možete koristiti sve projektne programe i pogodnosti na @Bookeru.'
               : `Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih ${brojDanaClanarine} dana!`;
-
-            subEl.className = "text-xs font-bold text-emerald-800 pt-1 space-y-2.5";
-            subEl.innerHTML = `
-              <span class="block">${tekstOpisa}</span>
-              <button type="button" id="btn-save-card-to-wallet" onclick="window.sacuvajClanskuKarticuUNovcanik()" class="w-full py-2.5 px-4 rounded-xl text-xs font-black transition cursor-pointer ${vecUNovcaniku ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'}">
-                ${vecUNovcaniku ? '✓ Kartica je sačuvana u novčaniku (@B)' : '📥 Sačuvaj karticu u novčanik (@B)'}
-              </button>
-            `;
           }
         }
       } else if (jeKartaZagonetneSobe) {
@@ -9383,40 +9339,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           }).catch(() => {});
         }
 
-        const projektniVaucerKarta = {
-          id: bookingId,
-          eventId: 'PROJEKTNI_CLAN_UMG',
-          eventTitle: 'Članska kartica (Projektni član)',
-          eventLocation: grupa,
-          eventDate: sad.toISOString().split('T')[0],
-          selectedDate: sad.toISOString().split('T')[0],
-          eventTime: '',
-          ticketsCount: 1,
-          pricePerTicket: 0,
-          totalPrice: 0,
-          paymentType: 'clanarina_pokriveno',
-          memberCode: clanskiBroj,
-          activityType: 'uclanjenje',
-          isPaid: true,
-          firstName: ime,
-          lastName: prezime,
-          email,
-          phone: telefon,
-          school: grupa,
-          memberRole: 'Projektni član',
-          timestamp: sad.toISOString(),
-          status: 'aktivna'
-        };
-        state.bookings = [projektniVaucerKarta, ...state.bookings];
-        safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
-        const myTProj = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
-        myTProj.push(projektniVaucerKarta.id);
-        safeStorage.setItem('my_user_tickets', JSON.stringify(myTProj));
-
-        showNotification(`Članska kartica (${clanskiBroj}) je kreirana i poslata na ${email}.`, "success");
+        showNotification(`Članska kartica (${clanskiBroj}) je poslata na ${email}. Otvorite email da biste je sačuvali u novčanik (@B).`, "success");
         document.getElementById('modal-central-membership')?.classList.add('hidden');
+        document.getElementById('form-central-membership')?.reset();
         renderUI();
-        openTicketModal(projektniVaucerKarta);
         return;
       }
 
@@ -9813,6 +9739,106 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
     };
 
+        window.obradiCuvanjeKarticeIzEmaila = async function(brojKartice) {
+      const cistBroj = String(brojKartice || '').trim();
+      if (!cistBroj || !firebaseActive) return;
+
+      const ocistiUrlParam = () => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('sacuvaj_karticu')) {
+          url.searchParams.delete('sacuvaj_karticu');
+          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
+      };
+
+      try {
+        let clanPodaci = (state.membersList || []).find(m => String(m.card || '').toUpperCase() === cistBroj.toUpperCase());
+        if (!clanPodaci) {
+          const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', cistBroj));
+          if (snap.exists()) {
+            clanPodaci = { card: snap.id, ...snap.data() };
+          }
+        }
+
+        if (!clanPodaci) {
+          showNotification("Članska kartica nije pronađena u evidenciji.", "warning");
+          ocistiUrlParam();
+          return;
+        }
+
+        await window.proveriVlasnistvoClanskeKartice(clanPodaci, async (potvrdjenClan) => {
+          const fiksniId = `CARD-${String(potvrdjenClan.card).trim()}`;
+          const vecPostoji = (state.bookings || []).find(b =>
+            b.status !== 'otkazano' &&
+            (b.id === fiksniId || (b.activityType === 'uclanjenje' && String(b.memberCode || '').toUpperCase() === String(potvrdjenClan.card).toUpperCase()))
+          );
+
+          if (vecPostoji) {
+            let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
+            if (!myTickets.includes(vecPostoji.id)) {
+              myTickets.push(vecPostoji.id);
+              safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
+            }
+            ocistiUrlParam();
+            showNotification(`Članska kartica (${potvrdjenClan.card}) je već sačuvana u vašem novčaniku.`, "info");
+            window.switchTab('my-tickets');
+            openTicketModal(vecPostoji);
+            return;
+          }
+
+          const jeProjektni = potvrdjenClan.membershipStatus === 'registrovan_saglasnost' && !potvrdjenClan.isPaidMember;
+          const danasIso = new Date().toISOString().split('T')[0];
+
+          const karticaZaNovcanik = {
+            id: fiksniId,
+            eventId: jeProjektni ? 'PROJEKTNI_CLAN_UMG' : 'UCLANJENJE_PODMLATKA',
+            eventTitle: jeProjektni ? 'Članska kartica (Projektni član)' : 'Članska kartica (Pridruženi član)',
+            eventLocation: potvrdjenClan.group || 'Udruženje Mentalna Gimnastika',
+            eventDate: danasIso,
+            selectedDate: danasIso,
+            eventTime: '',
+            ticketsCount: 1,
+            pricePerTicket: 0,
+            totalPrice: 0,
+            paymentType: 'clanarina_pokriveno',
+            memberCode: String(potvrdjenClan.card).trim(),
+            activityType: 'uclanjenje',
+            isPaid: true,
+            savedToWallet: true,
+            firstName: potvrdjenClan.firstName || 'Član',
+            lastName: potvrdjenClan.lastName || '',
+            email: potvrdjenClan.email || '',
+            phone: potvrdjenClan.phone || 'Članska evidencija',
+            school: potvrdjenClan.group || 'Udruženje Mentalna Gimnastika',
+            memberRole: jeProjektni ? 'Projektni član' : 'Pridruženi član',
+            validUntil: potvrdjenClan.validUntil || '',
+            timestamp: new Date().toISOString(),
+            status: 'aktivna'
+          };
+
+          state.bookings = [karticaZaNovcanik, ...(state.bookings || [])];
+          safeStorage.setItem('edubooker_bookings', JSON.stringify(state.bookings));
+
+          let myTickets = JSON.parse(safeStorage.getItem('my_user_tickets') || '[]');
+          if (!myTickets.includes(fiksniId)) {
+            myTickets.push(fiksniId);
+            safeStorage.setItem('my_user_tickets', JSON.stringify(myTickets));
+          }
+
+          if (state.isOnline && firebaseActive) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', fiksniId), karticaZaNovcanik, { merge: true }).catch(() => {});
+          }
+
+          ocistiUrlParam();
+          showNotification(`Članska kartica (${potvrdjenClan.card}) je uspešno sačuvana u vaš novčanik (@B)!`, "success");
+          window.switchTab('my-tickets');
+          openTicketModal(karticaZaNovcanik);
+        });
+      } catch (err) {
+        console.error("Greška pri čuvanju kartice iz emaila:", err);
+        showNotification("Došlo je do greške pri učitavanju kartice.", "warning");
+      }
+    };
 
     window.addEventListener('DOMContentLoaded', async () => {
       let ukupnoPoseta = parseInt(safeStorage.getItem('edubooker_app_visits') || '0', 10) + 1;
@@ -9842,6 +9868,11 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             startRealtimeSync();
 
             const urlAmbParams = new URLSearchParams(window.location.search);
+            const sacuvajKarticuIzLinka = (urlAmbParams.get('sacuvaj_karticu') || '').trim();
+            if (sacuvajKarticuIzLinka && !window._sacuvajKarticuPokrenuto) {
+              window._sacuvajKarticuPokrenuto = true;
+              window.obradiCuvanjeKarticeIzEmaila(sacuvajKarticuIzLinka);
+            }
             const objavaIzLinka = (urlAmbParams.get('objava') || '').trim();
             if (objavaIzLinka && !window._objavaIzLinkaPokrenuta) {
               window._objavaIzLinkaPokrenuta = true;
