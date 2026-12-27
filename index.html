@@ -4347,7 +4347,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         ? ((hiddenTimeInput && hiddenTimeInput.value.trim()) ? hiddenTimeInput.value.trim() : (vremeIzCustomDana || event.time || '')) 
         : '';
 
-      if ((wrapperTime && !wrapperTime.classList.contains('hidden')) || event.activityType === 'individualno') {
+      if (wrapperTime && !wrapperTime.classList.contains('hidden')) {
         if (!hiddenTimeInput?.value) {
           showNotification("Molimo izaberite slobodno vreme termina", "warning");
           return;
@@ -4369,7 +4369,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const viseTerminaUDanu = customDanSubmit && Array.isArray(customDanSubmit.slotObjects) && customDanSubmit.slotObjects.length > 1;
-      if (event.activityType === 'individualno' || viseTerminaUDanu) {
+      if (koristiSatnicuDogadjaj && (event.activityType === 'individualno' || viseTerminaUDanu)) {
         const terminiZaProveru = (window.izabraniTerminiNiz && window.izabraniTerminiNiz.length > 0)
           ? window.izabraniTerminiNiz
           : [izabranoVreme];
