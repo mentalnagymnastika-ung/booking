@@ -4417,53 +4417,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         ? 'Članska evidencija' 
         : (linkRazred || 'Nije navedeno');
 
-      const domenDogadjaja = event.accessTarget || 'svi';
-      const jePartnerskiIliOstalo = jeOtvorenoZaSve || ((domenDogadjaja === 'partnerski' || domenDogadjaja === 'svi') && !jeModelClanarine);
-      const bonusMode = event.projectBonusMode || 'none';
-      const bonusLimit = Number(event.projectBonusLimit || 10);
-
-      const normalizujZaProveruClana = (str) => (str || '')
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, ' ')
-        .replace(/č/g, 'c').replace(/ć/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'dj');
-
-      const punoImeKandidata = normalizujZaProveruClana(`${finalFirstName} ${finalLastName}`);
-      const emailKandidata = (finalEmail && finalEmail !== 'Nije uneto') ? finalEmail.toLowerCase().trim() : '';
-
-      const vecPostojeciClanUBazi = !aktivniClan
-        ? (state.membersList || []).find(m => {
-            if (!m || !m.card) return false;
-            const istiEmail = emailKandidata && m.email && m.email.toLowerCase().trim() === emailKandidata;
-            const istoIme = punoImeKandidata.length >= 4 && normalizujZaProveruClana(`${m.firstName || ''} ${m.lastName || ''}`) === punoImeKandidata;
-            return istiEmail || istoIme;
-          })
-        : null;
-
-      let dodelitiProjektniBonus = false;
-      if (!aktivniClan && !vecPostojeciClanUBazi && jePartnerskiIliOstalo) {
-        if (bonusMode === 'all') {
-          dodelitiProjektniBonus = true;
-        } else if (bonusMode === 'limited') {
-          const vecDodeljenoZaOvajProgram = state.bookings.filter(b =>
-            b.eventId === event.id &&
-            b.status !== 'otkazano' &&
-            b.memberRole && b.memberRole.includes('Projektni član')
-          ).length;
-          dodelitiProjektniBonus = vecDodeljenoZaOvajProgram < bonusLimit;
-        }
-      }
-
-      if (vecPostojeciClanUBazi) {
-        showNotification(`Radujemo se što se kao naš član prijavljujete! Kako već imate članski broj (${vecPostojeciClanUBazi.card}), pogledajte u delu Klub Članova da li ova ponuda postoji sa članskim popustom.`, "info");
-      }
-
-      const clanskiStatus = aktivniClan
-        ? 'Redovan član'
-        : (vecPostojeciClanUBazi
-          ? `Postojeći član (${vecPostojeciClanUBazi.card})`
-          : (dodelitiProjektniBonus ? 'Projektni član (osnovni nivo)' : 'Korisnik usluge'));
-
       if (aktivniClan) {
         finalFirstName = state.activeMembership.firstName;
         finalLastName = state.activeMembership.lastName;
@@ -4518,6 +4471,53 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           }
         }
       }
+
+      const domenDogadjaja = event.accessTarget || 'svi';
+      const jePartnerskiIliOstalo = jeOtvorenoZaSve || ((domenDogadjaja === 'partnerski' || domenDogadjaja === 'svi') && !jeModelClanarine);
+      const bonusMode = event.projectBonusMode || 'none';
+      const bonusLimit = Number(event.projectBonusLimit || 10);
+
+      const normalizujZaProveruClana = (str) => (str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/č/g, 'c').replace(/ć/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'dj');
+
+      const punoImeKandidata = normalizujZaProveruClana(`${finalFirstName} ${finalLastName}`);
+      const emailKandidata = (finalEmail && finalEmail !== 'Nije uneto') ? finalEmail.toLowerCase().trim() : '';
+
+      const vecPostojeciClanUBazi = !aktivniClan
+        ? (state.membersList || []).find(m => {
+            if (!m || !m.card) return false;
+            const istiEmail = emailKandidata && m.email && m.email.toLowerCase().trim() === emailKandidata;
+            const istoIme = punoImeKandidata.length >= 4 && normalizujZaProveruClana(`${m.firstName || ''} ${m.lastName || ''}`) === punoImeKandidata;
+            return istiEmail || istoIme;
+          })
+        : null;
+
+      let dodelitiProjektniBonus = false;
+      if (!aktivniClan && !vecPostojeciClanUBazi && jePartnerskiIliOstalo) {
+        if (bonusMode === 'all') {
+          dodelitiProjektniBonus = true;
+        } else if (bonusMode === 'limited') {
+          const vecDodeljenoZaOvajProgram = state.bookings.filter(b =>
+            b.eventId === event.id &&
+            b.status !== 'otkazano' &&
+            b.memberRole && b.memberRole.includes('Projektni član')
+          ).length;
+          dodelitiProjektniBonus = vecDodeljenoZaOvajProgram < bonusLimit;
+        }
+      }
+
+      if (vecPostojeciClanUBazi) {
+        showNotification(`Radujemo se što se kao naš član prijavljujete! Kako već imate članski broj (${vecPostojeciClanUBazi.card}), pogledajte u delu Klub Članova da li ova ponuda postoji sa članskim popustom.`, "info");
+      }
+
+      const clanskiStatus = aktivniClan
+        ? 'Redovan član'
+        : (vecPostojeciClanUBazi
+          ? `Postojeći član (${vecPostojeciClanUBazi.card})`
+          : (dodelitiProjektniBonus ? 'Projektni član (osnovni nivo)' : 'Korisnik usluge'));
 
       const maxTerminaSubmit = event.serviceMaxQty ? Number(event.serviceMaxQty) : (jeUsluga ? 1 : 2);
       const je2Plus1GratisSubmit = !jeUsluga && !jeDigitalni && maxTerminaSubmit === 2 && (rezimUsluge === 'second_free' || jePromo1plus1);
