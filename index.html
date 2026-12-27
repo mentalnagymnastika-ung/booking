@@ -2058,6 +2058,33 @@
       return terminDatum.getTime() <= sad.getTime();
     };
 
+        window.izracunajTekstNajave = function(evt) {
+      if (!evt) return 'Uskoro<br>dolazi';
+      const sad = new Date();
+      const danasStart = new Date(sad.getFullYear(), sad.getMonth(), sad.getDate());
+      const danasIso = `${sad.getFullYear()}-${String(sad.getMonth() + 1).padStart(2, '0')}-${String(sad.getDate()).padStart(2, '0')}`;
+
+      const mapaCustom = evt.customDateSchedules || evt.specificDateSchedules || evt.dateSchedules || null;
+      const sviDatumi = Array.from(new Set([
+        ...(Array.isArray(evt.specificDates) ? evt.specificDates : []),
+        ...(mapaCustom ? Object.keys(mapaCustom) : []),
+        evt.startDate || '',
+        evt.date || ''
+      ].filter(d => d && /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort();
+
+      const prviBuduci = sviDatumi.find(d => d > danasIso);
+      if (!prviBuduci) return 'Uskoro<br>dolazi';
+
+      const [y, m, d] = prviBuduci.split('-').map(Number);
+      const ciljniDan = new Date(y, m - 1, d);
+      const razlikaDana = Math.round((ciljniDan.getTime() - danasStart.getTime()) / (24 * 60 * 60 * 1000));
+
+      if (razlikaDana <= 0) return 'Uskoro<br>dolazi';
+      const recDan = (razlikaDana % 10 === 1 && razlikaDana % 100 !== 11) ? 'dan' : 'dana';
+      return `Za ${razlikaDana}<br>${recDan}`;
+    };
+
+
     window.izracunajSlobodnaMestaPonude = function(evt, izabraniDatumIso = '') {
       if (!evt) return 0;
       const mode = evt.scheduleMode || 'period_total';
@@ -8206,7 +8233,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                   </div>
                   <div class="flex-1 p-2 flex items-center justify-center text-center select-none">
                     <span class="text-xs sm:text-sm font-black text-sky-500 leading-tight tracking-wide">
-                      Uskoro<br>dolazi
+                      ${window.izracunajTekstNajave(event)}
                     </span>
                   </div>
                 </div>
