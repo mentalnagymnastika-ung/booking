@@ -8233,7 +8233,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                   </div>
                   <div class="flex-1 p-2 flex items-center justify-center text-center select-none">
                     <span class="text-xs sm:text-sm font-black text-sky-500 leading-tight tracking-wide">
-                      ${window.izracunajTekstNajave(event)}
+                      ${window.izracunajTekstNajave(evt)}
                     </span>
                   </div>
                 </div>
@@ -9268,16 +9268,43 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         return;
       }
 
+      const normZaProveru = (str) => (str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/č/g, 'c').replace(/ć/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'dj');
+      const trazenoIme = normZaProveru(`${ime} ${prezime}`);
+
+      const postojeciClan = (state.membersList || []).find(m => {
+        if (!m || !m.card) return false;
+        const istiEmail = m.email && m.email.toLowerCase().trim() === email;
+        const istoIme = trazenoIme.length >= 4 && normZaProveru(`${m.firstName || ''} ${m.lastName || ''}`) === trazenoIme;
+        return istiEmail || istoIme;
+      });
+
       const sad = new Date();
       const dan = String(sad.getDate()).padStart(2, '0');
       const mesec = String(sad.getMonth() + 1).padStart(2, '0');
       const godina = sad.getFullYear();
       const datumTekst = `${dan}.${mesec}.${godina}.`;
       const bookingId = `BK-${Math.floor(100000 + Math.random() * 900000)}`;
-      const existing = window.centralMembershipState.existingCard;
+      const existing = window.centralMembershipState.existingCard || postojeciClan;
       const clanskiBroj = existing ? String(existing.card) : `${String(godina).slice(-2)}${mesec}${Math.floor(100 + Math.random() * 900)}`;
 
       if (window.centralMembershipState.mode === 'projektni') {
+        if (postojeciClan) {
+          showNotification(`Već imate izdatu člansku karticu (${postojeciClan.card}). Nije potrebno ponovno učlanjenje.`, "info");
+          const postojecaKarta = (state.bookings || []).find(b =>
+            b.status !== 'otkazano' &&
+            b.activityType === 'uclanjenje' &&
+            ((b.memberCode && String(b.memberCode).toUpperCase() === String(postojeciClan.card).toUpperCase()) ||
+             (b.email && b.email.toLowerCase().trim() === email))
+          );
+          document.getElementById('modal-central-membership')?.classList.add('hidden');
+          if (postojecaKarta) openTicketModal(postojecaKarta);
+          return;
+        }
+
         const noviProjektniClan = {
           card: clanskiBroj,
           firstName: ime,
@@ -9295,6 +9322,23 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (state.isOnline && firebaseActive) {
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', clanskiBroj), noviProjektniClan).catch(() => {});
         }
+
+        if (GOOGLE_SCRIPT_WEBHOOK_URL) {
+          fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              tipAkcije: 'POSALJI_CLANSKE_KARTICE',
+              appUrl: APP_PUBLIC_URL,
+              clanovi: [{
+                ...noviProjektniClan,
+                validUntil: 'Projektni pristup'
+              }]
+            })
+          }).catch(() => {});
+        }
+
         const projektniVaucerKarta = {
           id: bookingId,
           eventId: 'PROJEKTNI_CLAN_UMG',
@@ -9325,6 +9369,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         myTProj.push(projektniVaucerKarta.id);
         safeStorage.setItem('my_user_tickets', JSON.stringify(myTProj));
 
+        showNotification(`Članska kartica (${clanskiBroj}) je kreirana i poslata na ${email}.`, "success");
         document.getElementById('modal-central-membership')?.classList.add('hidden');
         renderUI();
         openTicketModal(projektniVaucerKarta);
