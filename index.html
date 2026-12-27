@@ -774,8 +774,12 @@
           </div>
 
           <div id="wrapper-booking-email">
-            <label class="block text-xs sm:text-sm font-black text-slate-800 mb-1">Email za potvrdu *</label>
-            <input id="booking-email" type="email" placeholder="vas@email.com" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
+            <label class="block text-xs sm:text-sm font-black text-slate-800 mb-1">Gmail adresa za potvrdu *</label>
+            <div class="flex items-stretch rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden focus-within:border-indigo-500 focus-within:bg-white transition">
+              <input id="booking-email" type="text" inputmode="email" autocomplete="username" placeholder="vas.nalog" class="flex-1 min-w-0 bg-transparent px-3.5 py-3 text-sm font-bold text-slate-900 focus:outline-none" />
+              <span class="px-3 py-3 bg-slate-100 border-l border-slate-200 text-xs sm:text-sm font-black text-slate-600 select-none flex items-center shrink-0">@gmail.com</span>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-500 mt-1">Unesite samo prvi deo Gmail adrese (služi za bezbedan pristup karticama).</p>
           </div>
 
           <div id="wrapper-booking-phone">
@@ -1403,8 +1407,12 @@
         </div>
 
         <div>
-          <label class="block text-xs font-black text-slate-800 mb-1">Email (za dostavu) *</label>
-          <input id="central-email" type="email" required placeholder="vas@email.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          <label class="block text-xs font-black text-slate-800 mb-1">Gmail adresa (za dostavu) *</label>
+          <div class="flex items-stretch rounded-xl border border-slate-200 bg-slate-50 overflow-hidden focus-within:border-indigo-500 focus-within:bg-white transition">
+            <input id="central-email" type="text" inputmode="email" required autocomplete="username" placeholder="vas.nalog" class="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none" />
+            <span class="px-3 py-2.5 bg-slate-100 border-l border-slate-200 text-xs sm:text-sm font-black text-slate-600 select-none flex items-center shrink-0">@gmail.com</span>
+          </div>
+          <p class="text-[11px] font-semibold text-slate-500 mt-1">Unesite samo prvi deo Gmail adrese.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -1594,6 +1602,18 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener(event, callback);
     }
+
+        window.sastaviGmailAdresu = function(siroviUnos) {
+      let cisto = String(siroviUnos || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!cisto) return '';
+      if (cisto.includes('@')) {
+        if (!cisto.endsWith('@gmail.com')) return '';
+        cisto = cisto.slice(0, -'@gmail.com'.length);
+      }
+      if (!/^[a-z0-9._+-]{2,64}$/.test(cisto)) return '';
+      return `${cisto}@gmail.com`;
+    };
+
 
     function showNotification(message, type = 'success') {
       const toast = document.getElementById('notification-toast');
@@ -4006,7 +4026,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (fNameInput) fNameInput.value = popunjenoIme;
         if (lNameInput) lNameInput.value = popunjenoPrezime;
         if (emailInput) {
-          emailInput.value = state.googleUser.email || '';
+          emailInput.value = (state.googleUser.email || '').replace(/@gmail\.com$/i, '');
           emailInput.setAttribute('disabled', 'true');
         }
         if (phoneInput && popunjenTel) phoneInput.value = popunjenTel;
@@ -4102,7 +4122,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         const uIme = fNameEl ? fNameEl.value.trim() : '';
         const uPrezime = lNameEl ? lNameEl.value.trim() : '';
-        const uEmail = emailEl ? emailEl.value.trim().toLowerCase() : '';
+        const uEmail = window.sastaviGmailAdresu(emailEl ? emailEl.value : '');
         const uTelefon = phoneEl && phoneEl.value.trim() ? phoneEl.value.trim() : 'Nije traženo';
         const uAdresa = addressEl && addressEl.value.trim() ? addressEl.value.trim() : 'Novi Sad';
 
@@ -4231,7 +4251,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const phoneEl = document.getElementById('booking-phone');
         const addressEl = document.getElementById('booking-address');
 
-        emailValue = emailEl && emailEl.value ? emailEl.value.trim().toLowerCase() : '';
+        emailValue = window.sastaviGmailAdresu(emailEl ? emailEl.value : '');
         phoneValue = phoneEl && phoneEl.value ? phoneEl.value.replace(/[^0-9]/g, '') : '';
         addressValue = addressEl && addressEl.value ? addressEl.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
       }
@@ -9303,7 +9323,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       e.preventDefault();
       const ime = document.getElementById('central-first-name')?.value.trim() || '';
       const prezime = document.getElementById('central-last-name')?.value.trim() || '';
-      const email = document.getElementById('central-email')?.value.trim().toLowerCase() || '';
+      const email = window.sastaviGmailAdresu(document.getElementById('central-email')?.value || '');
       const telefon = document.getElementById('central-phone')?.value.trim() || '';
       const grupa = document.getElementById('central-group')?.value.trim() || 'Udruženje Mentalna Gimnastika';
 
