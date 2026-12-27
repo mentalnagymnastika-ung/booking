@@ -5989,7 +5989,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           else paymentSwitch.classList.remove('hidden');
         }
 
-        let svrhaTekst = `Kotizacija za obuku: ${booking.eventTitle}`;
+        let svrhaTekst = `Kotizacija: ${booking.eventTitle}`;
         if (booking.paymentType === 'donacija') svrhaTekst = `Donacija za program: ${booking.eventTitle}`;
         else if (booking.paymentType === 'clanarina') svrhaTekst = `Članarina: ${booking.eventTitle}`;
 
