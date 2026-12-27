@@ -3989,13 +3989,28 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }
 
       const noticeEl = document.getElementById('google-form-notice');
-      if (state.googleUser && reqEmail) {
+      if (state.googleUser && !state.googleUser.isAnonymous) {
         if (noticeEl) noticeEl.classList.remove('hidden');
-        if (fNameInput && state.googleUser.displayName) fNameInput.value = state.googleUser.displayName.split(' ')[0] || '';
+        const gEmail = (state.googleUser.email || '').trim().toLowerCase();
+        const deloviImena = (state.googleUser.displayName || '').trim().split(/\s+/);
+        const clanPodaci = (state.membersList || []).find(m => m.email && m.email.toLowerCase().trim() === gEmail);
+        const proslaPrijava = (state.bookings || []).find(b => b.email && b.email.toLowerCase().trim() === gEmail);
+
+        const popunjenoIme = (clanPodaci?.firstName || proslaPrijava?.firstName || deloviImena[0] || '').trim();
+        const popunjenoPrezime = (clanPodaci?.lastName || proslaPrijava?.lastName || deloviImena.slice(1).join(' ') || '').trim();
+        const popunjenTel = (clanPodaci?.phone && clanPodaci.phone !== 'Članska evidencija' ? clanPodaci.phone : '') ||
+          (proslaPrijava?.phone && proslaPrijava.phone !== 'Nije uneto' && proslaPrijava.phone !== 'Nije traženo' ? proslaPrijava.phone : '');
+        const popunjenaAdresa = (clanPodaci?.address || clanPodaci?.group || '') ||
+          (proslaPrijava?.address && proslaPrijava.address !== 'Nije uneto' && proslaPrijava.address !== 'Nije traženo' && proslaPrijava.address !== 'Redovan član' ? proslaPrijava.address : '');
+
+        if (fNameInput) fNameInput.value = popunjenoIme;
+        if (lNameInput) lNameInput.value = popunjenoPrezime;
         if (emailInput) {
           emailInput.value = state.googleUser.email || '';
           emailInput.setAttribute('disabled', 'true');
         }
+        if (phoneInput && popunjenTel) phoneInput.value = popunjenTel;
+        if (addressInput && popunjenaAdresa) addressInput.value = popunjenaAdresa;
       } else {
         if (noticeEl) noticeEl.classList.add('hidden');
         if (emailInput) emailInput.removeAttribute('disabled');
@@ -6218,23 +6233,46 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             }
           }
         } else if (tipAktivnosti === 'radionica') {
+          const proveraPreranoRad = jePreranoZaPonistavanje(booking);
           if (!uplataOverena && !jeNevazecaKarta) {
             if (ticketCanvas) ticketCanvas.classList.add('hidden');
             if (nonQrWrapper) {
               nonQrWrapper.className = "w-full bg-slate-100 border-2 border-slate-300 rounded-3xl p-5 text-center space-y-2 shadow-inner";
               nonQrWrapper.classList.remove('hidden');
             }
-            if (badgeTypeLabel) badgeTypeLabel.innerText = "Ulaznica za događaj";
+            if (badgeTypeLabel) {
+              badgeTypeLabel.className = "text-[11px] font-black uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-xl inline-block";
+              badgeTypeLabel.innerText = "Ulaznica za događaj";
+            }
             if (badgeMainCode) {
               badgeMainCode.className = "text-2xl sm:text-3xl font-black text-amber-800 tracking-wide";
               badgeMainCode.innerText = "🔒 ČEKA UPLATU";
             }
             if (badgeSubtext) badgeSubtext.innerText = "QR kod ulaznice postaje vidljiv odmah nakon potvrde uplate";
+          } else if (proveraPreranoRad.prerano && !jeNevazecaKarta) {
+            if (ticketCanvas) ticketCanvas.classList.add('hidden');
+            if (nonQrWrapper) {
+              nonQrWrapper.className = "w-full bg-emerald-50/70 border-2 border-emerald-400 rounded-3xl p-5 text-center space-y-2 shadow-sm";
+              nonQrWrapper.classList.remove('hidden');
+            }
+            if (badgeTypeLabel) {
+              badgeTypeLabel.className = "text-[11px] font-black uppercase tracking-wider text-emerald-800 bg-white border border-emerald-300 px-3 py-1 rounded-xl inline-block";
+              badgeTypeLabel.innerText = "KARTA JE AKTIVNA • UPLATA POTVRĐENA";
+            }
+            if (badgeMainCode) {
+              badgeMainCode.className = "text-xl sm:text-2xl font-black text-emerald-800 tracking-wide";
+              badgeMainCode.innerText = "✅ UPLAĆENO I POTVRĐENO";
+            }
+            if (badgeSubtext) {
+              badgeSubtext.className = "text-xs font-bold text-emerald-900 pt-1";
+              badgeSubtext.innerText = proveraPreranoRad.razlog.replace(/^🔒\s*|^⏳\s*/, '');
+            }
           } else {
             if (ticketCanvas) ticketCanvas.classList.remove('hidden');
             if (nonQrWrapper) nonQrWrapper.classList.add('hidden');
           }
-        } else {
+        }
+ else {
           if (ticketCanvas) ticketCanvas.classList.add('hidden');
           if (nonQrWrapper) nonQrWrapper.classList.remove('hidden');
         }
@@ -7176,9 +7214,15 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           }
           if (launchBtnEl) launchBtnEl.classList.add('hidden');
         } else {
-          if (topFlagEl) topFlagEl.classList.add('hidden');
+          if (topFlagEl) {
+            topFlagEl.classList.remove('hidden');
+            topFlagEl.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-emerald-600 border-2 border-emerald-700 text-white font-black text-xs uppercase tracking-wide shadow-sm";
+            topFlagEl.innerHTML = `<span>✓</span> <span>Karta aktivna • Potvrđeno</span>`;
+          }
           if (sliderWrapEl) sliderWrapEl.classList.remove('hidden');
-          if (nonQrEl) nonQrEl.className = "w-full bg-emerald-50/40 border-2 border-emerald-300 rounded-3xl p-5 text-center space-y-2 shadow-inner";
+          if (nonQrEl && !nonQrEl.classList.contains('hidden')) {
+            nonQrEl.className = "w-full bg-emerald-50/40 border-2 border-emerald-300 rounded-3xl p-5 text-center space-y-2 shadow-inner";
+          }
           if (launchBtnEl) {
             launchBtnEl.classList.add('hidden');
             launchBtnEl.classList.remove('flex');
