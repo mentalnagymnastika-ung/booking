@@ -1589,7 +1589,14 @@
       activeViewingTicket: null,
       activeMembership: null,
       membersList: [],
-      userSubscriptions: []
+      userSubscriptions: [],
+      membershipSettings: {
+        cenaClanarine: 867,
+        trajanjeDana: 90,
+        fondProjektni: 30,
+        fondPodmladak: 100,
+        fondRedovni: 150
+      }
     };
 
     function safeAddEventListener(id, event, callback) {
@@ -1819,8 +1826,15 @@
         }
         renderUI();
       });
+                  onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'podesavanja', 'clanstvo'), (snap) => {
+        if (snap.exists()) {
+          state.membershipSettings = { ...state.membershipSettings, ...snap.data() };
+          renderUI();
+        }
+      });
 
       // 2. Zaštićene kolekcije: učitavaju se samo ako je korisnik prijavljen (Google nalog)
+
       if (!state.googleUser || state.googleUser.isAnonymous) return;
 
       const bookingsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
@@ -2963,6 +2977,33 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (memberInput) setTimeout(() => memberInput.focus(), 80);
     };
 
+        window.izracunajMesecniProstorClana = function(memberCode, memberTier) {
+      const cfg = state.membershipSettings || {};
+      const fond = memberTier === 'redovni'
+        ? Number(cfg.fondRedovni ?? 150)
+        : (memberTier === 'podmladak' ? Number(cfg.fondPodmladak ?? 100) : Number(cfg.fondProjektni ?? 30));
+
+      const tekuciMesec = new Date().toISOString().slice(0, 7);
+      const cistKod = String(memberCode || '').toUpperCase().trim();
+      let potroseno = 0;
+
+      if (cistKod) {
+        (state.bookings || []).forEach(b => {
+          if (b.status === 'otkazano') return;
+          if (!b.memberCode || String(b.memberCode).toUpperCase().trim() !== cistKod) return;
+          if (!b.timestamp || !String(b.timestamp).startsWith(tekuciMesec)) return;
+          const ev = (state.events || []).find(e => e.id === b.eventId);
+          const tezina = Number(b.tezinaPonude !== undefined ? b.tezinaPonude : (ev?.tezinaPonude || 0));
+          if (tezina > 0) potroseno += tezina;
+        });
+      }
+
+      const preostalo = Math.max(0, fond - potroseno);
+      const procenatPreostalo = fond > 0 ? Math.max(0, Math.min(100, Math.round((preostalo / fond) * 100))) : 0;
+      return { fond, potroseno, preostalo, procenatPreostalo };
+    };
+
+
     window.openBookingModal = function(eventId) {
       const event = state.events.find(e => e.id === eventId);
       if (!event) return;
@@ -3685,7 +3726,20 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                 } else {
                   statusTekst = `🔴 Članarina je istekla, obnovom prelazite u Pridruženog člana`;
                 }
-                infoEl.innerHTML = `${statusTekst} <button type="button" onclick="document.getElementById('modal-manifest-clanstva').classList.remove('hidden')" class="underline font-black text-indigo-700 ml-1 cursor-pointer">Šta znače nivoi?</button>`;
+                const prostor = window.izracunajMesecniProstorClana(potvrdjenClan.card, nivoOvogClana);
+                const trakaBoja = prostor.procenatPreostalo > 35 ? 'bg-emerald-500' : (prostor.procenatPreostalo > 10 ? 'bg-amber-500' : 'bg-rose-500');
+                const prostorHtml = prostor.fond > 0 ? `
+                  <div class="mt-2 pt-2 border-t border-emerald-200/80 space-y-1">
+                    <div class="flex items-center justify-between text-[11px] font-black text-slate-700">
+                      <span>Preostali mesečni prostor</span>
+                      <span>${prostor.procenatPreostalo}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                      <div class="h-full ${trakaBoja} rounded-full transition-all" style="width: ${prostor.procenatPreostalo}%;"></div>
+                    </div>
+                  </div>
+                ` : '';
+                infoEl.innerHTML = `${statusTekst} <button type="button" onclick="document.getElementById('modal-manifest-clanstva').classList.remove('hidden')" class="underline font-black text-indigo-700 ml-1 cursor-pointer">Šta znače nivoi?</button>${prostorHtml}`;
               }
             }
 
@@ -3693,7 +3747,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
             const mPrintWrap = document.getElementById('member-print-delivery-inputs');
             if (mPrintWrap) {
-              const jeStampaClan = event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print';
+              const jeStampaClan = event.fizickiProizvod === true || (event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print');
               mPrintWrap.classList.toggle('hidden', !jeStampaClan);
               if (jeStampaClan) {
                 const mpPhone = document.getElementById('member-print-phone');
@@ -3902,7 +3956,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const stPhone = event.formFields?.phone ?? 'required';
       const stAddress = event.formFields?.address ?? 'optional';
 
-      const jeStampanoIzdanje = tipAkt === 'digitalni_resurs' && event.resourceFormat === 'print';
+      const jeStampanoIzdanje = event.fizickiProizvod === true || (tipAkt === 'digitalni_resurs' && event.resourceFormat === 'print');
       const jePdfSveska = tipAkt === 'digitalni_resurs' && !jeStampanoIzdanje;
       const reqName = stName !== false && stName !== 'hidden';
       const reqEmail = stEmail !== false && stEmail !== 'hidden';
@@ -3954,6 +4008,9 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const cityInput = document.getElementById('booking-city');
       const mCityInput = document.getElementById('member-print-city');
       const zakucanGrad = (event.printDeliveryCity || '').trim();
+      const teritorijaOznaka = (event.teritorijaDostave || '').trim();
+      const naseljaOznaka = (event.teritorijaNaselja || '').trim();
+      const cenaDostavePonude = event.cenaDostave !== undefined ? Number(event.cenaDostave) : 290;
       if (cityWrapper) cityWrapper.classList.toggle('hidden', !jeStampanoIzdanje);
       [cityInput, mCityInput].forEach(el => {
         if (!el) return;
@@ -3974,7 +4031,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (consentWrap) {
         consentWrap.classList.toggle('hidden', !jeStampanoIzdanje);
         if (jeStampanoIzdanje && consentNote) {
-          consentNote.innerText = event.printDeliveryNote || 'Knjiga je poklon donatora, plaća se samo trošak isporuke. Bićete kontaktirani na ostavljeni broj telefona radi potvrde vremena dostave.';
+          const zonaTekst = teritorijaOznaka
+            ? ` Zona dostave: ${teritorijaOznaka}${naseljaOznaka ? ` (${naseljaOznaka})` : ''}.`
+            : '';
+          const trosakTekst = ` Trošak dostave: ${cenaDostavePonude} RSD.`;
+          const osnovnaNapomena = event.printDeliveryNote || 'Proizvod se isporučuje na vašu adresu. Bićete kontaktirani na ostavljeni broj telefona radi potvrde vremena dostave.';
+          consentNote.innerText = `${osnovnaNapomena}${zonaTekst}${trosakTekst}`;
         }
         if (consentCb) consentCb.checked = false;
       }
@@ -4044,7 +4106,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const pravilaNivoaSubmit = window.uzmiDozvoljeneNivoePonude(event);
       const jeOtvorenoZaSve = pravilaNivoaSubmit.dozvoljenoBezKartice === true;
       const tipPonudeObracun = event.activityType || (event.trailCode ? 'teren' : (event.digitalUrl ? 'digitalni_resurs' : 'radionica'));
-      const jeStampanoIzdanjeSubmit = tipPonudeObracun === 'digitalni_resurs' && event.resourceFormat === 'print';
+      const jeStampanoIzdanjeSubmit = event.fizickiProizvod === true || (tipPonudeObracun === 'digitalni_resurs' && event.resourceFormat === 'print');
       const jeSamoZaClanove = !jeOtvorenoZaSve && (event.accessTarget === 'clanovi' || (!event.accessTarget && event.paymentType === 'clanarina'));
       const jeModelClanarine = !jeOtvorenoZaSve && (event.paymentType === 'clanarina' || jeSamoZaClanove || tipPonudeObracun === 'digitalni_resurs');
 
@@ -4150,6 +4212,46 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const sadaDatum = new Date();
         const danSada = String(sadaDatum.getDate()).padStart(2, '0');
         const mesecSada = String(sadaDatum.getMonth() + 1).padStart(2, '0');
+              if (jeStampanoIzdanjeSubmit) {
+        const danasIsoLimit = new Date().toISOString().split('T')[0];
+        const dnevniLimit = Math.max(1, Number(event.limitPoAdresi || 1));
+        const telefonZaProveru = aktivniClan
+          ? (document.getElementById('member-print-phone')?.value || phoneValue || '').replace(/[^0-9]/g, '')
+          : phoneValue;
+
+        const danasnjeDostaveKorisnika = (state.bookings || []).filter(b => {
+          if (b.status === 'otkazano') return false;
+          const jeFiz = b.fizickiProizvod === true || b.resourceFormat === 'print';
+          if (!jeFiz) return false;
+          const datumB = String(b.timestamp || b.selectedDate || b.eventDate || '').slice(0, 10);
+          if (datumB !== danasIsoLimit) return false;
+
+          const istiClan = clanskiBroj && b.memberCode && String(b.memberCode).toUpperCase().trim() === clanskiBroj;
+          const istiMail = emailValue && emailValue.includes('@') && b.email && b.email.toLowerCase().trim() === emailValue;
+          const istiTel = telefonZaProveru && telefonZaProveru.length >= 6 && b.phone && b.phone.replace(/[^0-9]/g, '') === telefonZaProveru;
+          return istiClan || istiMail || istiTel;
+        });
+
+        if (danasnjeDostaveKorisnika.length >= dnevniLimit) {
+          showNotification(`Dnevno ograničenje za fizičke proizvode je ${dnevniLimit} porudžbina po korisniku. Pokušajte ponovo sutra.`, "warning");
+          return;
+        }
+      }
+
+      const tezinaOvePonude = Math.max(0, Number(event.tezinaPonude || 0));
+      let prekoracenMesecniProstor = false;
+      if (aktivniClan && tezinaOvePonude > 0) {
+        const prostorClana = window.izracunajMesecniProstorClana(state.activeMembership.card, state.activeMembership.memberTier);
+        if (prostorClana.preostalo < tezinaOvePonude) {
+          prekoracenMesecniProstor = true;
+          if (Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0)) {
+            showNotification("Vaš mesečni prostor je popunjen za ovu aktivnost. Novi prostor se otvara prvog dana narednog meseca.", "warning");
+            return;
+          }
+          showNotification("Mesečni prostor je popunjen, ova aktivnost se obračunava po redovnoj ceni.", "info");
+        }
+      }
+
         const nasumicneCifre = Math.floor(100000 + Math.random() * 900000);
         const kratkiNasumicni = Math.floor(100 + Math.random() * 900);
 
@@ -4403,7 +4505,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       const clanskaCena = jeModelClanarine ? 0 : sirovaClanska;
       const redovnaCena = jeModelClanarine ? (sirovaRedovna || sirovaClanska || 850) : ((sirovaRedovna === 0 && sirovaClanska > 0) ? sirovaClanska : sirovaRedovna);
 
-      const imaAktivnuClanarinu = aktivniClan && (state.activeMembership.isMembershipActive === true || state.activeMembership.canUseMonthlyTrial === true);
+      const imaAktivnuClanarinu = aktivniClan && !prekoracenMesecniProstor && (state.activeMembership.isMembershipActive === true || state.activeMembership.canUseMonthlyTrial === true);
       const pricePerTicket = imaAktivnuClanarinu ? clanskaCena : redovnaCena;
       const jeDigitalni = event.activityType === 'digitalni_resurs';
       const doplataZaDrugi = (jeDigitalni && event.pdfSecondPrice !== null && event.pdfSecondPrice !== undefined)
@@ -4596,7 +4698,18 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         hasPdfAddon: event.hasPdfAddon === true,
         hasVideoAddon: event.hasVideoAddon === true,
         resourceFormat: event.resourceFormat || 'pdf',
-        printDeliveryNote: (event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print')
+        fizickiProizvod: jeStampanoIzdanjeSubmit,
+        teritorijaDostave: jeStampanoIzdanjeSubmit ? (event.teritorijaDostave || '') : '',
+        cenaDostave: jeStampanoIzdanjeSubmit ? (event.cenaDostave !== undefined ? Number(event.cenaDostave) : 290) : 0,
+        obavestiEmailDostava: jeStampanoIzdanjeSubmit ? (event.obavestiEmailDostava === true) : false,
+        deliveryAddress: jeStampanoIzdanjeSubmit
+          ? (aktivniClan ? (document.getElementById('member-print-address')?.value.trim() || '') : (document.getElementById('booking-address')?.value.trim() || ''))
+          : '',
+        deliveryCity: jeStampanoIzdanjeSubmit
+          ? (aktivniClan ? (document.getElementById('member-print-city')?.value.trim() || '') : (document.getElementById('booking-city')?.value.trim() || ''))
+          : '',
+        tezinaPonude: tezinaOvePonude,
+        printDeliveryNote: jeStampanoIzdanjeSubmit
           ? (event.printDeliveryNote || 'Knjiga je poklon donatora, plaća se samo trošak isporuke. Bićete kontaktirani na ostavljeni broj telefona radi potvrde vremena dostave.')
           : '',
         printDeliveryConsent: (event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print')
@@ -6429,9 +6542,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                 const delovi = vazeciDatum.split('-');
                 if (delovi.length === 3 && delovi[0].length === 4) datumPrikaz = `${delovi[2]}-${delovi[1]}-${delovi[0]}`;
               }
+              const porukaIstekliRok = (!uplataOverena && totalPrice > 0)
+                ? `Rok za otkazivanje (48h pre ${datumPrikaz}) je prošao, a uplata još nije potvrđena. Ako ste izvršili uplatu, molimo vas da kontaktirate organizatora pre dolaska. Ako ste odustali, otkažite kartu odmah ukoliko vam je ta opcija dozvoljena. Napomena: pravo na vaš popust se računa kao iskorišćeno.`
+                : `Otkazivanje do 48h pre ${datumPrikaz} je prošlo. Smatramo rezervaciju potvrđenom, karta se računa kao da ste je iskoristili.`;
               cancelContainer.innerHTML = `
                 <div class="p-3.5 bg-white border-2 border-orange-400 text-orange-900 rounded-2xl text-xs font-bold text-center leading-relaxed shadow-sm">
-                  Otkazivanje do 48h pre ${datumPrikaz} je prošlo. Smatramo rezervaciju potvrđenom, karta se računa kao da ste je iskoristili.
+                  ${porukaIstekliRok}
                 </div>
               `;
             }
@@ -6690,30 +6806,32 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             ipsWrapperEl.classList.add('hidden');
             ipsWrapperEl.classList.remove('flex');
           }
-          const brojDanaClanarine = (Number(booking.price) === 867 || String(booking.eventTitle || '').includes('3 meseca')) ? 90 : 30;
+          const podrazCenaCl = Number(state.membershipSettings?.cenaClanarine ?? 867);
+          const podrazDanaCl = Number(state.membershipSettings?.trajanjeDana ?? 90);
+          const brojDanaClanarine = Number(booking.membershipDays) || ((Number(booking.totalPrice || booking.price) === podrazCenaCl || Number(booking.price) === 867 || String(booking.eventTitle || '').includes('3 meseca')) ? podrazDanaCl : 30);
 
           if (topFlagEl) {
             topFlagEl.classList.remove('hidden');
-            topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 border-2 border-emerald-700 text-white font-black text-xs tracking-wide uppercase shadow-sm";
+            topFlagEl.className = "inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#3b0764] border-2 border-purple-400/50 text-white font-black text-xs tracking-wide uppercase shadow-md";
             topFlagEl.innerHTML = `<span>✓</span> <span>Aktivna članarina (${brojDanaClanarine} dana)</span>`;
           }
           if (nonQrEl) {
             nonQrEl.classList.remove('hidden');
-            nonQrEl.className = "w-full bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-400 rounded-3xl p-5 text-center space-y-2 shadow-sm";
+            nonQrEl.className = "w-full bg-gradient-to-br from-[#3b0764] via-[#4c1d95] to-[#2e1065] border-2 border-purple-400/60 rounded-3xl p-5 text-center space-y-2 shadow-xl text-white";
           }
           if (badgeTypeEl) {
-            badgeTypeEl.className = "text-[11px] font-black uppercase tracking-wider text-emerald-800 bg-white border border-emerald-300 px-3 py-1 rounded-xl inline-block";
+            badgeTypeEl.className = "text-[11px] font-black uppercase tracking-wider text-purple-100 bg-white/15 border border-white/25 px-3 py-1 rounded-xl inline-block";
             badgeTypeEl.innerText = "VAŠ ČLANSKI BROJ";
           }
           if (codeEl) {
-            codeEl.className = "text-3xl sm:text-4xl font-mono font-black text-emerald-950 tracking-wider select-all";
+            codeEl.className = "text-3xl sm:text-4xl font-mono font-black text-amber-300 tracking-wider select-all drop-shadow";
             codeEl.innerText = izdatiBroj;
           }
           if (subEl) {
-            subEl.className = "text-xs font-bold text-emerald-800 pt-1";
+            subEl.className = "text-xs font-bold text-purple-100 pt-1";
             subEl.innerText = booking.eventId === 'PROJEKTNI_CLAN_UMG'
               ? 'Sa ovim brojem možete koristiti sve projektne programe i pogodnosti na @Bookeru.'
-              : `Sa ovim brojem besplatno (0 din) preuzimate sve članske sveske i staze narednih ${brojDanaClanarine} dana!`;
+              : `Sa ovim brojem koristite sve članske sveske, staze i pogodnosti narednih ${brojDanaClanarine} dana!`;
           }
         }
       } else if (jeKartaZagonetneSobe) {
@@ -6834,8 +6952,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (onlineTextEl) onlineTextEl.innerText = 'OTVORI KUĆNI SEF';
         }
       } else if (
-        (booking.activityType === 'digitalni_resurs' || pridruzeniDogadjajSef?.activityType === 'digitalni_resurs') &&
-        (booking.resourceFormat === 'print' || pridruzeniDogadjajSef?.resourceFormat === 'print')
+        booking.fizickiProizvod === true ||
+        pridruzeniDogadjajSef?.fizickiProizvod === true ||
+        ((booking.activityType === 'digitalni_resurs' || pridruzeniDogadjajSef?.activityType === 'digitalni_resurs') &&
+        (booking.resourceFormat === 'print' || pridruzeniDogadjajSef?.resourceFormat === 'print'))
       ) {
         const ipsWrapperEl = document.getElementById('ips-qr-wrapper');
         const onlineWrap = document.getElementById('ticket-online-action-wrapper');
@@ -6912,9 +7032,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           onlineTagEl.className = "text-xs font-black uppercase tracking-wider text-emerald-950 block";
           onlineTagEl.innerText = "📦 ŠTAMPANO IZDANJE (DOSTAVA)";
         }
+        const teritorijaKarte = booking.teritorijaDostave || pridruzeniDogadjajSef?.teritorijaDostave || '';
+        const trosakDostaveKarte = booking.cenaDostave !== undefined
+          ? Number(booking.cenaDostave)
+          : (pridruzeniDogadjajSef?.cenaDostave !== undefined ? Number(pridruzeniDogadjajSef.cenaDostave) : 290);
         if (onlineInstEl) {
           onlineInstEl.className = "text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed";
-          onlineInstEl.innerText = `${napomenaDostave}\nPodaci za dostavu: ${adresaDostave}, tel: ${telefonDostave}` + (booking.printDeliveryConsent ? '\n✓ Saglasnost za dostavu i poziv je potvrđena.' : '');
+          onlineInstEl.innerText = `${napomenaDostave}${teritorijaKarte ? `\nTeritorija: ${teritorijaKarte}` : ''}\nTrošak dostave: ${trosakDostaveKarte} RSD\nPodaci za dostavu: ${adresaDostave}, tel: ${telefonDostave}` + (booking.printDeliveryConsent ? '\n✓ Saglasnost za dostavu i poziv je potvrđena.' : '');
         }
         if (onlineBtnEl) {
           onlineBtnEl.removeAttribute('href');
@@ -8758,13 +8882,13 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             let akcijaDugmeStil = 'bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white shadow-[0_6px_16px_rgba(99,102,241,0.25)]';
 
             if (tipAktivnosti === 'uclanjenje' || b.eventId === 'UCLANJENJE_PODMLATKA') {
-              podlogaZaglavlja = 'bg-gradient-to-r from-violet-100/95 via-indigo-100/85 to-blue-100/95 text-indigo-950';
-              krugIkoneStil = 'bg-gradient-to-br from-violet-400 to-indigo-500 text-white shadow-sm';
+              podlogaZaglavlja = 'bg-gradient-to-r from-[#3b0764] via-[#4c1d95] to-[#2e1065] text-white';
+              krugIkoneStil = 'bg-white/15 border border-purple-300/40 text-amber-300 shadow-sm';
               trakaKategorije = 'Članska kartica';
               ikonaSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
               ikonaVelikaSvg = '<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
               akcijaDugmeTekst = jeAktivnaPotvrdjena ? 'Moja kartica' : 'Uplati članarinu';
-              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-violet-500 to-indigo-500 text-white shadow-[0_6px_16px_rgba(124,58,237,0.22)]' : 'bg-amber-400 text-slate-950';
+              akcijaDugmeStil = jeAktivnaPotvrdjena ? 'bg-gradient-to-r from-[#4c1d95] to-[#3b0764] text-white shadow-[0_6px_16px_rgba(59,7,100,0.35)]' : 'bg-amber-400 text-slate-950';
             } else if (tipAktivnosti === 'kucni_sef' || b.vaultPassword || (pridruzeniEv && pridruzeniEv.vaultPassword)) {
               podlogaZaglavlja = 'bg-gradient-to-r from-amber-100/95 via-orange-100/85 to-rose-100/90 text-amber-950';
               krugIkoneStil = 'bg-gradient-to-br from-amber-400 to-orange-400 text-white shadow-sm';
@@ -8896,7 +9020,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               <div ${swipeAtributi} onclick="${klikAkcija}" class="w-full rounded-[28px] overflow-hidden ${okvirKlasa} flex flex-col justify-between cursor-pointer select-none transition">
                 <div class="${p.podlogaZaglavlja} px-4 py-3.5 border-b border-white/70">
                   <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="text-[10px] font-bold tracking-wide bg-white/80 px-2.5 py-0.5 rounded-full shadow-2xs">${p.trakaKategorije}</span>
+                    <span class="text-[10px] font-bold tracking-wide bg-white/90 text-slate-900 px-2.5 py-0.5 rounded-full shadow-2xs">${p.trakaKategorije}</span>
                     ${p.statusBedzHtml}
                   </div>
                   <div class="flex items-center gap-2.5 text-left">
@@ -9236,8 +9360,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
     window.izaberiTipCentralnogUclanjenja = function(mode) {
       const jeProjektni = mode === 'projektni';
       const jeMesecni = mode === 'podmladak_30';
-      const iznos = jeProjektni ? 0 : (jeMesecni ? 500 : 867);
-      const dana = jeProjektni ? 0 : (jeMesecni ? 30 : 90);
+      const cenaIzAdmina = Number(state.membershipSettings?.cenaClanarine ?? 867);
+      const danaIzAdmina = Number(state.membershipSettings?.trajanjeDana ?? 90);
+      const iznos = jeProjektni ? 0 : (jeMesecni ? 500 : cenaIzAdmina);
+      const dana = jeProjektni ? 0 : (jeMesecni ? 30 : danaIzAdmina);
 
       window.centralMembershipState = { mode, existingCard: null, amount: iznos, days: dana };
       document.getElementById('central-membership-choice-cards')?.classList.add('hidden');
@@ -9258,8 +9384,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (labelEl) labelEl.innerText = 'Članarina za pridružene članove (1 mesec)';
         if (pillEl) pillEl.innerText = 'Iznos članarine (30 dana): 500 RSD';
       } else {
-        if (labelEl) labelEl.innerText = 'Sezonski paket za pridružene članove (3 meseca)';
-        if (pillEl) pillEl.innerText = 'Iznos članarine (90 dana): 867 RSD';
+        if (labelEl) labelEl.innerText = 'Sezonski paket za pridružene članove';
+        if (pillEl) pillEl.innerText = `Iznos članarine (${dana} dana): ${iznos} RSD`;
       }
     };
 
@@ -9385,8 +9511,10 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         return;
       }
 
-      const iznos = window.centralMembershipState.amount || 867;
-      const brojDana = window.centralMembershipState.days || (iznos === 500 ? 30 : 90);
+      const cenaIzAdmina = Number(state.membershipSettings?.cenaClanarine ?? 867);
+      const danaIzAdmina = Number(state.membershipSettings?.trajanjeDana ?? 90);
+      const iznos = window.centralMembershipState.amount ?? cenaIzAdmina;
+      const brojDana = window.centralMembershipState.days || (iznos === 500 ? 30 : danaIzAdmina);
       const nazivPaketa = brojDana === 30
         ? 'Članarina za pridružene članove (1 mesec)'
         : 'Članarina za pridružene članove (3 meseca)';
