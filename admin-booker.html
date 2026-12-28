@@ -278,6 +278,40 @@
 
       <!-- 3. PANEL: KREIRAJ I UREDI PARTNERE (Sa Google emailom i pristupnim kodom za partner.html) -->
       <div id="admin-view-categories" class="admin-view hidden space-y-6">
+                <div class="bg-white p-4 sm:p-5 rounded-3xl border-2 border-indigo-200 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="font-black text-slate-900 text-base sm:text-lg">Podešavanja članarine i mesečnog prostora</h3>
+              <p class="text-xs text-slate-500 font-semibold">Iznos članarine i skriveni mesečni fond jedinica po vrsti članstva (ponude sa težinom 0 ne troše fond).</p>
+            </div>
+            <button type="button" onclick="window.sacuvajPodesavanjaClanstva()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-black shadow-sm transition cursor-pointer shrink-0">
+              Sačuvaj podešavanja
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-black text-slate-700 mb-1">Cena članarine (RSD)</label>
+              <input id="cfg-cena-clanarine" type="number" min="0" step="1" value="867" class="w-full bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2 text-sm font-black text-indigo-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-slate-700 mb-1">Trajanje (dana)</label>
+              <input id="cfg-trajanje-dana" type="number" min="1" step="1" value="90" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-black text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-sky-900 mb-1">Fond: Projektni</label>
+              <input id="cfg-fond-projektni" type="number" min="0" step="1" value="30" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-sm font-black text-sky-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-emerald-900 mb-1">Fond: Pridruženi</label>
+              <input id="cfg-fond-podmladak" type="number" min="0" step="1" value="100" class="w-full bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-2 text-sm font-black text-emerald-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black text-amber-900 mb-1">Fond: Redovan</label>
+              <input id="cfg-fond-redovni" type="number" min="0" step="1" value="150" class="w-full bg-amber-50/60 border border-amber-200 rounded-xl px-3 py-2 text-sm font-black text-amber-950" />
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit space-y-4">
             <div>
@@ -541,6 +575,20 @@
 
       <!-- 5. PANEL: OBJEDINJENE PRIJAVE I UPLATE -->
       <div id="admin-view-prijave" class="admin-view hidden space-y-5">
+                <div id="admin-active-deliveries-banner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">📦</span>
+              <div>
+                <h4 class="text-xs sm:text-sm font-black text-emerald-950 uppercase tracking-wide">Aktivne dostave fizičkih proizvoda (za slanje)</h4>
+                <p class="text-[11px] font-semibold text-emerald-800">Pregled adresa i kontakata naručilaca. Kada potvrdite ili pošaljete paket, kliknite „Obrađeno“.</p>
+              </div>
+            </div>
+            <span id="admin-active-deliveries-count" class="px-3 py-1 bg-emerald-600 text-white rounded-xl text-xs font-black">0</span>
+          </div>
+          <div id="admin-active-deliveries-list" class="space-y-2"></div>
+        </div>
+
         <div id="admin-expired-unpaid-banner" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1198,6 +1246,17 @@
             </div>
           </div>
 
+                    <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div>
+              <label class="block text-xs font-black text-indigo-950 uppercase tracking-wide mb-1">Zahtevnost / Težina ponude (mesečni prostor)</label>
+              <p class="text-[11px] text-slate-600 font-semibold leading-snug">Vrednost <strong>0</strong> znači da se ponuda otvara isključivo po vrsti članarine bez trošenja prostora (npr. PDF časopis). Veći broj umanjuje preostali prostor člana.</p>
+            </div>
+            <div>
+              <input id="event-tezina-ponude" type="number" min="0" max="500" step="1" value="0" class="w-full bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-base font-black text-indigo-900 focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+
           <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm cursor-pointer" onclick="document.getElementById('event-allow-user-delete').click()">
             <div class="space-y-0.5">
               <span class="text-sm font-black text-slate-900 flex items-center gap-1.5"><span>🗑️</span> Dozvoli korisniku brisanje svoje karte</span>
@@ -1381,6 +1440,52 @@
             </div>
           </div>
 
+                    <!-- Fizički proizvod, teritorija i trošak dostave -->
+          <div id="box-physical-delivery-settings" class="border-2 border-emerald-200 bg-emerald-50/50 rounded-2xl p-4 space-y-3">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <div>
+                <span class="text-xs sm:text-sm font-black text-emerald-950 uppercase tracking-wide block">📦 Fizički proizvod sa dostavom na adresu</span>
+                <span class="text-[11px] font-semibold text-emerald-800 block">Uključuje pravilo teritorije, cenu isporuke, dnevni limit i obaveštenje u adminu.</span>
+              </div>
+              <input type="checkbox" id="event-fizicki-proizvod" onchange="window.toggleFizickiProizvodAdmin(this.checked)" class="w-5 h-5 rounded border-emerald-400 text-emerald-600 shrink-0 ml-3 cursor-pointer" />
+            </label>
+
+            <div id="physical-delivery-fields-body" class="hidden space-y-3 pt-3 border-t border-emerald-200">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-black text-slate-800 mb-1">Teritorija / Zona *</label>
+                  <input id="event-teritorija-dostave" list="lista-teritorija-dostave" type="text" placeholder="NS@booker" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-emerald-950" />
+                  <datalist id="lista-teritorija-dostave">
+                    <option value="NS@booker"></option>
+                    <option value="BG@booker"></option>
+                    <option value="RU@booker"></option>
+                    <option value="SRB@booker"></option>
+                  </datalist>
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-800 mb-1">Trošak dostave (RSD)</label>
+                  <input id="event-cena-dostave" type="number" min="0" step="10" value="290" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-800 mb-1">Limit po korisniku (dnevno)</label>
+                  <input id="event-limit-po-adresi" type="number" min="1" max="10" step="1" value="1" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-slate-900" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Obuhvaćena mesta / naselja (opciono)</label>
+                <input id="event-teritorija-naselja" type="text" placeholder="npr. Novi Sad, Petrovaradin, Sremska Kamenica, Veternik, Futog" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800" />
+              </div>
+
+              <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-emerald-200 cursor-pointer select-none">
+                <div>
+                  <span class="text-xs font-black text-slate-900 block">✉️ Obavesti me emailom za svaku novu dostavu</span>
+                  <span class="text-[11px] font-semibold text-slate-500 block">Podrazumevano isključeno (svakako dobijate obaveštenje ovde u adminu i u dnevnom preseku).</span>
+                </div>
+                <input type="checkbox" id="event-obavesti-email-dostava" class="w-5 h-5 rounded border-slate-300 text-indigo-600 shrink-0 ml-3 cursor-pointer" />
+              </label>
+            </div>
+          </div>
 
           <!-- Nezavisni dodaci uz bilo koji program (Online susret uživo, PDF sveska, Video / Prezentacija, Link / Web stranica) -->
           <div id="box-digital-addons-wrapper" class="border border-indigo-200 bg-indigo-50/60 rounded-2xl p-4 space-y-3">
@@ -1947,6 +2052,13 @@
       customModels: [],
       groupPosts: [],
       savedLinks: [],
+      membershipSettings: {
+        cenaClanarine: 867,
+        trajanjeDana: 90,
+        fondProjektni: 30,
+        fondPodmladak: 100,
+        fondRedovni: 150
+      },
       tempEventImageBase64: '',
       editingEventId: null
     };
@@ -2031,10 +2143,19 @@
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         if (inicijalnoUcitanePrijave) {
-          const imaNovih = snap.docChanges().some(promena => promena.type === 'added');
-          if (imaNovih) {
+          const novePromene = snap.docChanges().filter(promena => promena.type === 'added');
+          if (novePromene.length > 0) {
             odsvirajDiskretnoZvonce();
-            showNotification("Stigla je nova prijava!", "success");
+            const novaDostava = novePromene.find(p => {
+              const d = p.doc.data() || {};
+              return d.fizickiProizvod === true || d.resourceFormat === 'print' || d.activityType === 'stampano';
+            });
+            if (novaDostava) {
+              const d = novaDostava.doc.data() || {};
+              showNotification(`📦 Nova dostava: ${d.eventTitle || 'Fizički proizvod'} (${d.firstName || ''} ${d.lastName || ''})!`, "success");
+            } else {
+              showNotification("Stigla je nova prijava!", "success");
+            }
           }
         }
         inicijalnoUcitanePrijave = true;
@@ -2088,6 +2209,13 @@
       });
 
       onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'izlazni_linkovi_grupa'), (snap) => {
+              onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'podesavanja', 'clanstvo'), (snap) => {
+        if (snap.exists()) {
+          state.membershipSettings = { ...state.membershipSettings, ...snap.data() };
+        }
+        window.popuniPoljaPodesavanjaClanstva();
+      });
+
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
@@ -2904,9 +3032,40 @@
       return `${godina}${mesec}${maxRedni + 1}`;
     }
 
+        window.popuniPoljaPodesavanjaClanstva = function() {
+      const cfg = state.membershipSettings || {};
+      const elCena = document.getElementById('cfg-cena-clanarine');
+      const elDana = document.getElementById('cfg-trajanje-dana');
+      const elProj = document.getElementById('cfg-fond-projektni');
+      const elPodm = document.getElementById('cfg-fond-podmladak');
+      const elRed = document.getElementById('cfg-fond-redovni');
+      if (elCena) elCena.value = cfg.cenaClanarine ?? 867;
+      if (elDana) elDana.value = cfg.trajanjeDana ?? 90;
+      if (elProj) elProj.value = cfg.fondProjektni ?? 30;
+      if (elPodm) elPodm.value = cfg.fondPodmladak ?? 100;
+      if (elRed) elRed.value = cfg.fondRedovni ?? 150;
+    };
+
+    window.sacuvajPodesavanjaClanstva = async function() {
+      const noviCfg = {
+        cenaClanarine: Math.max(0, parseInt(document.getElementById('cfg-cena-clanarine')?.value || '867', 10) || 0),
+        trajanjeDana: Math.max(1, parseInt(document.getElementById('cfg-trajanje-dana')?.value || '90', 10) || 90),
+        fondProjektni: Math.max(0, parseInt(document.getElementById('cfg-fond-projektni')?.value || '30', 10) || 0),
+        fondPodmladak: Math.max(0, parseInt(document.getElementById('cfg-fond-podmladak')?.value || '100', 10) || 0),
+        fondRedovni: Math.max(0, parseInt(document.getElementById('cfg-fond-redovni')?.value || '150', 10) || 0),
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'podesavanja', 'clanstvo'), noviCfg, { merge: true });
+      state.membershipSettings = noviCfg;
+      showNotification(`Podešavanja članarine su sačuvana (${noviCfg.cenaClanarine} RSD / ${noviCfg.trajanjeDana} dana)!`, "success");
+    };
+
+
     async function proveriIUpisiNovogClana(b) {
       if (!b || !b.isPaid) return;
-      const brojDana = (Number(b.price) === 867 || String(b.eventTitle || '').includes('3 meseca')) ? 90 : 30;
+      const podrazCena = Number(state.membershipSettings?.cenaClanarine ?? 867);
+      const podrazDana = Number(state.membershipSettings?.trajanjeDana ?? 90);
+      const brojDana = (Number(b.price) === podrazCena || Number(b.price) === 867 || String(b.eventTitle || '').includes('3 meseca')) ? podrazDana : 30;
       const sada = new Date();
       const za90Dana = new Date(sada.getTime() + brojDana * 86400000);
       const fmtD = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}.`;
@@ -4308,9 +4467,28 @@ window.vremeUMinute24h = function(str) {
       }
     };
 
-        window.promeniFormatIzdanja = function(format, autoPodesiPolja = true) {
+    window.toggleFizickiProizvodAdmin = function(ukljuceno, autoPodesiPolja = true) {
+      const cb = document.getElementById('event-fizicki-proizvod');
+      if (cb) cb.checked = ukljuceno === true;
+      document.getElementById('physical-delivery-fields-body')?.classList.toggle('hidden', !ukljuceno);
+      if (ukljuceno && autoPodesiPolja) {
+        const cbPhone = document.getElementById('req-phone');
+        const selPhone = document.getElementById('req-phone-mode');
+        const cbAddr = document.getElementById('req-address');
+        const selAddr = document.getElementById('req-address-mode');
+        if (cbPhone) cbPhone.checked = true;
+        if (selPhone) selPhone.value = 'required';
+        if (cbAddr) cbAddr.checked = true;
+        if (selAddr) selAddr.value = 'required';
+        window.osveziVidljivostModaPolja('phone');
+        window.osveziVidljivostModaPolja('address');
+      }
+    };
+
+    window.promeniFormatIzdanja = function(format, autoPodesiPolja = true) {
       const jeStampa = format === 'print';
       document.getElementById('box-print-delivery-note')?.classList.toggle('hidden', !jeStampa);
+      window.toggleFizickiProizvodAdmin(jeStampa, autoPodesiPolja);
       if (autoPodesiPolja && jeStampa) {
         const cbPhone = document.getElementById('req-phone');
         const selPhone = document.getElementById('req-phone-mode');
@@ -4346,6 +4524,13 @@ window.vremeUMinute24h = function(str) {
       if (document.getElementById('event-resource-format')) document.getElementById('event-resource-format').value = 'pdf';
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = '';
       if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = '';
+      if (document.getElementById('event-tezina-ponude')) document.getElementById('event-tezina-ponude').value = '0';
+      if (document.getElementById('event-teritorija-dostave')) document.getElementById('event-teritorija-dostave').value = 'NS@booker';
+      if (document.getElementById('event-teritorija-naselja')) document.getElementById('event-teritorija-naselja').value = '';
+      if (document.getElementById('event-cena-dostave')) document.getElementById('event-cena-dostave').value = '290';
+      if (document.getElementById('event-limit-po-adresi')) document.getElementById('event-limit-po-adresi').value = '1';
+      if (document.getElementById('event-obavesti-email-dostava')) document.getElementById('event-obavesti-email-dostava').checked = false;
+      window.toggleFizickiProizvodAdmin(false, false);
       window.prilagodiFormuObuke('radionica');
       window.prilagodiDomenPonude('clanovi');
       window.promeniRezimProjektneKvote('none');
@@ -4472,6 +4657,7 @@ window.vremeUMinute24h = function(str) {
       document.getElementById('event-price').value = ev.price || 0;
       window.proveriPrikazPlacanja(ev.price || 0);
       document.getElementById('event-member-price').value = ev.memberPrice ?? '';
+      if (document.getElementById('event-tezina-ponude')) document.getElementById('event-tezina-ponude').value = ev.tezinaPonude ?? 0;
       document.getElementById('event-allow-user-delete').checked = ev.allowUserDelete === true;
       document.getElementById('event-promo-1plus1').checked = ev.hasPromo1plus1 === true;
       const ff = ev.formFields || {};
@@ -4541,6 +4727,13 @@ window.vremeUMinute24h = function(str) {
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = ev.printDeliveryNote || '';
       if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = ev.printDeliveryCity || '';
       window.promeniFormatIzdanja(sacuvaniFormat, false);
+      const jeFizickiSacuvan = ev.fizickiProizvod === true || sacuvaniFormat === 'print';
+      window.toggleFizickiProizvodAdmin(jeFizickiSacuvan, false);
+      if (document.getElementById('event-teritorija-dostave')) document.getElementById('event-teritorija-dostave').value = ev.teritorijaDostave || (jeFizickiSacuvan ? 'NS@booker' : '');
+      if (document.getElementById('event-teritorija-naselja')) document.getElementById('event-teritorija-naselja').value = ev.teritorijaNaselja || ev.printDeliveryCity || '';
+      if (document.getElementById('event-cena-dostave')) document.getElementById('event-cena-dostave').value = ev.cenaDostave !== undefined ? ev.cenaDostave : 290;
+      if (document.getElementById('event-limit-po-adresi')) document.getElementById('event-limit-po-adresi').value = ev.limitPoAdresi || 1;
+      if (document.getElementById('event-obavesti-email-dostava')) document.getElementById('event-obavesti-email-dostava').checked = ev.obavestiEmailDostava === true;
       if (document.getElementById('event-video-resource-url')) document.getElementById('event-video-resource-url').value = ev.videoResourceUrl || '';
       if (document.getElementById('event-web-resource-url')) document.getElementById('event-web-resource-url').value = ev.webResourceUrl || '';
       if (document.getElementById('event-web-resource-label')) document.getElementById('event-web-resource-label').value = ev.webResourceLabel || '';
@@ -4698,6 +4891,7 @@ window.vremeUMinute24h = function(str) {
         projectBonusLimit: Math.max(1, parseInt(document.getElementById('event-project-bonus-limit')?.value || '10', 10)),
         price: parseFloat(document.getElementById('event-price').value) || 0,
         memberPrice: memberPriceVal !== '' ? parseFloat(memberPriceVal) : null,
+        tezinaPonude: Math.max(0, parseInt(document.getElementById('event-tezina-ponude')?.value || '0', 10) || 0),
         allowUserDelete: document.getElementById('event-allow-user-delete').checked === true,
         hasPromo1plus1: document.getElementById('event-promo-1plus1').checked === true,
         paymentType: document.getElementById('event-payment-type').value,
@@ -4710,6 +4904,12 @@ window.vremeUMinute24h = function(str) {
         resourceFormat: document.getElementById('event-resource-format')?.value || 'pdf',
         printDeliveryNote: (document.getElementById('event-print-delivery-note')?.value || '').trim(),
         printDeliveryCity: (document.getElementById('event-print-delivery-city')?.value || '').trim(),
+        fizickiProizvod: document.getElementById('event-fizicki-proizvod')?.checked === true || (document.getElementById('event-resource-format')?.value === 'print'),
+        teritorijaDostave: (document.getElementById('event-teritorija-dostave')?.value || '').trim(),
+        teritorijaNaselja: (document.getElementById('event-teritorija-naselja')?.value || '').trim(),
+        cenaDostave: Math.max(0, parseInt(document.getElementById('event-cena-dostave')?.value || '290', 10) || 0),
+        limitPoAdresi: Math.max(1, parseInt(document.getElementById('event-limit-po-adresi')?.value || '1', 10) || 1),
+        obavestiEmailDostava: document.getElementById('event-obavesti-email-dostava')?.checked === true,
         onlineResourceUrl,
         digitalUrl: hasPdfAddon ? window.normalizujGitHubPdfLink(document.getElementById('event-digital-url').value) : onlineResourceUrl,
         videoResourceUrl: hasVideoAddon ? (document.getElementById('event-video-resource-url')?.value.trim() || '') : '',
@@ -5368,7 +5568,9 @@ window.vremeUMinute24h = function(str) {
             (evt.hasVideoAddon || evt.activityType === 'video_prezentacija' || evt.videoResourceUrl) ? '<span class="text-[10px] font-black bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md">🎬 Video</span>' : '',
             (evt.hasWebAddon || evt.webResourceUrl) ? '<span class="text-[10px] font-black bg-cyan-50 text-cyan-900 border border-cyan-200 px-2 py-0.5 rounded-md">🌐 Web link</span>' : '',
             (evt.activityType === 'kucni_sef') ? `<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">${sefBedzTekst}</span>` : '',
-            (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : ''
+            (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : '',
+            (evt.fizickiProizvod || evt.resourceFormat === 'print') ? `<span class="text-[10px] font-black bg-emerald-50 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded-md">📦 ${escAdminHtml(evt.teritorijaDostave || 'Dostava')} • ${evt.cenaDostave !== undefined ? evt.cenaDostave : 290} RSD</span>` : '',
+            (Number(evt.tezinaPonude || 0) > 0) ? `<span class="text-[10px] font-black bg-indigo-50 text-indigo-900 border border-indigo-200 px-2 py-0.5 rounded-md">⚖️ Težina: ${Number(evt.tezinaPonude)}</span>` : ''
           ].filter(Boolean).join('');
 
           const brojDanaHist = state.histogramPeriod === '30d' ? 30 : 7;
@@ -5666,6 +5868,9 @@ window.vremeUMinute24h = function(str) {
       if (typeof window.proveriIstekleNeplaceneRezervacije === 'function') {
         window.proveriIstekleNeplaceneRezervacije();
       }
+      if (typeof window.osveziBanerDostavaAdmin === 'function') {
+        window.osveziBanerDostavaAdmin();
+      }
 
       // 5. Prijave i uplate
       const prijaveBody = document.getElementById('admin-prijave-table-body');
@@ -5816,6 +6021,66 @@ window.vremeUMinute24h = function(str) {
               ${emailDugme}
               ${viberDugme}
               ${waDugme}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+        window.oznaciDostavuObradjenom = async function(bookingId) {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', bookingId), {
+        dostavaObradjen: true,
+        dostavaObradjenAt: new Date().toISOString()
+      });
+      showNotification("Dostava je označena kao obrađena!", "success");
+    };
+
+    window.osveziBanerDostavaAdmin = function() {
+      const banner = document.getElementById('admin-active-deliveries-banner');
+      const countEl = document.getElementById('admin-active-deliveries-count');
+      const listEl = document.getElementById('admin-active-deliveries-list');
+      if (!banner || !listEl) return;
+
+      const aktivneDostave = (state.bookings || []).filter(b => {
+        if (b.status === 'otkazano' || b.dostavaObradjen === true) return false;
+        const ev = (state.events || []).find(e => e.id === b.eventId);
+        return b.fizickiProizvod === true || b.resourceFormat === 'print' || b.activityType === 'stampano' || (ev && (ev.fizickiProizvod === true || ev.resourceFormat === 'print'));
+      });
+
+      if (aktivneDostave.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      if (countEl) countEl.innerText = `${aktivneDostave.length}`;
+
+      listEl.innerHTML = aktivneDostave.map(b => {
+        const ev = (state.events || []).find(e => e.id === b.eventId);
+        const punoIme = `${b.firstName || ''} ${b.lastName || ''}`.trim() || 'Naručilac';
+        const adresa = [b.deliveryAddress || b.address || '', b.deliveryCity || b.city || ''].filter(Boolean).join(', ') || 'Adresa nije uneta';
+        const teritorija = b.teritorijaDostave || ev?.teritorijaDostave || '';
+        const cenaDostave = b.cenaDostave !== undefined ? b.cenaDostave : (ev?.cenaDostave !== undefined ? ev.cenaDostave : 290);
+        const cistTelefon = String(b.phone || '').replace(/[^0-9]/g, '');
+        const intlTelefon = cistTelefon.startsWith('0') ? `381${cistTelefon.slice(1)}` : cistTelefon;
+        const poruka = encodeURIComponent(`Zdravo ${punoIme}, javljamo se povodom vaše dostave za „${b.eventTitle || 'poklon'}“ na adresu: ${adresa}. Trošak dostave je ${cenaDostave} RSD. Kada vam odgovara isporuka?`);
+
+        return `
+          <div class="bg-white border border-emerald-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="space-y-0.5 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-black text-slate-900">${escAdminHtml(punoIme)}</span>
+                ${teritorija ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-900 rounded-md text-[10px] font-black">${escAdminHtml(teritorija)}</span>` : ''}
+                <span class="px-2 py-0.5 bg-indigo-50 text-indigo-800 rounded-md text-[10px] font-black">Dostava: ${cenaDostave} RSD</span>
+                <span class="font-mono text-[10px] text-slate-400">${escAdminHtml(b.id)}</span>
+              </div>
+              <p class="font-bold text-emerald-900">📍 ${escAdminHtml(adresa)}</p>
+              <p class="text-[11px] font-semibold text-slate-600">${escAdminHtml(b.eventTitle || '')} • 📞 ${escAdminHtml(b.phone || 'Bez telefona')} • ✉️ ${escAdminHtml(b.email || 'Bez emaila')}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              ${intlTelefon ? `<a href="viber://chat?number=%2B${intlTelefon}&text=${poruka}" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black transition">💬 Viber</a>` : ''}
+              ${intlTelefon ? `<a href="https://wa.me/${intlTelefon}?text=${poruka}" target="_blank" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black transition">📱 WhatsApp</a>` : ''}
+              <button type="button" onclick="window.oznaciDostavuObradjenom('${escAdminHtml(b.id)}')" class="px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-xl text-[11px] font-black transition cursor-pointer">✓ Obrađeno</button>
             </div>
           </div>
         `;
