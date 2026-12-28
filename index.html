@@ -1829,6 +1829,9 @@
                   onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'podesavanja', 'clanstvo'), (snap) => {
         if (snap.exists()) {
           state.membershipSettings = { ...state.membershipSettings, ...snap.data() };
+          if (typeof window.osveziKarticuUclanjenjaIzBaze === 'function') {
+            window.osveziKarticuUclanjenjaIzBaze();
+          }
           renderUI();
         }
       });
@@ -9347,7 +9350,45 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       }, { merge: true }).catch(() => {});
     };
 
+    window.osveziKarticuUclanjenjaIzBaze = function() {
+      const cfg = state.membershipSettings || {};
+      const cena = Number(cfg.cenaClanarine ?? 867);
+      const dana = Number(cfg.trajanjeDana ?? 90);
+      const meseci = Math.max(1, Math.round(dana / 30));
+      const mesecno = Math.ceil(cena / meseci);
+      const punaCena = meseci * 500;
+      const usteda = punaCena > cena ? Math.round(((punaCena - cena) / punaCena) * 100) : 0;
+
+      const kontejner = document.getElementById('central-membership-choice-cards');
+      if (!kontejner) return;
+
+      const kartica = Array.from(kontejner.children).find(el =>
+        (el.textContent || '').includes('Sezonski paket')
+      );
+      if (!kartica) return;
+
+      const walker = document.createTreeWalker(kartica, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        let val = node.nodeValue || '';
+        if (/\d+\s*RSD/i.test(val)) {
+          val = val.replace(/\d+\s*RSD/i, `${cena} RSD`);
+        }
+        if (/(manje od|oko)\s+\d+\s+din\s+mesečno/i.test(val)) {
+          val = val.replace(/(manje od|oko)\s+\d+\s+din\s+mesečno/i, `oko ${mesecno} din mesečno`);
+        }
+        if (/na\s+\d+\s+dana/i.test(val)) {
+          val = val.replace(/na\s+\d+\s+dana/i, `na ${dana} dana`);
+        }
+        if (/UŠTEDA\s+\d+%/i.test(val)) {
+          val = usteda > 0 ? val.replace(/UŠTEDA\s+\d+%/i, `UŠTEDA ${usteda}%`) : '';
+        }
+        node.nodeValue = val;
+      }
+    };
+
     window.otvoriCentralnoUclanjenje = function() {
+      window.osveziKarticuUclanjenjaIzBaze();
       window.vratiNaIzborCentralnogUclanjenja();
       document.getElementById('modal-central-membership')?.classList.remove('hidden');
     };
