@@ -1256,6 +1256,44 @@
             </div>
           </div>
 
+          <div class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
+  <p class="text-[11px] font-black text-indigo-950 uppercase tracking-wider">Strategija pristupa i prodaje</p>
+
+  <label class="flex items-start gap-2.5 cursor-pointer">
+    <input type="checkbox" id="event-strogo-nivo" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600" />
+    <span class="text-xs font-bold text-slate-800">
+      Strogo samo za izabrani nivo
+      <span class="block text-[11px] font-medium text-slate-500">Kada je isključeno, niži nivoi mogu preuzeti ponudu koristeći svoj dodatni paket pogodnosti.</span>
+    </span>
+  </label>
+
+  <div class="pt-2 border-t border-indigo-200/70 space-y-2">
+    <label class="flex items-start gap-2.5 cursor-pointer">
+      <input type="checkbox" id="event-sistem-krugova" onchange="window.toggleSistemKrugovaAdmin(this.checked)" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600" />
+      <span class="text-xs font-bold text-slate-800">
+        Sistem krugova prodaje
+        <span class="block text-[11px] font-medium text-slate-500">Prikazuje manji krug mesta umesto ukupnog fonda i automatski otvara novi krug uz poruku partnera.</span>
+      </span>
+    </label>
+
+    <div id="box-velicina-kruga-admin" class="hidden pl-6 flex items-center gap-2">
+      <label for="event-velicina-kruga" class="text-xs font-bold text-slate-700">Broj mesta u jednom krugu:</label>
+      <input type="number" id="event-velicina-kruga" min="2" max="50" value="10" class="w-20 bg-white border border-indigo-300 rounded-xl px-2.5 py-1 text-xs font-black text-indigo-950 text-center" />
+    </div>
+  </div>
+
+  <div class="pt-2 border-t border-indigo-200/70">
+    <label class="flex items-start gap-2.5 cursor-pointer">
+      <input type="checkbox" id="event-guranje-prodaje" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600" />
+      <span class="text-xs font-bold text-slate-800">
+        Guranje prodaje (dinamika sivih tačkica)
+        <span class="block text-[11px] font-medium text-slate-500">Kada ponuda miruje, vizuelno pomera jednu do dve zelene tačkice u sivo i nazad, bez upisa u bazu.</span>
+      </span>
+    </label>
+  </div>
+</div>
+
+
 
           <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm cursor-pointer" onclick="document.getElementById('event-allow-user-delete').click()">
             <div class="space-y-0.5">
@@ -4506,6 +4544,10 @@ window.vremeUMinute24h = function(str) {
       }
     };
 
+        window.toggleSistemKrugovaAdmin = function(ukljuceno) {
+      document.getElementById('box-velicina-kruga-admin')?.classList.toggle('hidden', !ukljuceno);
+    };
+
 
     window.proveriPrikazPlacanja = function(v) {
       document.getElementById('box-payment-details')?.classList.toggle('hidden', (parseFloat(v) || 0) <= 0);
@@ -4525,6 +4567,11 @@ window.vremeUMinute24h = function(str) {
       if (document.getElementById('event-print-delivery-note')) document.getElementById('event-print-delivery-note').value = '';
       if (document.getElementById('event-print-delivery-city')) document.getElementById('event-print-delivery-city').value = '';
       if (document.getElementById('event-tezina-ponude')) document.getElementById('event-tezina-ponude').value = '0';
+      if (document.getElementById('event-strogo-nivo')) document.getElementById('event-strogo-nivo').checked = false;
+      if (document.getElementById('event-sistem-krugova')) document.getElementById('event-sistem-krugova').checked = false;
+      if (document.getElementById('event-velicina-kruga')) document.getElementById('event-velicina-kruga').value = '10';
+      if (document.getElementById('event-guranje-prodaje')) document.getElementById('event-guranje-prodaje').checked = false;
+      window.toggleSistemKrugovaAdmin(false);
       if (document.getElementById('event-teritorija-dostave')) document.getElementById('event-teritorija-dostave').value = 'NS@booker';
       if (document.getElementById('event-teritorija-naselja')) document.getElementById('event-teritorija-naselja').value = '';
       if (document.getElementById('event-cena-dostave')) document.getElementById('event-cena-dostave').value = '290';
@@ -4658,6 +4705,12 @@ window.vremeUMinute24h = function(str) {
       window.proveriPrikazPlacanja(ev.price || 0);
       document.getElementById('event-member-price').value = ev.memberPrice ?? '';
       if (document.getElementById('event-tezina-ponude')) document.getElementById('event-tezina-ponude').value = ev.tezinaPonude ?? 0;
+      if (document.getElementById('event-strogo-nivo')) document.getElementById('event-strogo-nivo').checked = ev.strogoSamoIzabraniNivo === true;
+      const aktivanKrug = ev.sistemKrugova === true;
+      if (document.getElementById('event-sistem-krugova')) document.getElementById('event-sistem-krugova').checked = aktivanKrug;
+      if (document.getElementById('event-velicina-kruga')) document.getElementById('event-velicina-kruga').value = ev.velicinaKruga || 10;
+      if (document.getElementById('event-guranje-prodaje')) document.getElementById('event-guranje-prodaje').checked = ev.guranjeProdaje === true;
+      window.toggleSistemKrugovaAdmin(aktivanKrug);
       document.getElementById('event-allow-user-delete').checked = ev.allowUserDelete === true;
       document.getElementById('event-promo-1plus1').checked = ev.hasPromo1plus1 === true;
       const ff = ev.formFields || {};
@@ -4892,6 +4945,10 @@ window.vremeUMinute24h = function(str) {
         price: parseFloat(document.getElementById('event-price').value) || 0,
         memberPrice: memberPriceVal !== '' ? parseFloat(memberPriceVal) : null,
         tezinaPonude: Math.max(0, parseInt(document.getElementById('event-tezina-ponude')?.value || '0', 10) || 0),
+        strogoSamoIzabraniNivo: document.getElementById('event-strogo-nivo')?.checked === true,
+        sistemKrugova: document.getElementById('event-sistem-krugova')?.checked === true,
+        velicinaKruga: Math.max(2, parseInt(document.getElementById('event-velicina-kruga')?.value || '10', 10) || 10),
+        guranjeProdaje: document.getElementById('event-guranje-prodaje')?.checked === true,
         allowUserDelete: document.getElementById('event-allow-user-delete').checked === true,
         hasPromo1plus1: document.getElementById('event-promo-1plus1').checked === true,
         paymentType: document.getElementById('event-payment-type').value,
@@ -5570,7 +5627,10 @@ window.vremeUMinute24h = function(str) {
             (evt.activityType === 'kucni_sef') ? `<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">${sefBedzTekst}</span>` : '',
             (evt.activityType === 'zagonetna_soba') ? `<span class="text-[10px] font-black bg-purple-50 text-purple-900 border border-purple-300 px-2 py-0.5 rounded-md">🧩 Zagonetna soba (${(evt.puzzleStages || []).length})</span>` : '',
             (evt.fizickiProizvod || evt.resourceFormat === 'print') ? `<span class="text-[10px] font-black bg-emerald-50 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded-md">📦 ${escAdminHtml(evt.teritorijaDostave || 'Dostava')} • ${evt.cenaDostave !== undefined ? evt.cenaDostave : 290} RSD</span>` : '',
-            (Number(evt.tezinaPonude || 0) > 0) ? `<span class="text-[10px] font-black bg-indigo-50 text-indigo-900 border border-indigo-200 px-2 py-0.5 rounded-md">⚖️ Težina: ${Number(evt.tezinaPonude)}</span>` : ''
+            (Number(evt.tezinaPonude || 0) > 0) ? `<span class="text-[10px] font-black bg-indigo-50 text-indigo-900 border border-indigo-200 px-2 py-0.5 rounded-md">⚖️ Težina: ${Number(evt.tezinaPonude)}</span>` : '',
+            (evt.strogoSamoIzabraniNivo === true) ? `<span class="text-[10px] font-black bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-md">🔒 Strogi nivo</span>` : '',
+            (evt.sistemKrugova === true) ? `<span class="text-[10px] font-black bg-violet-50 text-violet-900 border border-violet-200 px-2 py-0.5 rounded-md">🔄 Krugovi (${evt.velicinaKruga || 10})</span>` : '',
+            (evt.guranjeProdaje === true) ? `<span class="text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md">⚡ Guranje prodaje</span>` : ''
           ].filter(Boolean).join('');
 
           const brojDanaHist = state.histogramPeriod === '30d' ? 30 : 7;
