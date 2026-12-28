@@ -4215,46 +4215,6 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const sadaDatum = new Date();
         const danSada = String(sadaDatum.getDate()).padStart(2, '0');
         const mesecSada = String(sadaDatum.getMonth() + 1).padStart(2, '0');
-              if (jeStampanoIzdanjeSubmit) {
-        const danasIsoLimit = new Date().toISOString().split('T')[0];
-        const dnevniLimit = Math.max(1, Number(event.limitPoAdresi || 1));
-        const telefonZaProveru = aktivniClan
-          ? (document.getElementById('member-print-phone')?.value || phoneValue || '').replace(/[^0-9]/g, '')
-          : phoneValue;
-
-        const danasnjeDostaveKorisnika = (state.bookings || []).filter(b => {
-          if (b.status === 'otkazano') return false;
-          const jeFiz = b.fizickiProizvod === true || b.resourceFormat === 'print';
-          if (!jeFiz) return false;
-          const datumB = String(b.timestamp || b.selectedDate || b.eventDate || '').slice(0, 10);
-          if (datumB !== danasIsoLimit) return false;
-
-          const istiClan = clanskiBroj && b.memberCode && String(b.memberCode).toUpperCase().trim() === clanskiBroj;
-          const istiMail = emailValue && emailValue.includes('@') && b.email && b.email.toLowerCase().trim() === emailValue;
-          const istiTel = telefonZaProveru && telefonZaProveru.length >= 6 && b.phone && b.phone.replace(/[^0-9]/g, '') === telefonZaProveru;
-          return istiClan || istiMail || istiTel;
-        });
-
-        if (danasnjeDostaveKorisnika.length >= dnevniLimit) {
-          showNotification(`Dnevno ograničenje za fizičke proizvode je ${dnevniLimit} porudžbina po korisniku. Pokušajte ponovo sutra.`, "warning");
-          return;
-        }
-      }
-
-      const tezinaOvePonude = Math.max(0, Number(event.tezinaPonude || 0));
-      let prekoracenMesecniProstor = false;
-      if (aktivniClan && tezinaOvePonude > 0) {
-        const prostorClana = window.izracunajMesecniProstorClana(state.activeMembership.card, state.activeMembership.memberTier);
-        if (prostorClana.preostalo < tezinaOvePonude) {
-          prekoracenMesecniProstor = true;
-          if (Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0)) {
-            showNotification("Vaš mesečni prostor je popunjen za ovu aktivnost. Novi prostor se otvara prvog dana narednog meseca.", "warning");
-            return;
-          }
-          showNotification("Mesečni prostor je popunjen, ova aktivnost se obračunava po redovnoj ceni.", "info");
-        }
-      }
-
         const nasumicneCifre = Math.floor(100000 + Math.random() * 900000);
         const kratkiNasumicni = Math.floor(100 + Math.random() * 900);
 
@@ -4417,6 +4377,47 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
         await window.izvrsiPrenosKarteNaOvajUredjaj(postojecaRezervacija, googleEmail);
         return;
+      }
+
+      const jeFizickiProizvodLimit = event.fizickiProizvod === true || (event.activityType === 'digitalni_resurs' && event.resourceFormat === 'print');
+      if (jeFizickiProizvodLimit) {
+        const danasIsoLimit = new Date().toISOString().split('T')[0];
+        const dnevniLimit = Math.max(1, Number(event.limitPoAdresi || 1));
+        const telefonZaProveru = aktivniClan
+          ? (document.getElementById('member-print-phone')?.value || phoneValue || '').replace(/[^0-9]/g, '')
+          : phoneValue;
+
+        const danasnjeDostaveKorisnika = (state.bookings || []).filter(b => {
+          if (b.status === 'otkazano') return false;
+          const jeFiz = b.fizickiProizvod === true || b.resourceFormat === 'print';
+          if (!jeFiz) return false;
+          const datumB = String(b.timestamp || b.selectedDate || b.eventDate || '').slice(0, 10);
+          if (datumB !== danasIsoLimit) return false;
+
+          const istiClan = clanskiBroj && b.memberCode && String(b.memberCode).toUpperCase().trim() === clanskiBroj;
+          const istiMail = emailValue && emailValue.includes('@') && b.email && b.email.toLowerCase().trim() === emailValue;
+          const istiTel = telefonZaProveru && telefonZaProveru.length >= 6 && b.phone && b.phone.replace(/[^0-9]/g, '') === telefonZaProveru;
+          return istiClan || istiMail || istiTel;
+        });
+
+        if (danasnjeDostaveKorisnika.length >= dnevniLimit) {
+          showNotification(`Dnevno ograničenje za fizičke proizvode je ${dnevniLimit} porudžbina po korisniku. Pokušajte ponovo sutra.`, "warning");
+          return;
+        }
+      }
+
+      const tezinaOvePonude = Math.max(0, Number(event.tezinaPonude || 0));
+      let prekoracenMesecniProstor = false;
+      if (aktivniClan && tezinaOvePonude > 0) {
+        const prostorClana = window.izracunajMesecniProstorClana(state.activeMembership.card, state.activeMembership.memberTier);
+        if (prostorClana.preostalo < tezinaOvePonude) {
+          prekoracenMesecniProstor = true;
+          if (Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0)) {
+            showNotification("Vaš mesečni prostor je popunjen za ovu aktivnost. Novi prostor se otvara prvog dana narednog meseca.", "warning");
+            return;
+          }
+          showNotification("Mesečni prostor je popunjen, ova aktivnost se obračunava po redovnoj ceni.", "info");
+        }
       }
 
       const nasumicneCifre = Math.floor(100000 + Math.random() * 900000);
