@@ -3679,13 +3679,18 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
             const jeRedovanClan = status30Dana.aktivna && potvrdjenClan.validUntil && String(potvrdjenClan.validUntil).startsWith('31.08.');
             const nivoOvogClana = jeRedovanClan ? 'redovni' : (status30Dana.aktivna ? 'podmladak' : 'projektni');
             const dozvoljeniPodaci = window.uzmiDozvoljeneNivoePonude(event);
-            const nivoJeDozvoljen = dozvoljeniPodaci.nivoi.includes(nivoOvogClana);
+            const prostorZaPristup = window.izracunajMesecniProstorClana(potvrdjenClan.card, nivoOvogClana);
+            const jeDirektnoDozvoljen = dozvoljeniPodaci.nivoi.includes(nivoOvogClana);
+            const mozePrekoDodatnogPaketa = !jeDirektnoDozvoljen && event.strogoSamoIzabraniNivo !== true && prostorZaPristup.preostalo > 0;
+            const nivoJeDozvoljen = jeDirektnoDozvoljen || mozePrekoDodatnogPaketa;
 
             if (!nivoJeDozvoljen) {
               const porukaZabrane = nivoOvogClana === 'projektni'
                 ? `Vaša kartica je na nivou Projektnog člana. Ova ponuda je za: ${dozvoljeniPodaci.tekstOznake}.`
                 : `Vaš nivo članstva (${nivoOvogClana}) nije uključen u ovu ponudu (${dozvoljeniPodaci.tekstOznake}).`;
               showNotification(porukaZabrane, "warning");
+            } else if (mozePrekoDodatnogPaketa) {
+              showNotification("Ova ponuda je otključana za vas preko dodatnog paketa pogodnosti!", "success");
             }
 
             const imaPravoNaProbu = jeProjektniSamo && nivoJeDozvoljen;
@@ -3700,7 +3705,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               usageCount: usageCount,
               memberTier: nivoOvogClana,
               isTierAllowed: nivoJeDozvoljen,
-              isMembershipActive: status30Dana.aktivna,
+              isMembershipActive: status30Dana.aktivna || mozePrekoDodatnogPaketa,
               isRegisteredConsentOnly: status30Dana.registrovanSaglasnost,
               canUseMonthlyTrial: imaPravoNaProbu,
               alreadyUsedTrial: false,
@@ -3738,7 +3743,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                 const prostorHtml = prostor.fond > 0 ? `
                   <div class="mt-2 pt-2 border-t border-emerald-200/80 space-y-1">
                     <div class="flex items-center justify-between text-[11px] font-black text-slate-700">
-                      <span>Preostalo od dodatnog paketa pogodnosti</span>
+                      <span>Još od dodatnog paketa pogodnosti</span>
                       <span>${prostor.procenatPreostalo}%</span>
                     </div>
                     <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -3845,6 +3850,11 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       window.osveziKvadraticeMestaZaDan = function(danIso = '') {
         const seatsGrid = document.getElementById('modal-booking-seats-grid');
         if (!seatsGrid) return;
+        if (window._guranjeProdajeTimer) {
+          clearTimeout(window._guranjeProdajeTimer);
+          window._guranjeProdajeTimer = null;
+        }
+
         const imaKonkretneDane = buduciPojedinacni.length > 0;
         const filtrirajPoDanu = (imaKonkretneDane || rezimDatuma === 'single_dates' || rezimDatuma === 'period_daily') && danIso;
         const relevanteRez = filtrirajPoDanu
@@ -3861,21 +3871,84 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           else naCekanjuMesta += brojMesta;
         });
 
-        const slobodnoPrikaz = filtrirajPoDanu
+        const slobodnoRealno = filtrirajPoDanu
           ? window.izracunajSlobodnaMestaPonude(event, danIso)
           : remaining;
 
-        let seatsHTML = '';
-        for (let i = 0; i < placenaMesta; i++) {
-          seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-rose-500 shadow-sm shrink-0" title="Zauzeto mesto #${i + 1}"></span>`;
+        let prikazCrvena = placenaMesta;
+        let prikazSiva = naCekanjuMesta;
+        let prikazZelena = slobodnoRealno;
+        let krugPorukaHtml = '';
+
+        // 1. Sistem krugova prodaje
+        if (event.sistemKrugova === true && slobodnoRealno > 0) {
+          const velicinaKruga = Math.max(2, Number(event.velicinaKruga || 10));
+          const ukupnoZauzeto = placenaMesta + naCekanjuMesta;
+          const brojKruga = Math.floor(ukupnoZauzeto / velicinaKruga) + 1;
+          const zauzetoUKrugu = ukupnoZauzeto % velicinaKruga;
+
+          prikazZelena = Math.min(slobodnoRealno, velicinaKruga - zauzetoUKrugu);
+          prikazSiva = Math.min(naCekanjuMesta, zauzetoUKrugu);
+          prikazCrvena = Math.max(0, zauzetoUKrugu - prikazSiva);
+
+          if (brojKruga > 1) {
+            const jeFizicki = event.fizickiProizvod === true || event.resourceFormat === 'print';
+            const jeDigitalniKrug = event.activityType === 'digitalni_resurs' || event.activityType === 'online' || event.activityType === 'projektni_program';
+            const tekstKruga = jeFizicki
+              ? 'Partner je odobrio još proizvoda'
+              : (jeDigitalniKrug ? 'Partner je odobrio još prijava' : 'Partner je odobrio još mesta');
+            krugPorukaHtml = `<div class="w-full mb-1.5 text-[11px] font-black text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1">✨ ${tekstKruga}</div>`;
+          }
         }
-        for (let i = 0; i < naCekanjuMesta; i++) {
-          seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-slate-400 shadow-sm shrink-0 animate-pulse" title="Rezervisano, čeka se potvrda uplate"></span>`;
+
+        // 2. Guranje prodaje (isključivo zelene <-> sive, bez diranja crvenih i poslednjeg mesta)
+        const iscrtajTackice = (dodatneSive = 0) => {
+          const maxDodatnih = Math.max(0, Math.min(2, prikazZelena - 1));
+          const aktivneDodatneSive = Math.min(dodatneSive, maxDodatnih);
+          const konacnoSiva = prikazSiva + aktivneDodatneSive;
+          const konacnoZelena = prikazZelena - aktivneDodatneSive;
+
+          const seatsBadge = document.getElementById('modal-booking-seats');
+          if (seatsBadge) seatsBadge.innerText = `Još ${konacnoZelena}`;
+
+          let seatsHTML = krugPorukaHtml;
+          for (let i = 0; i < prikazCrvena; i++) {
+            seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-rose-500 shadow-sm shrink-0" title="Zauzeto mesto #${i + 1}"></span>`;
+          }
+          for (let i = 0; i < konacnoSiva; i++) {
+            seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-slate-400 shadow-sm shrink-0 animate-pulse" title="Rezervisano, čeka se potvrda uplate"></span>`;
+          }
+          for (let i = 0; i < konacnoZelena; i++) {
+            seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-emerald-500 shadow-sm shrink-0" title="Slobodno mesto"></span>`;
+          }
+          seatsGrid.innerHTML = seatsHTML;
+        };
+
+        if (event.guranjeProdaje === true && prikazZelena > 1) {
+          const kljucGuranja = `edubooker_guranje_${event.id}_${danIso || 'all'}`;
+          const sada = Date.now();
+          let zapis = null;
+          try { zapis = JSON.parse(safeStorage.getItem(kljucGuranja) || 'null'); } catch (e) {}
+
+          if (!zapis || !zapis.expiresAt || zapis.expiresAt < sada) {
+            zapis = { sive: 0, expiresAt: sada + (18 * 60 * 1000) };
+            safeStorage.setItem(kljucGuranja, JSON.stringify(zapis));
+          }
+
+          iscrtajTackice(zapis.sive);
+
+          if (zapis.sive === 0 && prikazZelena > 2) {
+            window._guranjeProdajeTimer = setTimeout(() => {
+              const modalEl = document.getElementById('modal-booking');
+              if (!modalEl || modalEl.classList.contains('hidden')) return;
+              const novoStanje = { sive: 1, expiresAt: Date.now() + (18 * 60 * 1000) };
+              safeStorage.setItem(kljucGuranja, JSON.stringify(novoStanje));
+              iscrtajTackice(1);
+            }, 4500);
+          }
+        } else {
+          iscrtajTackice(0);
         }
-        for (let i = 0; i < slobodnoPrikaz; i++) {
-          seatsHTML += `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md bg-emerald-500 shadow-sm shrink-0" title="Slobodno mesto"></span>`;
-        }
-        seatsGrid.innerHTML = seatsHTML;
       };
 
       window.osveziKvadraticeMestaZaDan(dateChoiceInput ? dateChoiceInput.value : '');
