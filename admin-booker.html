@@ -600,7 +600,7 @@
             </div>
             <span id="admin-expired-unpaid-count" class="px-3 py-1 bg-rose-600 text-white rounded-xl text-xs font-black">0</span>
           </div>
-          <div id="admin-expired-unpaid-list" class="space-y-2"></div>
+          <div id="admin-expired-unpaid-list" class="hidden"></div>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -6057,28 +6057,33 @@ window.vremeUMinute24h = function(str) {
         const cistTelefon = String(b.phone || '').replace(/[^0-9]/g, '');
         const intlTelefon = cistTelefon.startsWith('0') ? `381${cistTelefon.slice(1)}` : cistTelefon;
 
-        const emailDugme = b.email
-          ? `<a href="mailto:${b.email}?subject=${encodedSubjekt}&body=${encodedPoruka}" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black transition">✉️ Pošalji Email</a>`
+        const gmailUrl = b.email
+          ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(b.email)}&su=${encodedSubjekt}&body=${encodedPoruka}`
           : '';
+        const emailDugme = gmailUrl
+          ? `<a href="${gmailUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black transition">✉️ Gmail</a>`
+          : '';
+        const kopirajDugme = `<button type="button" onclick="navigator.clipboard?.writeText(decodeURIComponent('${encodedPoruka}')).then(() => showNotification('Poruka je kopirana!', 'success'))" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-[11px] font-black transition cursor-pointer">📋 Kopiraj</button>`;
         const viberDugme = intlTelefon
-          ? `<a href="viber://chat?number=%2B${intlTelefon}&text=${encodedPoruka}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black transition">💬 Viber poruka</a>`
+          ? `<a href="viber://chat?number=%2B${intlTelefon}&text=${encodedPoruka}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[11px] font-black transition">💬 Viber</a>`
           : '';
         const waDugme = intlTelefon
           ? `<a href="https://wa.me/${intlTelefon}?text=${encodedPoruka}" target="_blank" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-black transition">📱 WhatsApp</a>`
           : '';
 
         return `
-          <div class="bg-white border border-rose-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="bg-white border border-rose-200 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="space-y-0.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-black text-slate-900">${punoIme}</span>
-                <span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md text-[10px] font-black">Čeka uplatu: ${trajanjeTekst}</span>
+                <span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md text-[10px] font-black">Čeka: ${trajanjeTekst}</span>
                 <span class="text-xs font-black text-indigo-900">${iznos} din</span>
               </div>
               <p class="text-[11px] font-semibold text-slate-600">${nazivPonude} (${datumTermina}${satnicaTermina}) • ${b.email || 'Bez imejla'} ${b.phone ? `• ${b.phone}` : ''}</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               ${emailDugme}
+              ${kopirajDugme}
               ${viberDugme}
               ${waDugme}
             </div>
