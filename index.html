@@ -3730,7 +3730,11 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
                   statusTekst = `🔴 Članarina je istekla, obnovom prelazite u Pridruženog člana`;
                 }
                 const prostor = window.izracunajMesecniProstorClana(potvrdjenClan.card, nivoOvogClana);
-                const trakaBoja = prostor.procenatPreostalo > 35 ? 'bg-emerald-500' : (prostor.procenatPreostalo > 10 ? 'bg-amber-500' : 'bg-rose-500');
+                const trakaBoja = prostor.procenatPreostalo > 35
+  ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400'
+  : (prostor.procenatPreostalo > 10
+      ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+      : 'bg-gradient-to-r from-orange-500 to-rose-500');
                 const prostorHtml = prostor.fond > 0 ? `
                   <div class="mt-2 pt-2 border-t border-emerald-200/80 space-y-1">
                     <div class="flex items-center justify-between text-[11px] font-black text-slate-700">
@@ -4410,10 +4414,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       let prekoracenMesecniProstor = false;
       if (aktivniClan && tezinaOvePonude > 0) {
         const prostorClana = window.izracunajMesecniProstorClana(state.activeMembership.card, state.activeMembership.memberTier);
-        if (prostorClana.preostalo < tezinaOvePonude) {
+        if (prostorClana.preostalo > 0 && prostorClana.preostalo < tezinaOvePonude) {
+          showNotification("Vaš mesečni prostor je pri kraju, ali Vam rado dozvoljavamo da završite ovu prijavu. Novi prostor se otvara prvog dana narednog meseca.", "info");
+        } else if (prostorClana.preostalo <= 0) {
           prekoracenMesecniProstor = true;
           if (Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0)) {
-            showNotification("Vaš mesečni prostor je popunjen za ovu aktivnost. Novi prostor se otvara prvog dana narednog meseca.", "warning");
+            showNotification("Vaš mesečni prostor je popunjen za ovaj mesec. Novi prostor se otvara prvog dana narednog meseca.", "warning");
             return;
           }
           showNotification("Mesečni prostor je popunjen, ova aktivnost se obračunava po redovnoj ceni.", "info");
