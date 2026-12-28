@@ -2234,11 +2234,33 @@
       }
 
       if (email && email !== 'Nije uneto') {
+        const cistEmail = email.toLowerCase().trim();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
         const zabranjeniDomeni = ['tempmail', '10minutemail', 'guerrillamail', 'mailinator', 'yopmail', 'trashmail', 'throwaway', 'fakeinbox'];
-        const domen = email.split('@')[1] || '';
-        if (!emailRegex.test(email) || zabranjeniDomeni.some(z => domen.includes(z))) {
-          return { ok: false, poruka: "Molimo unesite validnu ličnu ili poslovnu email adresu." };
+        const [lokalniDeo = '', domen = ''] = cistEmail.split('@');
+
+        if (!emailRegex.test(cistEmail) || zabranjeniDomeni.some(z => domen.includes(z))) {
+          return { ok: false, poruka: "Molimo unesite ispravnu email adresu." };
+        }
+
+        if (domen === 'gmail.com' || domen === 'googlemail.com') {
+          const dozvoljeniKarakteri = /^[a-z0-9.]+$/;
+          const zabranjeniPocetak = /^(test|proba|asdf|qwer|123456|000000|aaaaaa)/;
+          if (
+            lokalniDeo.length < 6 ||
+            lokalniDeo.length > 30 ||
+            !dozvoljeniKarakteri.test(lokalniDeo) ||
+            lokalniDeo.startsWith('.') ||
+            lokalniDeo.endsWith('.') ||
+            lokalniDeo.includes('..') ||
+            /(.)\1{4,}/.test(lokalniDeo) ||
+            zabranjeniPocetak.test(lokalniDeo)
+          ) {
+            return {
+              ok: false,
+              poruka: "Unesite ispravnu Gmail adresu (6 do 30 karaktera, samo engleska slova, brojevi i tačka, bez razmaka i znakova)."
+            };
+          }
         }
       }
 
@@ -2980,6 +3002,75 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       if (memberInput) setTimeout(() => memberInput.focus(), 80);
     };
 
+        window.prikaziModalDodatnogPaketa = function(rezim, nivoClana, opcije = {}) {
+      document.getElementById('modal-dodatni-paket-info')?.remove();
+
+      const mapaNivoa = {
+        projektni: {
+          naziv: 'Projektni član',
+          bojaTekst: 'plavi',
+          bedzKlasa: 'bg-sky-600 text-white',
+          okvirKlasa: 'border-sky-300',
+          pozadinaKlasa: 'bg-sky-50 text-sky-950'
+        },
+        podmladak: {
+          naziv: 'Pridruženi član',
+          bojaTekst: 'zeleni',
+          bedzKlasa: 'bg-emerald-600 text-white',
+          okvirKlasa: 'border-emerald-300',
+          pozadinaKlasa: 'bg-emerald-50 text-emerald-950'
+        },
+        redovni: {
+          naziv: 'Redovni član',
+          bojaTekst: 'narandžasti',
+          bedzKlasa: 'bg-amber-500 text-white',
+          okvirKlasa: 'border-amber-400',
+          pozadinaKlasa: 'bg-amber-50 text-amber-950'
+        }
+      };
+
+      const nivo = mapaNivoa[nivoClana] || mapaNivoa.projektni;
+      const jePoslednja = rezim === 'poslednja_ponuda';
+
+      const naslov = jePoslednja
+        ? 'Poslednja ponuda iz dodatnog paketa'
+        : 'Dodatni paket za ovaj mesec je iskorišćen';
+
+      const opis = jePoslednja
+        ? 'Sa ovom ponudom vaš dodatni paket pogodnosti biće sveden na nulu, ali vam rado dozvoljavamo da preuzmete ovu ponudu i završite prijavu. Novi paket se otvara prvog dana narednog meseca.'
+        : `Vaš dodatni paket pogodnosti je trenutno na nuli. Potražite ponude koje pripadaju vašem nivou (${nivo.bojaTekst}) ili slobodne programe otvorene za sve. Novi paket se otvara prvog dana narednog meseca.`;
+
+      const dugmeTekst = jePoslednja ? 'Nastavi sa prijavom' : 'Pogledaj druge ponude';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'modal-dodatni-paket-info';
+      overlay.className = 'fixed inset-0 z-[140] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 fade-in';
+      overlay.innerHTML = `
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 ${nivo.okvirKlasa} text-center space-y-4">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black ${nivo.bedzKlasa} shadow-sm">
+            <span>Vaš nivo: ${nivo.naziv} (${nivo.bojaTekst})</span>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">${naslov}</h3>
+          <div class="p-4 rounded-2xl border ${nivo.okvirKlasa} ${nivo.pozadinaKlasa} text-sm font-semibold leading-relaxed">
+            ${opis}
+          </div>
+          <button type="button" id="btn-zatvori-modal-dodatnog-paketa" class="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-base font-black shadow-lg transition cursor-pointer">
+            ${dugmeTekst}
+          </button>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+
+      document.getElementById('btn-zatvori-modal-dodatnog-paketa').onclick = () => {
+        overlay.remove();
+        if (!jePoslednja && opcije.zatvoriBooking) {
+          document.getElementById('modal-booking')?.classList.add('hidden');
+        }
+      };
+    };
+
+
         window.izracunajMesecniProstorClana = function(memberCode, memberTier) {
       const cfg = state.membershipSettings || {};
       const fond = memberTier === 'redovni'
@@ -3716,10 +3807,28 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
             if (inputRow) inputRow.classList.add('hidden');
             if (confirmedCard) {
-              confirmedCard.classList.remove('hidden');
+              confirmedCard.classList.remove(
+                'hidden',
+                'border-emerald-200', 'bg-emerald-50/60',
+                'border-sky-300', 'bg-sky-50/70',
+                'border-emerald-300', 'bg-emerald-50/70',
+                'border-amber-400', 'bg-amber-50/70'
+              );
+              const stilKarticePoNivou = {
+                projektni: ['border-sky-300', 'bg-sky-50/70'],
+                podmladak: ['border-emerald-300', 'bg-emerald-50/70'],
+                redovni: ['border-amber-400', 'bg-amber-50/70']
+              };
+              confirmedCard.classList.add(...(stilKarticePoNivou[nivoOvogClana] || stilKarticePoNivou.podmladak));
+
+              const bedzNivoaPoBoji = {
+                projektni: '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-600 text-white ml-1.5">Projektni</span>',
+                podmladak: '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white ml-1.5">Pridruženi</span>',
+                redovni: '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white ml-1.5">Redovni</span>'
+              };
               const nameEl = document.getElementById('membership-member-name');
               const infoEl = document.getElementById('membership-member-info');
-              if (nameEl) nameEl.innerText = maskiranoImeClana;
+              if (nameEl) nameEl.innerHTML = `${maskiranoImeClana}${bedzNivoaPoBoji[nivoOvogClana] || ''}`;
               if (infoEl) {
                 const jeRedovan = status30Dana.aktivna && potvrdjenClan.validUntil && potvrdjenClan.validUntil.startsWith('31.08.');
                 let statusTekst = '';
@@ -3769,8 +3878,22 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
               }
             }
 
-            showNotification(`Član prepoznat: ${maskiranoImeClana}`, "success");
             window.azurirajPrikazCeneRezervacije();
+
+            const tezinaPonudeProvera = Math.max(0, Number(event.tezinaPonude || 0));
+            const prostorProvera = window.izracunajMesecniProstorClana(potvrdjenClan.card, nivoOvogClana);
+            if (tezinaPonudeProvera > 0) {
+              if (prostorProvera.preostalo <= 0) {
+                const jeBesplatnaPonuda = Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0);
+                window.prikaziModalDodatnogPaketa('potrosen_paket', nivoOvogClana, { zatvoriBooking: jeBesplatnaPonuda });
+              } else if (prostorProvera.preostalo <= tezinaPonudeProvera) {
+                window.prikaziModalDodatnogPaketa('poslednja_ponuda', nivoOvogClana);
+              } else {
+                showNotification(`Član prepoznat: ${maskiranoImeClana}`, "success");
+              }
+            } else {
+              showNotification(`Član prepoznat: ${maskiranoImeClana}`, "success");
+            }
           });
         };
       }
@@ -4487,15 +4610,12 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
       let prekoracenMesecniProstor = false;
       if (aktivniClan && tezinaOvePonude > 0) {
         const prostorClana = window.izracunajMesecniProstorClana(state.activeMembership.card, state.activeMembership.memberTier);
-        if (prostorClana.preostalo > 0 && prostorClana.preostalo < tezinaOvePonude) {
-          showNotification("Vaš mesečni prostor je pri kraju, ali Vam rado dozvoljavamo da završite ovu prijavu. Novi prostor se otvara prvog dana narednog meseca.", "info");
-        } else if (prostorClana.preostalo <= 0) {
+        if (prostorClana.preostalo <= 0) {
           prekoracenMesecniProstor = true;
           if (Number(event.price || 0) <= 0 && (event.memberPrice === null || event.memberPrice === undefined || Number(event.memberPrice) <= 0)) {
-            showNotification("Vaš mesečni prostor je popunjen za ovaj mesec. Novi prostor se otvara prvog dana narednog meseca.", "warning");
+            window.prikaziModalDodatnogPaketa('potrosen_paket', state.activeMembership.memberTier, { zatvoriBooking: true });
             return;
           }
-          showNotification("Mesečni prostor je popunjen, ova aktivnost se obračunava po redovnoj ceni.", "info");
         }
       }
 
