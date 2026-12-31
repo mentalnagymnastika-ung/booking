@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>@Booker</title>
   
-  
   <meta name="theme-color" content="#4f46e5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2322,7 +2321,7 @@
         const redovnaZaPrikaz = sirovaRedovna > 0 ? sirovaRedovna : ((jeModelClanarine && sirovaClanska > 0) ? sirovaClanska : 0);
 
         const dodatniTag = event.hasPromo1plus1
-          ? `<span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300 text-[9px] font-black">🎁 1+1 Gratis</span>`
+          ? `<span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300 text-[9px] font-black">🎁 Poklon uz prijavu</span>`
           : '';
 
         const redovnaLinijaHtml = redovnaZaPrikaz > 0
@@ -3502,8 +3501,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (event.hasPromo1plus1) {
           if (promoTextEl) {
             promoTextEl.innerText = (tipZaDatum === 'digitalni_resurs')
-              ? 'Gratis promocija 1+1 (+1 poklon sveska)'
-              : 'Gratis promocija 1+1';
+              ? 'Poklon uz preuzimanje (+1 poklon sveska)'
+              : 'Poklon uz zakazan termin / prijavu';
           }
           promoBanner.classList.remove('hidden');
           promoBanner.classList.add('flex');
@@ -3633,8 +3632,8 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         const jeDigitalni = event.activityType === 'digitalni_resurs';
         const jeUsluga = event.activityType === 'individualno';
         const maxTerminaKonfig = event.serviceMaxQty ? Number(event.serviceMaxQty) : (jeUsluga ? 1 : 2);
-        const rezimUsluge = event.servicePromoMode || (jePromo1plus1 ? 'second_free' : 'standard');
-        const je2Plus1Gratis = !jeUsluga && !jeDigitalni && maxTerminaKonfig === 2 && (rezimUsluge === 'second_free' || jePromo1plus1);
+        const rezimUsluge = event.servicePromoMode || 'standard';
+        const je2Plus1Gratis = !jeUsluga && !jeDigitalni && maxTerminaKonfig === 2 && rezimUsluge === 'second_free';
 
         const doplataZaDrugi = (jeDigitalni && event.pdfSecondPrice !== null && event.pdfSecondPrice !== undefined)
           ? Number(event.pdfSecondPrice)
@@ -3650,7 +3649,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
           if (rezimUsluge === 'first_free') {
             clanskiTotal = (qty === 1) ? 0 : clanskaCenaPoKarti;
             redovniTotal = (qty === 1) ? 0 : redovnaCenaPoKarti;
-          } else if (rezimUsluge === 'second_free' || jePromo1plus1) {
+          } else if (rezimUsluge === 'second_free') {
             clanskiTotal = clanskaCenaPoKarti;
             redovniTotal = redovnaCenaPoKarti;
           } else {
@@ -4120,16 +4119,16 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
 
       const jeOrdinacija = event.subCategory === 'medicinski_stit' || event.category === 'medicinski_stit' || (event.title && event.title.toLowerCase().includes('pregled'));
       const maxTerminaUsluge = event.serviceMaxQty ? Number(event.serviceMaxQty) : 2;
-      const rezimUsluge = event.servicePromoMode || (event.hasPromo1plus1 ? 'second_free' : 'standard');
+      const rezimUsluge = event.servicePromoMode || 'standard';
 
       if (jeDigitalniIliProjektni) {
         if (qtyQuestionEl) qtyQuestionEl.innerText = 'Želim da preuzmem';
-        if (qtySubtextEl) qtySubtextEl.innerHTML = event.hasPromo1plus1 ? '1 pristup + 1 poklon za prijatelja' : '1 lični pristup';
+        if (qtySubtextEl) qtySubtextEl.innerHTML = event.hasPromo1plus1 ? '1 pristup + poklon uz prijavu' : '1 lični pristup';
       } else if (tipAkt === 'individualno') {
         if (qtyQuestionEl) qtyQuestionEl.innerText = jeOrdinacija ? 'Broj termina:' : 'Broj usluga:';
         if (rezimUsluge === 'first_free') {
           if (qtySubtextEl) qtySubtextEl.innerHTML = `1. termin GRATIS`;
-        } else if (rezimUsluge === 'second_free' || event.hasPromo1plus1) {
+        } else if (rezimUsluge === 'second_free') {
           if (qtySubtextEl) qtySubtextEl.innerHTML = `2. termin GRATIS`;
         } else {
           if (qtySubtextEl) qtySubtextEl.innerHTML = maxTerminaUsluge === 2 ? `Izbor 1 ili 2 termina` : `1 vremenski termin`;
@@ -4142,7 +4141,7 @@ window.prikaziProveruPrenosaKarte = function(rezervacija) {
         if (qtySubtextEl) qtySubtextEl.innerHTML = 'Maksimalno 2 po prijavi';
       }
 
-      const je2Plus1GratisModal = !jeDigitalniIliProjektni && tipAkt !== 'individualno' && maxTerminaUsluge === 2 && (rezimUsluge === 'second_free' || event.hasPromo1plus1 === true);
+      const je2Plus1GratisModal = !jeDigitalniIliProjektni && tipAkt !== 'individualno' && maxTerminaUsluge === 2 && rezimUsluge === 'second_free';
       const minimalnoZaDva = je2Plus1GratisModal ? 3 : 2;
       const dozvoliDvaMesta = !jeDigitalniIliProjektni && tipAkt !== 'kucni_sef' && maxTerminaUsluge >= 2;
 
