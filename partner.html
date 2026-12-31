@@ -756,6 +756,35 @@
               </div>
               <input type="checkbox" id="pevent-promo-1plus1" class="w-6 h-6 rounded-lg border-amber-400 accent-indigo-600 shrink-0 cursor-pointer" />
             </label>
+                        <div class="bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-4 space-y-3">
+              <p class="text-xs font-black text-indigo-950 uppercase tracking-wide">Strategija prikaza mesta</p>
+
+              <div class="space-y-2">
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" id="pevent-sistem-krugova" onchange="window.toggleSistemKrugovaPartner(this.checked)" class="mt-0.5 w-5 h-5 rounded accent-indigo-600 shrink-0 cursor-pointer" />
+                  <span class="text-xs font-bold text-slate-800">
+                    Sistem krugova prodaje
+                    <span class="block text-[11px] font-medium text-slate-500">Prikazuje manji krug mesta umesto ukupnog fonda i automatski otvara novi krug uz poruku partnera.</span>
+                  </span>
+                </label>
+
+                <div id="pbox-velicina-kruga" class="hidden pl-7 flex items-center gap-2">
+                  <label for="pevent-velicina-kruga" class="text-xs font-bold text-slate-700">Broj mesta u jednom krugu:</label>
+                  <input type="number" id="pevent-velicina-kruga" min="2" max="50" value="10" class="w-20 bg-white border border-indigo-300 rounded-xl px-2.5 py-1 text-xs font-black text-indigo-950 text-center" />
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-indigo-200/70">
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" id="pevent-guranje-prodaje" class="mt-0.5 w-5 h-5 rounded accent-indigo-600 shrink-0 cursor-pointer" />
+                  <span class="text-xs font-bold text-slate-800">
+                    Guranje prodaje (dinamika sivih tačkica)
+                    <span class="block text-[11px] font-medium text-slate-500">Kada ponuda miruje, vizuelno pomera jednu do dve zelene tačkice u sivo i nazad, bez upisa u bazu.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
           </div>
 
           <!-- =============================================================== -->
@@ -1027,11 +1056,14 @@
         <button type="button" id="wizard-btn-prev" onclick="window.wizardPrethodniKorak()" class="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-sm font-black transition cursor-pointer">
           ← Nazad
         </button>
+        <button type="button" id="wizard-btn-quick-save" onclick="window.sacuvajPonuduIzWizarda()" class="hidden px-4 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md transition cursor-pointer shrink-0">
+          💾 Sačuvaj
+        </button>
         <button type="button" id="wizard-btn-next" onclick="window.wizardSledeciKorak()" class="flex-1 py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white rounded-2xl text-sm sm:text-base font-black shadow-lg shadow-indigo-200 transition cursor-pointer">
           Dalje →
         </button>
         <button type="button" id="wizard-btn-publish" onclick="window.sacuvajPonuduIzWizarda()" class="hidden flex-1 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white rounded-2xl text-sm sm:text-base font-black shadow-lg shadow-emerald-200 transition cursor-pointer">
-          🚀 OBJAVI PONUDU
+           OBJAVI PONUDU
         </button>
       </div>
 
@@ -1411,7 +1443,7 @@
 
       onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'events'), (snap) => {
         const list = [];
-        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        snap.forEach(d => list.push({ ...d.data(), id: d.id }));
         state.events = list;
         renderPartnerUI();
       });
@@ -2233,6 +2265,14 @@
     window.zatvoriWizardPonude = function() {
       document.getElementById('modal-partner-event')?.classList.add('hidden');
     };
+        document.getElementById('form-partner-submit-event')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+    });
+
+    window.toggleSistemKrugovaPartner = function(ukljuceno) {
+      document.getElementById('pbox-velicina-kruga')?.classList.toggle('hidden', !ukljuceno);
+    };
+
 
     window.prikaziKorakWizarda = function(korak) {
       state.wizardStep = Math.max(1, Math.min(state.wizardTotalSteps, korak));
@@ -2262,6 +2302,7 @@
       // 4. Dugmad Nazad / Dalje / Objavi
       const btnTopBack = document.getElementById('wizard-btn-top-back');
       const btnPrev = document.getElementById('wizard-btn-prev');
+      const btnQuickSave = document.getElementById('wizard-btn-quick-save');
       const btnNext = document.getElementById('wizard-btn-next');
       const btnPub = document.getElementById('wizard-btn-publish');
 
@@ -2270,10 +2311,11 @@
 
       if (btnTopBack) btnTopBack.classList.toggle('invisible', jePrvi);
       if (btnPrev) btnPrev.classList.toggle('hidden', jePrvi);
+      if (btnQuickSave) btnQuickSave.classList.toggle('hidden', !state.editingEventId || jePoslednji);
       if (btnNext) btnNext.classList.toggle('hidden', jePoslednji);
       if (btnPub) {
         btnPub.classList.toggle('hidden', !jePoslednji);
-        btnPub.innerText = state.editingEventId ? '💾 SAČUVAJ IZMENE' : '🚀 OBJAVI PONUDU';
+        btnPub.innerText = state.editingEventId ? '💾 SAČUVAJ IZMENE' : 'OBJAVI PONUDU';
       }
 
       if (state.wizardStep === 5) window.osveziPrikazRacunaWizard();
@@ -3225,6 +3267,10 @@
       document.getElementById('pevent-price').value = '';
       document.getElementById('pevent-member-price').value = '';
       document.getElementById('pevent-recipient-name').value = state.activePartner.name;
+      if (document.getElementById('pevent-sistem-krugova')) document.getElementById('pevent-sistem-krugova').checked = false;
+      if (document.getElementById('pevent-velicina-kruga')) document.getElementById('pevent-velicina-kruga').value = '10';
+      if (document.getElementById('pevent-guranje-prodaje')) document.getElementById('pevent-guranje-prodaje').checked = false;
+      window.toggleSistemKrugovaPartner(false);
 
       window.partnerPojedinacniDatumi = [];
       window.partnerPrilagodjenaVremena = {};
@@ -3274,6 +3320,11 @@
       document.getElementById('pevent-price').value = ev.price ?? 0;
       document.getElementById('pevent-member-price').value = ev.memberPrice ?? '';
       document.getElementById('pevent-promo-1plus1').checked = ev.hasPromo1plus1 === true;
+      const aktivanKrug = ev.sistemKrugova === true;
+      if (document.getElementById('pevent-sistem-krugova')) document.getElementById('pevent-sistem-krugova').checked = aktivanKrug;
+      if (document.getElementById('pevent-velicina-kruga')) document.getElementById('pevent-velicina-kruga').value = ev.velicinaKruga || 10;
+      if (document.getElementById('pevent-guranje-prodaje')) document.getElementById('pevent-guranje-prodaje').checked = ev.guranjeProdaje === true;
+      window.toggleSistemKrugovaPartner(aktivanKrug);
       if (document.getElementById('pevent-service-max-qty')) document.getElementById('pevent-service-max-qty').value = String(ev.serviceMaxQty || 1);
       const sacuvaniFormat = ev.resourceFormat || 'pdf';
       const jeStampano = sacuvaniFormat === 'print';
@@ -3437,6 +3488,11 @@
           totalSeats: seatsFinal,
           price: parseFloat(document.getElementById('pevent-price').value) || 0,
           memberPrice: memberPrice,
+          tezinaPonude: postojeci.tezinaPonude ?? 0,
+          strogoSamoIzabraniNivo: postojeci.strogoSamoIzabraniNivo === true,
+          sistemKrugova: document.getElementById('pevent-sistem-krugova')?.checked === true,
+          velicinaKruga: Math.max(2, parseInt(document.getElementById('pevent-velicina-kruga')?.value || '10', 10) || 10),
+          guranjeProdaje: document.getElementById('pevent-guranje-prodaje')?.checked === true,
           hasPromo1plus1: document.getElementById('pevent-promo-1plus1').checked === true,
           hasOnlineAddon,
           hasPdfAddon,
@@ -3473,13 +3529,20 @@
           image: state.tempImageBase64 || postojeci.image || ''
         };
 
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', eventId), eventData);
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', eventId), eventData, { merge: true });
+
+        state.events = jeNovaPonuda
+          ? [...state.events, eventData]
+          : state.events.map(x => x.id === eventId ? eventData : x);
+        state.editingEventId = null;
+        renderPartnerUI();
 
         // Slanje email obaveštenja pretplatnicima ako je opcija štiklirana na Koraku 7
         const trebaObavestiti = document.getElementById('wizard-notify-subscribers-cb')?.checked === true &&
           !document.getElementById('wizard-notify-subscribers-box')?.classList.contains('hidden');
+        const ciljniWebhook = (state.activePartner?.webhookUrl || '').trim() || GOOGLE_SCRIPT_WEBHOOK_URL;
 
-        if (trebaObavestiti && GOOGLE_SCRIPT_WEBHOOK_URL) {
+        if (trebaObavestiti && ciljniWebhook) {
           const pretplaceni = (state.userSubscriptions || []).filter(s =>
             s.email && (
               (jeNovaPonuda && s.notifyNew && s.partnerId === state.activePartner.id) ||
@@ -3489,13 +3552,15 @@
           const jedinstveniEmailovi = Array.from(new Set(pretplaceni.map(s => s.email)));
           if (jedinstveniEmailovi.length > 0) {
             const linkPonude = `${window.location.origin}${window.location.pathname.replace(/[^\/]*$/, 'index.html')}?ponuda=${encodeURIComponent(eventId)}`;
-            fetch(GOOGLE_SCRIPT_WEBHOOK_URL, {
+            fetch(ciljniWebhook, {
               method: 'POST',
               mode: 'no-cors',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 tipAkcije: 'OBAVESTI_PRETPLATNIKE',
                 tipObavestenja: jeNovaPonuda ? 'NOVA_PONUDA' : 'AZURIRANA_PONUDA',
+                partnerName: state.activePartner.name || '@Booker partner',
+                replyTo: state.activePartner.email || '',
                 eventTitle: eventData.title,
                 offerUrl: linkPonude,
                 emails: jedinstveniEmailovi
@@ -3709,10 +3774,27 @@
       const regex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
       if (!regex.test(cist)) return { ok: false, poruka: "Email adresa nije ispravnog formata (npr. ime@gmail.com)." };
 
-      const domen = cist.split('@')[1].toLowerCase();
+      const [lokalniDeo = '', siroviDomen = ''] = cist.toLowerCase().split('@');
+      const domen = siroviDomen.trim();
       const cesteGreske = ['gmial.com', 'gamil.com', 'gmal.com', 'gmail.co', 'gmail.rs', 'yaho.com', 'hotmial.com'];
       if (cesteGreske.includes(domen)) {
         return { ok: false, poruka: `Proverite email domen „${domen}“, deluje kao slovna greška.` };
+      }
+      if (domen === 'gmail.com' || domen === 'googlemail.com') {
+        const dozvoljeniKarakteri = /^[a-z0-9.]+$/;
+        const zabranjeniPocetak = /^(test|proba|asdf|qwer|123456|000000|aaaaaa)/;
+        if (
+          lokalniDeo.length < 6 ||
+          lokalniDeo.length > 30 ||
+          !dozvoljeniKarakteri.test(lokalniDeo) ||
+          lokalniDeo.startsWith('.') ||
+          lokalniDeo.endsWith('.') ||
+          lokalniDeo.includes('..') ||
+          /(.)\1{4,}/.test(lokalniDeo) ||
+          zabranjeniPocetak.test(lokalniDeo)
+        ) {
+          return { ok: false, poruka: "Unesite ispravnu Gmail adresu (6 do 30 karaktera, samo engleska slova, brojevi i tačka)." };
+        }
       }
       return { ok: true, poruka: "" };
     };
@@ -4219,6 +4301,8 @@
                       <span class="bg-emerald-50 px-2 py-1 rounded-lg text-emerald-700">Slobodno: ${slobodno}</span>
                       <span class="bg-indigo-50 px-2 py-1 rounded-lg text-indigo-700">Redovno: ${ev.price || 0} din</span>
                       ${ev.memberPrice !== null && ev.memberPrice !== undefined ? `<span class="bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg text-amber-900">Za članove: ${ev.memberPrice} din</span>` : ''}
+                      ${ev.sistemKrugova === true ? `<span class="bg-violet-50 border border-violet-200 px-2 py-1 rounded-lg text-violet-900">🔄 Krugovi (${ev.velicinaKruga || 10})</span>` : ''}
+                      ${ev.guranjeProdaje === true ? `<span class="bg-amber-50 border border-amber-300 px-2 py-1 rounded-lg text-amber-900">⚡ Guranje</span>` : ''}
                     </div>
                   </div>
                 </div>
